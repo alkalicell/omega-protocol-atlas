@@ -12,7 +12,7 @@ let count=0
 const svg=raw.replace(/<text x="([^"]*)"[^>]*?font-size="([^"]*)"[^>]*>([^<]+)<\/text>/g,(m,x,size,label)=>{
  const tr=x==='143'&&label==='藍屏'?label:word(label)
  if(label===tr)return m
- const max=({109:460,947:374,264:430,736:430,51:872,143:565})[x]
+ const max=key.endsWith('-diff')&&[255,745].includes(+x)?440:({109:460,947:374,264:430,736:430,51:872,143:565})[x]
  if(!max&&Number(size)===24)return m // status rows
  const width=max||(label==='循環程序'?162:(units(label)+.7)*size)
  const target=Math.min(+size,width/units(tr))
@@ -20,7 +20,7 @@ const svg=raw.replace(/<text x="([^"]*)"[^>]*?font-size="([^"]*)"[^>]*>([^<]+)<\
  count++
  return m.replace('>'+label+'</text>','>'+tr+'</text>').replace('font-size="'+size+'"','font-size="'+target.toFixed(2)+'"')
 })
-if(!svg.includes(word('全能之主'))||!svg.includes(word('探測式波動炮'))||!svg.includes(word('波動炮：限制解除')))throw Error(base)
+if(!svg.includes(word('全能之主'))||!svg.includes(word('探測式波動炮'))||!key.endsWith('-diff')&&!svg.includes(word('波動炮：限制解除')))throw Error(base)
 
 console.log('start',base,count,h)
 const out=new Resvg(inlineImages(svg),{font:{defaultFontFamily:'Noto Sans CJK TC'},fitTo:{mode:'width',value:900}}).render()

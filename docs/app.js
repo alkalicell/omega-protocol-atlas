@@ -205,20 +205,13 @@ function stepNote(i){
  return text
 }
 function exampleRows(){
- if(rayIds.includes(item.id)){
-  const list=item.id==='ray'?rayIds:[item.id]
-  const amounts=list.map(id=>[rayWhen[rayIds.indexOf(id)]+'雙擊',...guides.map((_,k)=>solarRound(id,k).label)])
-  return [...item.rows,...amounts]
- }
  if(item.id==='tv'&&method===1&&tvMirror)return item.rows.map((row,j)=>{
   if(j!==1&&j!==2)return row
   const copy=row.slice()
   copy[2]=j===1?'鏡像換邊式　小電視 2、3 在安全側。無點名 1、4 踩王圈，5 貼邊，2、3 在王照側一內一外。':row[1]
   return copy
  })
- if(item.id!=='knock')return item.rows
- const plans=guides.map((_,k)=>partyPlan(k,psDistance()))
- return [item.rows[0],['本例判斷',...plans.map(swapHint)],...['左','右'].map((x,j)=>['分攤'+x+'組',...plans.map(p=>psNames(p.post[j]))]),...item.rows.slice(1)]
+ return item.rows
 }
 const tvShows=(id,s)=>id==='tv'||(id==='dworld'||id==='oworld')&&s<2
 function tvPicker(delta){
@@ -280,7 +273,8 @@ function adjustTV(button){
  }
  const previous=step
  paint(false)
- if(previous===step){writeExample();sideviews()}
+ if(previous===step)writeExample()
+ sideviews()
  sync()
  const target=changeHand?'[data-shoulder="'+x.shoulder+'"]':atHit?'[data-tvsnap]':'[data-isolate="'+x.isolate+'"]'
  $(target)?.focus({preventScroll:true})
@@ -498,8 +492,13 @@ function renderExample(){
  if(['dworld','sworld','oworld','olast'].includes(active)){
   const s={dworld:3,sworld:2,oworld:1,olast:1}[active]
   const pic=scenePose(active,s,method,variant,.67)
+  const nearTip=active==='dworld'&&!method&&(step===2||step===3)?'<p><b>本例近傳</b>　H1 在 C 偏 3 號側，H2 在 C 偏 2 號側貼邊。</p>':''
   const chain=(label,far)=>worldHops(pic.P,pic.badges.indexOf(label),far).map(i=>'<span class="'+(i===follow?'tracked':'')+'">'+roles[i]+'</span>').join(' → ')
-  el.innerHTML=tv+(active==='dworld'&&step===2?'<p><b>蟲炮 210°</b>　從蟲看向北方，左右各打 105°，眼睛兩旁都在範圍內。先走到斜邊外，再接世界。</p>':'')+'<p><b>近世界</b>　'+chain('近',false)+'</p><p><b>遠世界</b>　'+chain('遠',true)+'</p><p>以本例站位計算，每跳從剛受擊者重新判斷距離。各圖沿用之前累積的層數。</p>'
+  el.innerHTML=tv+(active==='dworld'&&step===2?'<p><b>蟲炮 210°</b>　從蟲看向北方，左右各打 105°，眼睛兩旁都在範圍內。先走到斜邊外，再接世界。</p>':'')+nearTip+'<p><b>近世界</b>　'+chain('近',false)+'</p><p><b>遠世界</b>　'+chain('遠',true)+'</p><p>以本例站位計算，每跳從剛受擊者重新判斷距離。各圖沿用之前累積的層數。</p>'
+  return
+ }
+ if(active==='limit'&&step===6){
+  el.innerHTML='<p><b>先 M 後 F</b>　M 倒下就轉火。F 的激光驟雨從協作程序LB 期間就已開始讀條，擊倒 M 不會重置讀條。</p>'
   return
  }
  if(!['knock','party','limit'].includes(active)){el.innerHTML='';return}
@@ -571,7 +570,7 @@ function revealField(){
 function changeMethod(k){
  if(activeGroup().includes(k))return
  setPlaying(false)
- method=k;tvFocus=-1;tvMirror=false;t=rayAtStep(item.id,step)?frame*timeMap(item.id,solarHits[item.id][0]-5,true):0
+ method=k;tvFocus=-1;tvMirror=false;t=rayAtStep(item.id,step)?frame*timeMap(item.id,solarHits[item.id][0]-5,true):-leadTime(item)
  runHeader();refresh()
  setPlaying(true)
 }
@@ -594,19 +593,10 @@ function refresh(){
  for(let [sel,n] of [['mode',mode],['v',variant]])$$('[data-'+sel+']').forEach(b=>b.setAttribute('aria-pressed',+b.dataset[sel]===n))
  $('#copy').className=mode?'brief':''
  $('#copy').innerHTML=`<h3>${icon(mode?'zap':'target')}${mode?'攻略重點':'機制說明'}</h3>${mode?briefPanel():'<p>'+item.intro+'</p>'}<h3 class="how">${icon('route')}${mode?'流程速覽':'處理步驟'}</h3><div id="steps"></div>`
- const differences=differentRows()
- $('#compare').innerHTML=`<div class="ctop"><h2>${icon('table')}攻略比較表</h2><span>P${item.p}　/　${item.title}</span></div>`+(!differences.length?'<p class="sameNotice">三者攻略一樣</p>':`<div class="side-actions"><button data-act="prev" aria-label="比較上一步">${icon('prev')}</button><span></span><button data-act="next" aria-label="比較下一步">${icon('next')}</button></div><table aria-label="${item.title}三種攻略比較"><thead><tr><th>比較項目</th><th colspan="3">處理方式</th></tr></thead><tbody><tr id="sideviews"></tr>${differences.map(([label,...values])=>`<tr><th scope="row">${label}</th>${renderGroups(values)}</tr>`).join('')}</tbody></table>`)
+ // Comparison pictures are keyed to the choice being made, not to each
+ // playback step. A changing playhead must not replace the selected view.
+ sideviews()
  step=-1;paint(false)
-}
-function differentRows(){
- const skip={
-  'panto':variant?[]:['南北全蓋'],
-  'party':psDistance()?[]:['遠線左 / 右'],
-  'knock':psDistance()?[]:['遠線右列'],
-  'limit':variant?['東北 / 西南線','東北 / 西南拉法']:[],
-  'stower':[variant?'中線六塔':'遠線五塔']
- }[item.id]||[]
- return exampleRows().filter(([key,...values])=>!skip.includes(key)&&new Set(values).size>1)
 }
 function groupSame(values){
  const grouped=new Map()
@@ -616,35 +606,61 @@ function groupSame(values){
  })
  return [...grouped].map(([value,ids])=>({value,ids}))
 }
-function renderGroups(values,isMap=false){
- const entries=groupSame(values)
- return '<td colspan="3"><div class="byGuide '+(isMap?'byMap':'')+'" style="--count:'+entries.length+'">'+entries.map(({ids,value})=>{
-  const common=entries.length===1
-  const name=common?(isMap?'本步站位相同':'三套共通'):ids.map(i=>guides[i]).join(' · ')
-  const selected=ids.includes(method)
-  const label='<strong>'+name+'</strong>'
-  const cls=common?'common':selected?'chosen':''
-  if(isMap)return '<button class="'+cls+'" data-side="'+(common||selected?method:ids[0])+'" aria-label="在主圖查看 '+name+'">'+label+'<svg viewBox="-245 -245 490 490" role="img" aria-label="'+name+'"><use href="#floor"/>'+value+'</svg></button>'
-  return '<div class="'+cls+'">'+label+'<span>'+value+'</span></div>'
- }).join('')+'</div></td>'
+const selectedShot=new Map()
+function comparisonShots(){
+ const {id}=item
+ const list=positionShots(id)
+ if(id==='memory'||id==='magic'){
+  const isMagic=id==='magic'
+  const values=isMagic?['MT → H1 → ST → H2','雙坦議定・H1 → H2','暗黑騎士優先，其次 MT・H1 → H2']:
+   ['ST','雙坦議定','戰士 ＞ 騎士 ＞ 暗黑騎士 ＞ 絕槍戰士']
+  list.push([isMagic?'魔數・施放順序':'宇宙記憶・坦克三級極限技',null,0,values])
+ }
+ if(rayIds.includes(id)){
+  for(const which of id==='ray'?rayIds:[id]){
+   const captions=guides.map((_,k)=>{
+    const r=solarRound(which,k)
+    return r.swap?'MT 西、ST 東・'+roles[r.first]+' → '+roles[r.second]:roles[r.first]+' 北・'+roles[1-r.first]+' 王背'
+   })
+   if(new Set(captions).size>1)list.push(['太陽射線・'+rayWhen[rayIds.indexOf(which)],solarHits[which][0]-1,0,captions,which])
+  }
+ }
+ return list
 }
 function sideviews(){
- const row=$('#sideviews')
- if(!row)return
- const maps=guides.map((name,k)=>{
-  // Before the tanks depart, either tank order shows the same two initial tethers.
-  const view=item.id==='limit'&&!step&&k===2?0:k
-  const moment=comparisonPose(item.id,step),pic=scenePose(item.id,step,view,variant,moment)
-  if(item.id==='sworld'&&step<=1)pic.groups.forEach(([ids])=>ids.sort((a,b)=>a-b))
-  return pic.art+linkedPlayers(pic,pic.P,moment)+drawPartyMembers(pic,pic.P,true,true)
- })
- const sameMap=new Set(maps).size===1
- row.hidden=sameMap
- row.innerHTML=sameMap?'':'<th scope="row">站位示例</th>'+renderGroups(maps,true)
- $('.side-actions').hidden=sameMap
- $('.side-actions span').textContent=item.steps[step][0]
- $('.side-actions [data-act=prev]').disabled=!canPrev()
- $('.side-actions [data-act=next]').disabled=!canNext()
+ const shots=comparisonShots(),{id}=item
+ const index=Math.min(shots.length-1,selectedShot.get(id)??0)
+ const title='<div class="ctop"><h2>'+icon('table')+'攻略比較表</h2><span>P'+item.p+'　/　'+item.title+'</span></div>'
+ const el=$('#compare')
+ if(index<0){
+  el.innerHTML=title+'<p class="sameNotice">三者攻略一樣</p>'
+  return
+ }
+ const [label,time,v,captions,part=id]=shots[index]
+ const toggle=shots.length===1?'<h3>'+label+'</h3>':shots.map(([name],i)=>'<button data-view="'+i+'" aria-pressed="'+(i===index)+'">'+name+'</button>').join('')
+ const groups=groupSame(captions)
+ // Identical instructions share a panel. Where the sample pull assigned
+ // different people, show the active guide's example.
+ const panels=groups.map(({value,ids})=>{
+  const current=ids.includes(method),k=current?method:ids[0],name=methodName(ids)
+  const text='<div class="formationInfo"><strong>'+name+'</strong><span>'+value+'</span></div>'
+  if(time===null)return '<div class="formation">'+text+'</div>'
+  const map=positionDiagram(part,time,k,v)
+  return '<button class="formation" data-side="'+k+'" data-frame-id="'+part+'" data-second="'+time+'" data-pattern="'+v+'" aria-label="查看 '+name+'　'+label+'">'+text+
+   '<svg viewBox="-245 -245 490 490" role="img" aria-label="'+value+'"><use href="#floor"/>'+map+'</svg></button>'
+ }).join('')
+ el.innerHTML=title+'<div class="formationBar" role="group" aria-label="站位比較">'+toggle+'</div><div id="positionCompare" class="formations" style="--columns:'+groups.length+'">'+panels+'</div>'
+}
+function inspectFormation(x){
+ setPlaying(false)
+ preserveBranch()
+ const next=data.find(it=>it.id===x.frameId)
+ if(sectionOf.get(next.id)!==section())entryTrack=null
+ item=next;method=+x.side;variant=+x.pattern;tvFocus=-1
+ preserveBranch()
+ t=frame*timeMap(item.id,+x.second,true)
+ rebuild();sync()
+ $('#workspace').scrollIntoView({block:'start',behavior:'smooth'})
 }
 function beatButtons(id){
  const arrow=id==='arrow'||id==='agun'
@@ -655,7 +671,7 @@ function beatButtons(id){
   fire:[[3.4,'防禦程序讀條'],[6.4,'防禦程序生效'],[9.5,'太陽射線讀條'],[14.5,'讀條結束']],
   party:[[41.3,'武器'],[47.7,'個人圈'],[48,'眼炮']],
   knock:[[54.9,'擊退'],[55.6,'落地'],[59.1,'鋼鐵＋分攤']],
-  limit:[[62.2,'雙體現身'],[67.68,'M 回到中央'],[77.4,'協作程序LB'],[95.6,'雙坦扇形'],[95.7,'弓箭'],[106.7,'盾擊'],[109.7,'三核爆'],[110,'分攤'],[118.8,'讀條結束'],[120.3,'宇宙記憶']],
+  limit:[[62.2,'雙體現身'],[67.68,'M 回到中央'],[77.4,'協作程序LB'],[95.6,'雙坦扇形'],[95.7,'弓箭'],[106.7,'盾擊'],[109.7,'三核爆'],[110,'分攤'],[118.8,'讀條結束'],[120.3,'宇宙記憶'],[121.2,'攻擊 M'],[p2Finish.male,'轉火 F'],[p2Finish.female-1.5,'擊破前']],
   arms:[[14.3,'第 1 圈'],[16.4,'第 2 圈'],[18.4,'第 3 圈'],[20.4,'第 4 圈'],[22.4,'第 1 圈'],[24.5,'第 2 圈'],[26.4,'第一批拳頭'],[26.6,'第 3 圈'],[27.3,'白圈'],[28.4,'紫圈'],[28.7,'第 4 圈'],[28.9,'第二批拳頭']],
   tv:[[161.4,'小電視點名'],[163.52,'出發'],[165.6,'轉身定位'],[166.75,'確認照向'],[171.4,'讀條結束'],[171.5,'電視命中']],
   blue:[[22.1,'八方直線'],[26.8,'直線再現'],[27,'四四分攤']],
@@ -757,7 +773,6 @@ function highlightMoment(f,ptick){
 function writeSteps(){
  writeMoments()
  writeExample()
- sideviews()
  $('#currentStep').innerHTML=`<b>${step+1+subSegment().offset} / ${section().track.count}</b><div><strong>${item.steps[step][0]}</strong>${mode?'':'<p>'+stepNote(step)+'</p>'}</div>`
  $('#steps').innerHTML=item.steps.map(([a,b],i)=>`<button class="step" data-step="${i}" ${step===i?'aria-current="step"':''}><b>${subSegment().offset+i+1}</b><span>${a}${!mode&&i===step?`<em>${stepNote(i)}</em>`:''}</span></button>`).join('')
  $('#caption').textContent=methodName(activeGroup())+(item.id==='tv'&&method===1?(tvMirror?'・鏡像換邊式':'・固定式'):'')+'　/　'+item.steps[step][0]
@@ -775,7 +790,14 @@ function paint(animate){
  $('#time').value=playSeconds()
  $('#time').style.setProperty('--played',100*playSeconds()/lengthSec()+'%')
  $('#transport [data-act=prev]').disabled=!canPrev();$('#transport [data-act=next]').disabled=!canNext()
- $('#skipCut').hidden=bridging||item.id!=='olast'||timeMap(item.id,t/frame)<exitClock.cut
+ const skip=$('#skipCut'),phaseTime=timeMap(item.id,t/frame)
+ const burn=item.id==='limit'&&phaseTime>=124.6&&phaseTime<p2Finish.female-1.5
+ const film=item.id==='olast'&&phaseTime>=exitClock.cut
+ skip.hidden=bridging||!(burn||film)
+ if(skip.classList.contains('burnSkip')!==burn){
+  skip.classList.toggle('burnSkip',burn)
+  skip.textContent=burn?'跳至擊破前　›':'跳過過場　›'
+ }
  if(bridging){drawBridge();return}
  let f=Math.max(0,(t-step*frame)/frame);
  const tick=draw(item.id,step,method,variant,f,animate)
@@ -789,10 +811,10 @@ let autoNext=init.get('play')==='next',entryTrack=null
 // only its entrance transition, just as in the full-fight timeline.
 function withEntrance(group){
  const track=group.track
- const delay=prepTime[group.id]||0
- if(!delay)return null
- const segments=track.segments.map((s,n)=>({...s,start:n?s.start+delay:0,at:s.at+delay,end:s.end+delay,prep:n?s.prep:delay}))
- return {group,segments,count:track.count,end:track.end+delay}
+ const delay=prepTime[group.id]||0,extra=delay-track.segments[0].prep
+ if(!extra)return null
+ const segments=track.segments.map((s,n)=>({...s,start:n?s.start+extra:0,at:s.at+extra,end:s.end+extra,prep:n?s.prep:delay}))
+ return {group,segments,count:track.count,end:track.end+extra}
 }
 if(init.get('from')==='mid')lbFrom=0
 const branches=new Map([['knock',lbFrom],['party',1-lbFrom]])
@@ -890,11 +912,11 @@ function endRun(){
  rebuild();if(keep)setPlaying(true)
 }
 function bridgePicture(){
- const seg=segment(),prev=precedingItem()
+ const duration=prepTime[item.id],prev=precedingItem()
  const source=scenePose(prev.id,prev.steps.length-1,method,branch(prev),1)
  const dest=scenePose(item.id,0,method,variant,0)
- const progress=t+seg.prep
- const P=source.P.map((p,i)=>walk(p,dest.P[i],progress,0,seg.prep))
+ const progress=t+duration
+ const P=source.P.map((p,i)=>walk(p,dest.P[i],progress,0,duration))
  const groups=[],seen=new Set()
  for(let i=0;i<8;i++){
   if(seen.has(i))continue
@@ -904,14 +926,13 @@ function bridgePicture(){
  return {mechanic:'bridge',now:progress,step:0,k:method,v:variant,P,groups,badges:[],colors:[],bonds:[]}
 }
 function drawBridge(){
- const pic=bridgePicture(),seg=segment()
- renderLayer($('#art'),bridgeTargets(precedingItem().id,item.id,(t+seg.prep)/seg.prep,method,variant,pic.P))
+ const pic=bridgePicture(),now=timing[item.id][0][1]+t
+ const f=pic.now/prepTime[item.id]
+ renderLayer($('#art'),bridgeTargets(precedingItem().id,item.id,f,method,variant,pic.P)+overheadCasts(item.id,now,method,variant))
  renderLayer($('#team'),drawPartyMembers(pic,pic.P,true))
- const secs=-t
- const cast={panto:5,party:3,hw:5,sigma:5,omega:5,exa:5,dive:5,meteor:5}[item.id]
- const castName={panto:'全能之主',party:'協作程序PT',hw:'你好，世界',sigma:'代碼：＊能＊（西格瑪）',omega:'代碼：＊能＊（歐米茄）',exa:'波動炮：限制解除',dive:'波動炮：限制解除',meteor:'宇宙流星'}[item.id]
+ const castName=activeWindows(item.p,now)[0]?.[2]
  const phase=precedingItem().p!==item.p
- const label=(cast&&secs<=cast?castName+' 讀條':phase?'轉入 P'+item.p:'準備下一個機制')+'　'+Math.ceil(secs)+' 秒'
+ const label=item.id==='arms'&&pic.now<2?'F 擊破・準備 P3':castName?castName+' 讀條':(phase?'轉入 P'+item.p:'準備下一個機制')+'　'+Math.ceil(-t)+' 秒'
  if(previousHUD!==label){previousHUD=label;$('#hud').textContent=label;$('#caption').textContent=item.title}
  highlightMoment(-1,{drops:[]})
 }
@@ -948,7 +969,7 @@ function seekStep(n){
 }
 function choose(next){
  setPlaying(false);preserveBranch()
- entryTrack=null;item=next;variant=branch(next);tvFocus=-1;t=0
+ entryTrack=null;item=next;variant=branch(next);tvFocus=-1;t=-leadTime(next)
  rebuild();setPlaying(true)
 }
 
@@ -1006,15 +1027,18 @@ function openModal(type,id,phase=item.p){
  <p>作者另收錄八個職責的通關片。未能讀取這八支原片，亦無法確認來自同一場。</p>
  ${povCodes.map((c,i)=>link('https://www.youtube.com/live/'+c,roles[i]+' ↗')).join('')}
  <h3>P5 太陽射線與無敵分配</h3><p>${rayExplain[0]}${rayExplain[1]}Tuufless ${rayExplain[2]}</p>${raySource.map(([href,s])=>link(href,s)).join('')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','日服野團・暗槍實例')}${link('https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/','Tuufless・P6 擋槍例外')}
+ <h3>P2 擊破雙體</h3><p>M 倒下後才能傷害 F。血量條取自實戰畫面，取樣之間以估算值顯示。兩段影片的擊殺時機不同，本例採用宇宙記憶後轉火的場次。</p>${link(doc(2,'limit'),'Tuufless・協作程序LB')}${link(nicoUrl+'?from=255','實戰示例・宇宙記憶後轉火')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=242','另一場次・提早轉火')}
+ <h3>Δ 一傳・Lily Doll</h3><p>以巨集的「ハロワ散開」為準。圖中依點名安排無世界的藍線兩人接近傳，職位隨點名改變。</p>${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg','ふうc・一傳站位圖')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=605','日服實戰・近世界兩跳')}
  <h3>Δ 第一條紅綠線</h3>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=890','莫古力・安全側留在斜標')}${link(doc(5,'delta'),'Tuufless・斷線與接近世界（第 8 步）')}
  <h3>Δ 火箭飛拳</h3><p>藍線長短與換拳依各版圖解。兩條紅綠線在同一側分兩列拉開。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=165','莫古力・開場分線')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=324','莫古力・短線平移')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=435','莫古力・長藍線斷後疊拳')}${link(doc(5,'delta'),'Tuufless・長短線與疊拳')}
  <h3>Ω 男女連擊</h3><p>男女的武器分開判讀。中央兩次擴散波動炮互換軸線。男劍配女杖使用三套攻略的男側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
- <h3>普攻</h3><p>單體普攻只在被打的隊員身上閃亮。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
+ <h3>普攻</h3><p>普攻標示受擊職位。M、F 同時出手時，分兩行標出各自的目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
  <h3>開場普攻與轉向</h3><p>以莫古力把王拉到場中、面朝 A 的開場示範。Tuufless 也提到朝南或斜向的起手。此例循環程序前後分別畫出三次與兩次普攻。依開怪距離、第一仇恨的位置，初次受擊和轉向的時點可能不同。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=390','莫古力・開場拉正')}${link(doc(1,'loop'),'Tuufless・開場')}
  <h3>首領目標圈</h3><p>有缺口的一側為背面，正前方有三角記號。半徑依遊戲資料的模型半徑與縮放比計算。圖中朝向依示例站位，實戰以王的轉向為準。只標示當下可攻擊的本體。</p>${link('https://v2.xivapi.com/api/sheet/BNpcBase?rows=15708,15712,15713,15717,15720,15725&fields=IsOmnidirectional,Scale,ModelChara.Radius','本體模型與半徑')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','本體出現與消失時間')}
  <h3>招式名稱語言</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。一圖流和下載的長圖也會使用所選的招式名稱。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語')}
+ <h3>敵人頭上讀條</h3><p>對照 ${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=141','雙王太陽射線')} 與 ${link('https://www.nicovideo.jp/watch/sm42940584?from=249','激光驟雨與宇宙記憶')}。金色細條表示詠唱進度。從讀完到實際命中可能有時間差。</p>
  <h3>戰鬥資料與狀態名稱</h3><p>技能與狀態名依國服遊戲資料表的編號轉為繁體，圖解另用電視、小電視、近世界等隊伍簡稱。公開機制紀錄用於交叉核對技能範圍、狀態編號與判定次序。動畫依公開戰鬥事件與機制間隔編排。合併段落共用計時。連播保留固定讀條、判定間隔和過場長度。各階段以轉階事件重新計時，省略因隊伍輸出而變動的壓血等待。段落間的移動為示意，影片未提供八人完整座標。</p>
  ${link('https://ff14.huijiwiki.com/wiki/欧米茄绝境验证战','灰機維基・副本條目')}${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中國服技能表')}${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Status.csv','中國服狀態表')}${link('https://github.com/awgil/ffxiv_bossmod/blob/master/BossMod.Ultimate/Endwalker/Ultimate/TOP/TOPEnums.cs','技能與狀態編號')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','戰鬥時間軸')}
  <h3>分標實例</h3>
@@ -1023,7 +1047,7 @@ function openModal(type,id,phase=item.p){
  <h3>標記來源</h3><p>攻擊、鎖鏈、禁止採用遊戲標記圖示。麻將 Ⅰ～Ⅳ 沿用遊戲第一至第四目標的狀態圖示。頭上的號碼方便追蹤初始分工，消除時間以遊戲狀態欄為準。角色分配只示範這一輪抽到的組合。</p>
  ${link('https://www.bilibili.com/opus/800287973844189204','莫古力原圖')}${link('https://ffxiv.gamerescape.com/wiki/Dictionary_of_Icons','Gamer Escape 圖示索引')}
  ${link('https://ffxiv.consolegameswiki.com/wiki/Signs','攻擊、鎖鏈、禁止原圖')}
- <h3>場地與圖示</h3><p>P3、P4 使用 Tuufless 相同場地的三張攻略圖，對齊未被隊員擋住的地板。</p>${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_01.jpg','Tuufless・轉場 1')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_03.jpg','Tuufless・轉場 3')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_0a.jpg','Tuufless・你好世界')}<p>場標取自遊戲圖示 061241～061248，隊員使用 062571～062574 方框。站位仍以隊內代號為準。</p>${link('https://v2.xivapi.com/api/asset?path=ui/icon/061000/061241_hr1.tex&format=png','場標 A')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/062000/062571_hr1.tex&format=png','職能圖示')}<p>點戰術圖右上角「地標」可查空場圖、座標與實戰截圖。場底和紅綠線、藍線取自莫古力一圖流。遮擋區以其他紋路拼接，角色移動與技能範圍為教學示例。狀態表按 XIVAPI 的狀態編號顯示圖示。實戰截圖與參照圖出自 Tuufless。</p><p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 莫古力攻略組、Nanjolno灰。</p>`
+ <h3>場地與圖示</h3><p>P3、P4 使用 Tuufless 相同場地的三張攻略圖，對齊未被隊員擋住的地板。</p>${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_01.jpg','Tuufless・轉場 1')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_03.jpg','Tuufless・轉場 3')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_0a.jpg','Tuufless・你好世界')}<p>場標取自遊戲圖示 061241～061248，隊員使用 062571～062574 方框。站位仍以隊內代號為準。</p>${link('https://v2.xivapi.com/api/asset?path=ui/icon/061000/061241_hr1.tex&format=png','場標 A')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/062000/062571_hr1.tex&format=png','職能圖示')}<p>點戰術圖右上角「地標」可查空場圖、座標與實戰截圖。場底參照莫古力一圖流。紅綠線與藍線按實戰和攻略圖重繪。遮擋區以其他紋路拼接，角色移動與技能範圍為教學示例。狀態表按 XIVAPI 的狀態編號顯示圖示。實戰截圖與參照圖出自 Tuufless。</p><p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 莫古力攻略組、Nanjolno灰。</p>`
  }else{
  title='圖例與操作說明'
  body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」調整武器、場地與點名組合。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，或在「全隊」選單選職能，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
@@ -1031,7 +1055,8 @@ function openModal(type,id,phase=item.p){
  <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。圖下方列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
  <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
- <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間與逐格操作都依遊戲秒數計算。逐格按鈕每次移動 1/30 秒。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。紅綠雙股代表靠近斷線，淡藍雙股代表拉開斷線。線的粗細僅供輔助，是否已實體化請看動畫的即時狀態。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
+ <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間與逐格操作都依遊戲秒數計算。逐格按鈕每次移動 1/30 秒。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
+ <div class="strandLegend"><span>${strandPreview('local',68)}紅綠線・靠近斷線</span><span>${strandPreview('remote',68)}藍線・拉開斷線</span></div><p>先確認線已實體化，再按機制指定的順序與時機斷線。</p>
  <h3>標點與麻將</h3><p>頭頂攻擊、鎖鏈、禁止由隊伍分配，各攻略用法見動畫旁的本例分工。麻將是機制給的狀態。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
  <h3>隊伍用語</h3><p>散開就是各自離開，分攤則要一起承傷。踩塔是在圈裡等它結算。引導是站到指定位置讓攻擊朝你打。死刑是坦克重擊。</p><p>HTDH 的優先順序為 ${priority}。同組內才需要比較先後，順位靠前的人先取位置。</p>`
  }
@@ -1048,6 +1073,11 @@ function openModal(type,id,phase=item.p){
 function action(a){
  switch(a){
  case 'skipCut':{
+  if(item.id==='limit'&&step===6&&!$('#skipCut').hidden){
+   positionAt(segment().end-1.5)
+   if(!playing)setPlaying(true)
+   break
+  }
   if(item.id!=='olast'||timeMap('olast',t/frame)<exitClock.cut)break
   if(marathon){positionAt(segment().end);if(!playing)setPlaying(true)}
   else if(autoNext){continueToNext();setPlaying(true)}
@@ -1113,10 +1143,13 @@ document.addEventListener('click',e=>{
  if(x.legs!=null){
   setPlaying(false);sigmaCross=+x.legs;t=0;refresh();revealField();setPlaying(true);return
  }
- if(x.side!=null){
-  if(!activeGroup().includes(+x.side))changeMethod(+x.side)
-  else{setPlaying(false);t=frame*(step+comparisonPose(item.id,step));paint(false);sync()}
-  $('#workspace').scrollIntoView({block:'start',behavior:'smooth'})}
+ if(x.view!=null){
+  selectedShot.set(item.id,+x.view)
+  sideviews()
+  $('#compare [data-view="'+x.view+'"]').focus({preventScroll:true})
+  return
+ }
+ if(x.side!=null){inspectFormation(x);return}
  if(x.v!=null){
   if(item.id==='sworld'){setPlaying(false);t=0}
   variant=+x.v;preserveBranch();refresh();setPlaying(true)
@@ -1185,6 +1218,7 @@ preserveBranch()
 if(!marathon&&Number(init.get('pre'))>0&&item===section().parts[0])entryTrack=withEntrance(section())
 $('#autoNext').onclick=toggleContinuation
 if(Number(init.get('pre'))>0)t=-Math.min(segment().prep,Number(init.get('pre')))
+else if(!init.has('step')&&!init.has('at'))t=-leadTime(item)
 $('#runAll').onclick=()=>{if(marathon)endRun();else beginRun()}
 $('#runMethod').onchange=e=>{
  const k=Number(e.target.value)

@@ -85,7 +85,7 @@ function floorDetails(){
  <a href="${fileAt('reference/waymarks.jpg')}" target="_blank" rel="noopener" class="referencePhoto"><img src="${fileAt('reference/waymarks.jpg')}" alt="Tuufless 實戰場標，近側為 C，遠側為 A"></a>
  <p>點照片可放大。遊戲內英文字母為圓形底座，數字為方形底座。俯視圖只顯示底座與字形。</p>
  <details class="original"><summary>P${phase} 地板紋理對照 · Tuufless</summary><img loading="lazy" src="${fileAt('reference/arena-'+phase+'.jpg')}" alt="Tuufless 的 P${phase} 場地與範例站位"><p>這張圖保留原攻略的站位，僅用於核對紋理。不同解法的分工請看各自的動畫。</p></details>
- <p>P3、P4 的地板採用 Tuufless 的轉場及你好世界攻略原圖，取相同位置未被角色遮住的區域對齊。場地外緣、其他階段底圖和雙股連線來自莫古力攻略組一圖流。部分紋路經拼接，光效與實戰有差異。紅色大環是目標圈，角色中心為站位示例。</p>
+ <p>P3、P4 的地板採用 Tuufless 的轉場及你好世界攻略原圖，取相同位置未被角色遮住的區域對齊。場地外緣和其他階段底圖來自莫古力攻略組一圖流。雙股連線依實戰與攻略圖的配色繪製。部分紋路經拼接，光效與實戰有差異。紅色大環是目標圈，角色中心為站位示例。</p>
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/markers.jpg','實戰截圖來源 ↗')}${link('https://ffxiv.tuufless.com/images/ultimates/top/'+floorRefs[phase-1]+'.jpg','本階段參考圖 ↗')}${link('https://ffxiv.tuufless.com/elemental/top/','地標資料 ↗')}${link('https://www.bilibili.com/opus/800287973844189204','莫古力一圖流 ↗')}`
 }
 function weaponViews(){
@@ -138,9 +138,7 @@ function drawStatus(id,s,k,v,f,pic){
  const dynamis=stackStage.indexOf(id),snap=id==='sworld'?2:id==='dworld'?3:1
  const distance=(id==='party'?!v:v)?3428:3427
  if(id==='pull'){
-  const hit=pullHit(now)
-  if(hit>=0)show('普攻 '+(hit+1)+' / '+pullHits.length+' ・ '+roles[openingTarget]+' 受擊',0,'red')
-  else if(s===1)show('循環程序 ・ MT 回人群',0,'sky')
+  if(s===1)show('循環程序 ・ MT 回人群',0,'sky')
   else if(!s)show(now<3.72?'MT 往 A 穿過場心':'正面朝 A',0,'sky')
   else show(now<20.5?'王維持朝 A':'南側集合',0,'sky')
  }else if(id==='loop'){
@@ -182,7 +180,8 @@ function drawStatus(id,s,k,v,f,pic){
    const holders=pic.bonds.map(b=>b[1])
    if(holders.length)show((holders.every(i=>i<2)?'已截線 ':'原持線 ')+people(holders),0,'sky')
   }
-  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶'][s],0,'yellow')
+  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶',now<p2Finish.male?'擊倒 M 解除護盾':now<p2Finish.female-1e-6?'轉火北側 F':'雙體已擊破'][s],0,'yellow')
+  if(s===6&&now<p2Finish.female-1e-6)show('擊殺時間依隊伍輸出而定',0,'sky')
  }else if(id==='arms'){
   if(now<violetHit-1e-6)show('紫圈 × 4',3425,'violet')
   if(now<whiteHit-1e-6){
@@ -253,7 +252,7 @@ function drawStatus(id,s,k,v,f,pic){
   const n=now>=omegaTime.hit1+.055?1:0,r=omegaActive().rounds[n]
   if(now<omegaTime.pair1){show('Ⅰ 電視時結算',3004,'sky');show('Ⅱ 蟲線時結算',3005,'violet')}
   else {show(r.tag,0,'sky');if(now>=omegaTime.light)show('掃'+r.axis+'　'+r.note,0,'yellow')}
- }else if(item.p===6){
+ }else if(sectionOf.get(id).p===6){
   if(s===4&&['exa','agun'].includes(id))show('主仇恨＋最遠者',0,'red')
   else if(id==='exa'&&s<=1||id==='dive'&&s===0){
    const clock=now-firstBait(id),idx=puddleTimes().filter(t=>t<=clock+1e-5).length
@@ -328,11 +327,11 @@ function drawStatus(id,s,k,v,f,pic){
  }
  const swings=hitTargets(pic)
  if(swings.length){
-  const from=swings.map(x=>x.source).filter(x=>x==='M'||x==='F').join('、')
   const shot=swings[0]
-  if(id==='fire'||id==='limit'&&now<77.4||id==='tv'||p6Swings.includes(id)||id==='hw'&&now>151)pills.length=0
-  const label=id==='omega'?omegaHitLabel(shot.owner):'普攻・'+people(swings.map(x=>x.owner))+(shot.radius?' 各 5 公尺':'')
-  pills.unshift([(from?from+' ':'')+label,0,'red'])
+  if(id==='pull'||id==='fire'||id==='limit'&&now<77.4||id==='tv'||p6Swings.includes(id)||id==='hw'&&now>151)pills.length=0
+  const from=id!=='fire'&&id!=='limit'&&['M','F'].includes(shot.source)?shot.source+' ':''
+  const suffix=id==='pull'?' ・ '+shot.number+' / '+pullHits.length:shot.radius?' 各 5 公尺':''
+  pills.unshift([from+swingLabel(id,swings)+suffix,0,'red'])
  }
  const prompt=tetherPrompt(id,k,now)
  if(prompt){
@@ -346,7 +345,7 @@ function drawStatus(id,s,k,v,f,pic){
  const h=pills.map(([name,code,style])=>{
  if(style==='patchMark')return `<span class="patchMark"><img class="effectIcon" src="${fileAt('reference/219862.png')}" alt="">${name}<img class="effectIcon" src="${fileAt('reference/218022.png')}" alt="魔法受傷加重"></span>`
  const label=code?statusNames[code][2]:name
- return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?`<img src="${fileAt('assets/'+style+'.png')}" width="45" height="12" alt="">`:id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
+ return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
  }).join('')
  if(h!==previousHUD){previousHUD=h;$('#hud').innerHTML=h}
 }

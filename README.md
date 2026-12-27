@@ -16,7 +16,7 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 
 - `docs/guide.js` 包含攻略、判定時間和說明。`docs/arena.js` 處理每位隊員的座標、線與場地判定。
 - `docs/effects.js` 控制減益與斷線提示。`docs/app.js` 處理播放和介面。`docs/names.js` 處理招式名稱。
-- 一圖流沿用動畫的定位函式。來源與素材說明見站內「攻略來源」及 [credits.txt](docs/credits.txt)。
+- 攻略比較表與一圖流的「僅顯示差異」共用 `positionShots` 的定格時間與場景參數。首領讀條採用 `enemyWindows` 的階段時間。來源與素材說明見站內「攻略來源」及 [credits.txt](docs/credits.txt)。
 
 動畫依原攻略、選定影片畫面和示例腳本整理。隨機點名、非指定距離及連續走位採用其中一種可行示例。
 
@@ -29,6 +29,6 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 | --- | --- |
 | `npm test` | 驗證時間軸、塔位、接線、分攤、轉場和世界傳遞 |
 | `npm run build` | 由 `tools/sheets.js` 與動畫資料重建三個一圖流頁面，並將 SVG 放在 `.build/` |
-| `npm ci` 及 `npm run posters` | 重新生成網頁與中英日九張 JPG，請先安裝 Noto Sans CJK TC 字型 |
+| `npm ci` 及 `npm run posters` | 重新生成網頁與中英日共 18 張 JPG（完整、僅顯示差異），請先安裝 Noto Sans CJK TC 字型 |
 
 更新 `docs/` 內檔案後再推送到 `main` 即可。發布內容僅包含 `docs/`，不需伺服器或 GitHub Actions 的自訂流程。

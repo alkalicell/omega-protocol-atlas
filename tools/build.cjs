@@ -12,7 +12,7 @@ if(process.argv.includes('--test')){
   fs.mkdirSync('.build',{recursive:true})
   Function('require',game+'\n'+read('sheets.js'))(require)
   if(process.argv.includes('--jpg')){
-    for(const lang of ['zh','en','ja']) for(const guide of ['lily','moogle','tuufless']){
+    for(const lang of ['zh','en','ja']) for(const guide of ['lily','moogle','tuufless','lily-diff','moogle-diff','tuufless-diff']){
       execFileSync(process.execPath,['tools/jpeg.cjs',lang,guide],{stdio:'inherit'})
     }
   }

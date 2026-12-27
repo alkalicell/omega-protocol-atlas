@@ -80,6 +80,14 @@
   }
   if(nav)reposition()
  })
+ function updateEdition(){
+  if(!download)return
+  const diff=document.body.classList.contains('foldCommon')
+  const suffix=(diff?'-diff':'')+(chosen?'-'+choices[chosen]:'')+'.jpg'
+  download.setAttribute('href',files[0].replace(/\.jpg$/,suffix))
+  download.download=files[1].replace(/\.jpg$/,suffix)
+ }
+ document.addEventListener('editionchange',updateEdition)
  function setLanguage(code,persist){
   const next=choices.indexOf(code)
   if(next<0)return
@@ -87,11 +95,7 @@
   chosen=next
   document.documentElement.dataset.skills=code
   controls.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skills===code)))
-  if(download){
-   const suffix=chosen?'-'+code+'.jpg':'.jpg'
-   download.setAttribute('href',files[0].replace(/\.jpg$/,suffix))
-   download.download=files[1].replace(/\.jpg$/,suffix)
-  }
+  updateEdition()
   visit(document.body)
   if(chosen)watch.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:labels})
   reposition()

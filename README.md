@@ -8,7 +8,7 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 
 ## GitHub Pages
 
-保持儲存庫為 **Private**。在 Settings → Pages 選 **Deploy from a branch**，分支選 `main`，資料夾選 `/docs`。個人帳號需有 [GitHub Pro 或符合資格的方案](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) 才能用私人儲存庫發佈。發布後讀者可直接瀏覽網頁、下載長圖，也能查看提供給瀏覽器的前端程式和素材。各頁均有 `noindex`，此設定無法限制持有網址者的存取。
+在 Settings → Pages 選 **Deploy from a branch**，分支選 `main`，資料夾選 `/docs`。公開儲存庫支援 [GitHub Free](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)。發布後讀者可直接瀏覽網頁、下載長圖，也能查看提供給瀏覽器的前端程式和素材。各頁均有 `noindex`，此設定無法阻止搜尋公開儲存庫或限制持有網址者的存取。
 
 ## 維護
 
@@ -17,3 +17,16 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 - 一圖流沿用動畫的定位函式。來源與素材說明見站內「攻略來源」及 [credits.txt](docs/credits.txt)。
 
 動畫依原攻略、選定影片畫面和示例腳本整理。隨機點名、非指定距離及連續走位採用其中一種可行示例。
+
+
+## 重建與測試
+
+使用 Node.js 24。只執行測試或更新一圖流網頁時，不需要額外套件。
+
+| 指令 | 用途 |
+| --- | --- |
+| `npm test` | 驗證時間軸、塔位、接線、分攤、轉場和世界傳遞 |
+| `npm run build` | 由 `tools/sheets.js` 與動畫資料重建三個一圖流頁面，並將 SVG 放在 `.build/` |
+| `npm ci` 及 `npm run posters` | 重新生成網頁與中英日九張 JPG，請先安裝 Noto Sans CJK TC 字型 |
+
+更新 `docs/` 內檔案後再推送到 `main` 即可。發布內容僅包含 `docs/`，不需伺服器或 GitHub Actions 的自訂流程。

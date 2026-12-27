@@ -4,6 +4,8 @@
 
 P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。預設以 1.5× 播放，進度條和逐格操作使用遊戲時間。可切換中、英、日招式名稱。
 
+播放與暫停在戰術圖左下。招式名下方會顯示承傷對象。「顯示傷害」預設關閉，開啟後可展開播放列下方的減傷表，自訂坦克血量、非坦血量與可用盾值。地標、圖例說明與攻略來源在頁尾。
+
 ## 本機預覽
 
 在專案目錄執行 `python3 -m http.server 8000 --directory docs`，然後開啟 [本機首頁](http://localhost:8000/)。網站沒有伺服器端相依套件。
@@ -17,7 +19,7 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 [各機制的判定站位、原圖與影片時間](POSITIONS.md)
 
 - `docs/guide.js` 包含攻略、判定時間和說明。`docs/arena.js` 處理每位隊員的座標、線與場地判定。
-- `docs/effects.js` 控制減益與斷線提示。`docs/app.js` 處理播放和介面。`docs/names.js` 處理招式名稱。
+- `docs/effects.js` 控制減益與斷線提示，並以 `damageRows` 和 `damageBook` 產生承傷對象與減傷門檻。`docs/app.js` 處理播放和介面。`docs/names.js` 處理招式名稱。
 - 攻略比較表與一圖流的「僅顯示差異」共用 `positionShots` 的定格時間與場景參數。首領讀條採用 `enemyWindows` 的階段時間。來源與素材說明見站內「攻略來源」及 [credits.txt](docs/credits.txt)。
 
 動畫依原攻略、選定影片畫面和示例腳本整理。隨機點名、非指定距離及連續走位採用其中一種可行示例。
@@ -29,7 +31,7 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 
 | 指令 | 用途 |
 | --- | --- |
-| `npm test` | 驗證時間軸、塔位、接線、分攤、轉場和世界傳遞 |
+| `npm test` | 驗證時間軸、讀條邊界、塔位、接線、分攤、轉場、世界傳遞與傷害計算 |
 | `npm run build` | 由 `tools/sheets.js` 與動畫資料重建三個一圖流頁面，並將 SVG 放在 `.build/` |
 | `npm ci` 及 `npm run posters` | 重新生成網頁與中英日共 18 張 JPG（完整、僅顯示差異），請先安裝 Noto Sans CJK TC 字型 |
 

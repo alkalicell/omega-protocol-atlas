@@ -337,8 +337,7 @@ function drawStatus(id,s,k,v,f,pic){
    show(id==='dworld'&&pairCode(jobPair)==='03'?roles[second]+' 再接兩次普攻，'+next:'兩擊結束，'+next,0,'sky')
   }
  }
- const target=$('#autoTarget'),label=swingLabel(id,hitTargets(pic))
- if(target.textContent!==label)target.textContent=label
+ showDamage(pic)
  const prompt=tetherPrompt(id,k,now)
  if(prompt){
   // Keep the world/monitor events visible, remove any contradictory generic cues.
@@ -354,4 +353,326 @@ function drawStatus(id,s,k,v,f,pic){
  return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453,2941].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
  }).join('')
  if(h!==previousHUD){previousHUD=h;$('#hud').innerHTML=h}
+}
+
+// Player hits on a successful pull. Times are local to each phase.
+function damage12(pic,add){
+ switch(pic.mechanic){
+ case 'loop':
+ case 'panto':{
+  // The two mechanics reuse the same numbers, with a fresh draw.
+  const loop=pic.mechanic==='loop'
+  for(let n=0;n<4;n++){
+   const at=loop?29.1+9*n:81.3+6*n
+   const lead=(n+1)+'麻',opposite=((n+2)%4+1)+'麻'
+   add(at,loop?'清除記憶污染S':'跟蹤導彈P',lead)
+   add(at,loop?'衝擊波':'大功率波動炮P',loop?opposite:opposite+'（各 3 人分攤）')
+  }
+  break
+ }
+ case 'kyrios':
+  for(const at of [108,110.1,112.1,114.2,116.3])add(at,'擴散波動炮P',[0,1])
+  add(108,'波動炮P',[2,3,7])
+  add(116.8,'波動炮P',[6,4,5])
+  break
+ case 'fire':
+  add(solarHits.fire[0],'太陽射線',[0,1])
+  break
+ case 'party':
+  add(47.7,'歐米茄烈炎','全體（分散）')
+  break
+ case 'knock':{
+  // Discharger is a displacement only. Spotlight lands on the two marked groups.
+  const {targets}=partyPlan(pic.k,!!pic.v)
+  add(59.1,'聚光燈',targets.map(i=>roles[i]).join('、')+'（各 4 人分攤）')
+  break
+ }
+ case 'limit':
+  add(95.6,'歐米茄刀光劍舞',[0,1])
+  add(106.7,'盾連擊S',[shieldTank])
+  add(109.7,'歐米茄隕石流星','全體（近距離三核爆）')
+  add(110,'能量投射','除 '+roles[shieldTank]+' 外 7 人分攤')
+  // 118.8 is the end of the clones' cast. The Optical Unit hits 1.5 s later.
+  add(120.3,'宇宙記憶','全體')
+  break
+ }
+}
+function damage34(pic,add){
+ const {mechanic:id,now,k,v}=pic
+ switch(id){
+ case 'arms':
+  add(whiteHit,'狙擊式大功率波動炮','白圈＋無標（兩人分攤）',violetHit-whiteHit)
+  add(violetHit,'狙擊式波動炮','紫圈')
+  break
+ case 'hw':{
+  add(41.3,'你好，世界','全體')
+  const round=hwEvents(hwRound(now),k)
+  // In round four the local pair joins the stacks after breaking early.
+  add(round.tower,'嚴重錯誤：上溢',round.last?'大圈':'大圈＋紅綠線',patchDuration)
+  add(round.tower,'嚴重錯誤：同步',round.last?'分攤＋藍線＋紅綠線':'分攤＋藍線',patchDuration)
+  // Each end deals one raidwide at the same instant. Use the path-dependent
+  // damage time, not the timer expiry or the moment the tether disappears.
+  for(const ev of round.events)add(ev.hit,'補丁','全體（兩端）',ev.clear-ev.hit)
+  add(150.1,'嚴重錯誤','全體')
+  break
+ }
+ case 'tv':{
+  const rows=tvPlan(id,k,v),focus=pic.onlyScreen??tvFocus
+  const selected=rows[focus]
+  if(selected){
+   add(tvEnd(id),'探測式波動炮',selected.targets)
+  }else{
+   add(tvEnd(id),'探測式波動炮（王）',rows[0].targets)
+   add(tvEnd(id),'探測式波動炮（小電視）',rows.slice(1).flatMap(row=>row.targets))
+  }
+  break
+ }
+ case 'blue':
+ case 'rings':{
+  // The repeated beams hit the old positions. Only the initial spread and
+  // the two stacks hit players. Resolve the groups after any side swap.
+  const {shot,share,left,right}=bluePattern(now)
+  add(shot,'波動炮','全體（分散）')
+  add(share,'波動炮（左）',left)
+  add(share,'波動炮（右）',right)
+  if(id==='rings')add(61.6,'藍屏','全體')
+  break
+ }
+ }
+}
+function damage5(pic,add){
+ const {mechanic:id,now,k,v}=pic
+ if(rayIds.includes(id)){
+  const {first,second}=solarRound(id)
+  const [a,b]=solarHits[id]
+  add(a,'太陽射線',[first])
+  add(b,'太陽射線',[second])
+ }
+ // Keep hits visible across contiguous chapter boundaries.
+ if(id==='ray'||id==='delta')add(40,'代碼：＊能＊（德爾塔）','全體')
+ if(id==='sigma'||id==='stower'){
+  add(143.8,'超能脈衝',all.filter(i=>!sigmaTargets.includes(i)))
+  add(144,'波動炮',sigmaTargets)
+ }
+ if(id==='stower'||id==='sworld')add(156.4,'清除記憶污染S','全體（踩塔）')
+ switch(id){
+ case 'delta':
+  for(const t of [61.2,64.9])add(t,'補丁','全體（兩端）',patchDuration)
+  break
+ case 'dworld':{
+  add(68.5,'盾連擊S',[2])
+  const rows=tvPlan(id,k,v),selected=rows[pic.onlyScreen??tvFocus]
+  if(selected)add(tvEnd(id),'探測式波動炮',selected.targets)
+  else{
+   add(tvEnd(id),'探測式波動炮（王）',rows[0].targets)
+   add(tvEnd(id),'探測式波動炮（小電視）',rows[1].targets)
+  }
+  add(74,'能量投射','MT、ST、H2 分攤')
+  for(const t of [deltaFirst(k),deltaSecond(k)])add(t,'補丁','全體（兩端）',patchDuration)
+  break
+ }
+ case 'sigma':
+  add(121.7,'代碼：＊能＊（西格瑪）','全體')
+  break
+ case 'sworld':
+  add(180.6,'超能脈衝',worldOrder(id,k).slice(0,2))
+  break
+ case 'omega':
+  add(210.7,'代碼：＊能＊（歐米茄）','全體')
+  break
+ case 'oworld':
+  add(tvEnd(id),'探測式波動炮',tvPlan(id,k,v)[0].targets)
+  break
+ case 'olast':
+  add(261.6,'衝擊波',worldOrder(id,k).slice(0,2))
+  add(exitClock.push,'盲信','全體')
+  break
+ }
+ // Use the same carrier slots and distance ordering as the world paths.
+ // The first hit is debuff-based. Only the jumps choose recipients by distance.
+ const start={dworld:87,sworld:180.6,oworld:245.4,olast:263.4}[id]
+ if(start!==undefined&&now>=start-1e-6&&now<start+3){
+  const [near,far]=id==='dworld'?[0,1]:worldOrder(id,k).slice(4,6)
+  for(const [skill,carrier,distant] of [['你好，近處世界',near,false],['你好，遠處世界',far,true]]){
+   const [,first,second]=worldHops(pic.P,carrier,distant)
+   add(start,skill,distant?'遠世界持有者':'近世界持有者',1)
+   add(start+1,skill,[first],1)
+   add(start+2,skill,[second],1)
+  }
+ }
+}
+function damage6(pic,add){
+ const id=pic.mechanic
+ switch(id){
+ case 'memory':add(67.8,'宇宙記憶','全體');break
+ case 'arrow':
+ case 'dive':{
+  const t=id==='arrow'?99.3:212.4
+  add(t,'宇宙龍炎（近）',[0,1])
+  add(t,'宇宙龍炎（分攤）','H1、H2、D1～D4')
+  break
+ }
+ case 'exa':
+ case 'agun':{
+  for(const [at,ids] of cannonHits[id])add(at,'波動炮',ids)
+  const share=id==='exa'?144.3:178.2
+  add(share,'波動炮（前排）',[0,1])
+  add(share,'波動炮（分攤）','H1、H2、D1～D4')
+  break
+ }
+ case 'meteor':{
+  for(const [at,ids] of meteorHits)add(at,'宇宙流星',ids,1)
+  const flare=meteorFlares(pic.v)
+  add(meteorClock.hit,'宇宙流星（核爆）',flare)
+  add(meteorClock.hit,'宇宙流星（分攤）',all.filter(i=>!flare.includes(i)))
+  break
+ }
+ case 'magic':
+  for(const at of [266.7,282.8])add(at,'魔數','全體')
+ }
+}
+// Per-player planning values in thousands. Use the post-passive value for
+// tank-only mechanics, before active mitigation, shields, invulns and LB.
+// Last Agous M (tank EV), with cross-checks documented in the guide below.
+// [mechanic ids, skill, amount, audience, qualifier, table only]
+const damageBook=[
+ ['pull','普攻',38.4,'T'],
+ ['loop','清除記憶污染S',35,'','踩塔'],
+ ['loop','衝擊波',35,'','接線，另有生命上限降低'],
+ ['panto','跟蹤導彈P',63,'','單吃'],
+ ['panto','大功率波動炮P',62,'','每組 3 人'],
+ ['kyrios','擴散波動炮P',56,'T','每道扇形，連續 5 輪'],
+ ['kyrios','擴散波動炮P 雙扇',112,'T','雙坦重疊，每輪兩道推估',true,'double'],
+ ['kyrios','波動炮P',34],
+ ['fire','太陽射線',200,'T','M、F 各一擊'],
+ ['fire limit','普攻',39.2,'T','M、F 各計'],
+ ['party','歐米茄烈炎',34],
+ ['knock','聚光燈',56,'','每組 4 人'],
+ ['limit','歐米茄刀光劍舞',224,'T','每坦一條線'],
+ ['limit','盾連擊S',25.6,'T'],
+ ['limit','歐米茄隕石流星',45,'','每顆近距離，隨距離衰減'],
+ ['limit','能量投射',44,'','7 人分攤'],
+ ['limit','三核爆＋能量投射',155,'','中間 7 人，連段樣本',true,'meteors'],
+ ['limit','宇宙記憶',95],
+ ['arms','狙擊式大功率波動炮',79,'','2 人分攤'],
+ ['arms','狙擊式波動炮',79,'','紫圈'],
+ ['hw tv','普攻',38.4,'T'],
+ ['hw','普攻',35.2,'T','117 秒',false,'light'],
+ ['hw','你好，世界',76,'','法系區間上緣'],
+ ['hw','嚴重錯誤：上溢',42,'','大圈'],
+ ['hw','嚴重錯誤：同步',42,'','前 3 輪，每組 2 人'],
+ ['hw','嚴重錯誤：同步',28,'','末輪每組 3 人推估',false,'six'],
+ ['hw delta dworld','補丁',23,'','每次斷線，兩端合計'],
+ ['hw','大圈或分攤＋兩次補丁',88,'','前 3 輪或末輪大圈，中途不補血',true,'round'],
+ ['hw','三人分攤＋兩次補丁',74,'','末輪分攤，中途不補血',true,'lastRound'],
+ ['hw','嚴重錯誤',96],
+ ['tv dworld oworld','探測式波動炮',70,'','每人吃一道'],
+ ['blue rings','波動炮',40,'','分散'],
+ ['blue rings','波動炮',60,'','每組 4 人',false,'share'],
+ ['rings','藍屏',80],
+ ['ray dworld sworld olast','太陽射線',304,'T','每擊，連續 2 擊'],
+ ['ray dworld sworld olast omega oworld','普攻',40,'T'],
+ ['ray','代碼：＊能＊（德爾塔）',140],
+ ['dworld','盾連擊S',32],
+ ['dworld','能量投射',50,'','3 人分攤'],
+ ['dworld sworld oworld olast','你好，近處世界',52,'','每跳'],
+ ['dworld sworld oworld olast','你好，遠處世界',52,'','每跳'],
+ ['sigma','代碼：＊能＊（西格瑪）',140],
+ ['sigma sworld','超能脈衝',70],
+ ['sigma','波動炮',74],
+ ['stower','清除記憶污染S',36],
+ ['omega','代碼：＊能＊（歐米茄）',140],
+ ['olast','衝擊波',48],
+ ['olast','盲信',60,'','成功轉場'],
+ ['memory','宇宙記憶',375,'','坦克三級極限技前'],
+ ['memory arrow exa agun dive','普攻',38.4,'T','一仇、最遠各一擊'],
+ ['arrow dive','宇宙龍炎（近）',280,'T'],
+ ['arrow dive','宇宙龍炎（分攤）',100,'','6 人分攤'],
+ ['exa agun','波動炮',90,'','每批 4 人'],
+ ['exa agun','波動炮（前排）',374,'T','坦克樣本上緣'],
+ ['exa agun','波動炮（分攤）',110,'','後排 6 人，法系區間上緣'],
+ ['meteor','宇宙流星',110,'','每批 4 人'],
+ ['meteor','宇宙流星（核爆）',85,'','法系區間上緣，隨距離變動'],
+ ['meteor','宇宙流星（分攤）',85,'','5 人組，採末段全體參考'],
+ ['magic','魔數',300,'','每次，坦克三級極限技前']
+].map(([ids,skill,amount,role,note,summary,key=''])=>({
+ ids:ids.split(' '),skill,damage:Math.round(amount*1000),tank:role==='T',note,summary,key
+}))
+const damageDefaults={enabled:false,hp:68000,tankHP:110000,shield:0}
+const damageOptions={...damageDefaults}
+const damageNumber=n=>n.toLocaleString('en-US')
+// Require at least one HP. Combine the effective reduction of all cooldowns
+// first, then subtract the usable flat barrier once per damage window.
+function damageFloor(event,options=damageOptions){
+ const hp=event.tank?options.tankHP:options.hp
+ const need=Math.max(0,event.damage-hp+1)
+ const percent=points=>Math.ceil(1000*Math.max(0,points)/event.damage)/10
+ return {total:percent(need),remaining:percent(need-options.shield)}
+}
+function damageProfile(id,skill,at){
+ // A few events span two contiguous animation chapters.
+ if(id==='delta'&&at===40)id='ray'
+ if(id==='stower'&&at<145)id='sigma'
+ if(id==='sworld'&&at===156.4)id='stower'
+ let key=''
+ if(skill.endsWith('普攻')){
+  skill='普攻'
+  if(id==='hw'&&at===117)key='light'
+ }else if(skill.startsWith('探測式波動炮'))skill='探測式波動炮'
+ else if(skill.startsWith('波動炮（')&&(id==='blue'||id==='rings')){
+  key='share';skill='波動炮'
+ }else if(skill==='嚴重錯誤：同步'&&at>127)key='six'
+ return damageBook.find(e=>e.skill===skill&&e.key===key&&e.ids.includes(id))
+}
+function damageRows(pic){
+ const id=pic.mechanic,rows=[]
+ function add(at,skill,to,duration=1.5){
+  if(pic.now<at-1e-6||pic.now>=at+duration-1e-6)return
+  const target=Array.isArray(to)?to.map(i=>roles[i]).join('、'):to
+  let profile=damageProfile(id,skill,at)
+  // The P5 pulse / monitor / world examples can select just the tanks.
+  if(profile&&!profile.tank&&Array.isArray(to)&&to.length&&to.every(i=>i<2)){
+   profile={...profile,damage:Math.round(profile.damage*.8),tank:true,basis:profile}
+  }
+  let combo
+  if(skill==='擴散波動炮P')combo='double'
+  if(id==='limit'&&(skill==='能量投射'||skill==='歐米茄隕石流星'))combo='meteors'
+  if(skill==='嚴重錯誤：上溢'||skill==='嚴重錯誤：同步')combo=profile.key==='six'?'lastRound':'round'
+  const sequence=combo?damageBook.find(e=>e.summary&&e.key===combo):null
+  rows.push({at,skill,target,profile,sequence})
+ }
+ damage12(pic,add)
+ damage34(pic,add)
+ damage5(pic,add)
+ damage6(pic,add)
+ const shots=hitTargets(pic,1.14)
+ if(id==='fire'||id==='limit'){
+  for(const h of shots)add(h.at,h.source+' 普攻',[h.owner])
+ }else if(shots.length)add(shots[0].at,'普攻',shots.map(h=>h.owner))
+ return rows
+}
+function damageMarkup(rows){
+ return rows.map(({skill,target,profile,sequence})=>{
+  const to=target.replace(/([1-4])麻/g,(label,n)=>statusIcon(numbers[n-1])+label)
+  let amount=''
+  if(damageOptions.enabled&&profile){
+   const {total,remaining}=damageFloor(sequence||profile)
+   const shield=damageOptions.shield?' · 扣盾後需 '+remaining+'%':''
+   const single=damageNumber(profile.damage)
+   if(skill==='歐米茄隕石流星'&&rows.some(row=>row.skill==='能量投射'))amount='<small>近距離每顆約 '+single+' · 三顆接分攤</small>'
+   else{
+    const unit=skill==='補丁'?' 兩端合計':skill==='擴散波動炮P'?'／道':skill==='歐米茄隕石流星'?'／顆':''
+    const label=sequence?(skill==='擴散波動炮P'?'雙扇':sequence.key==='meteors'?'連段':'含兩次補丁')+' '+damageNumber(sequence.damage):''
+    amount='<small>約 '+single+unit+(label?' · '+label:'')+' · 最低總減傷 '+total+'%'+shield+'</small>'
+   }
+  }
+  return '<div class="incoming"><span><b>'+skill+'</b> → <strong data-victim>'+to+'</strong></span>'+amount+'</div>'
+ }).join('')
+}
+function showDamage(pic){
+ const box=$('#autoTarget'),html=damageMarkup(damageRows(pic))
+ if(box.hitMarkup!==html){
+  box.hitMarkup=html
+  box.innerHTML=html
+ }
 }

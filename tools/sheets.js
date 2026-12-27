@@ -147,8 +147,8 @@ function build(k){
  row('loop',[['4 號走入原來的線',1,0,.15],['線頭轉交，再往空位拉',1,0,.25]],['等上一輪線爆炸，4 號切進王與 3 號之間。看線頭改連自己再拉開。','本例 D3 接 MT 的線拉南，H2 接 D1 的線拉西。ST 踩北，D4 踩東。','接線後生命上限暫降至 1%。兩輪後要踩塔，先確認已補血。'],'循環程序　交接',true)
  row('loop',[['第 3 輪・1 號接線',2,0,.24],['第 4 輪・2 號拉開',3,0,.67]],['下一組從旁邊切入。先確認連線轉手，再分頭走。','第 3、4 輪踩塔者原先都接過線，生命上限恢復後先補血。'],'循環程序　後兩輪',true)
  const pantoOpening=(v,first)=>[[first,0,v,poseAt('panto',0,74.6)],['第二對火扇，確認轉向',0,v,poseAt('panto',0,75.86)]]
- row('panto',pantoOpening(0,'A、C 安全，高北低南'),[
-  '第四塔後 MT 回 A。麻將重新分配，每個號碼各有一名高順位和一名低順位。',
+ row('panto',[['中央散站，確認新麻將',0,0,poseAt('panto',0,69.4)],['A、C 安全，高北低南',0,0,poseAt('panto',0,74.6)]],[
+  '八人在中央附近散站。新麻將出現後比對同號順位，等第一對火扇決定安全區。',
   '第一對火扇在東西，四名高順位去北，四名低順位去南。第二對出現才判斷轉向。',
   '導彈順序　1 → 2 → 3 → 4　　　光束順序　3 → 4 → 1 → 2'
  ],'全能之主　南北安地',true)
@@ -485,20 +485,20 @@ function positionsEdition(k,key,title,accent,defs){
    const pose=timeMap(id,time,true),step=Math.floor(pose)
    const href='./#m='+id+'&g='+k+'&step='+(step+1)+'&v='+v+'&at='+(pose-step)
    const svg=prefix('<use href="#floor"/>'+positionDiagram(id,time,k,v),'p'+p)
-   return {label,n,id,href,svg,note:captions[k]}
+   return {label,n,id,href,svg,note:captions[k],diff:positionDifference(captions,k)}
   }))
   if(!shots.length){groups[p]='';continue}
   parts.push(box(0,y,1000,84,'#1a2b42'),fmt(34,y+56,'P'+p+'　'+phases[p-1],37,accent))
   y+=84
-  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label},i)=>{
-   const x=i%2?745:255,at=y+Math.floor(i/2)*590
-   parts.push(box(x-235,at+14,470,564,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
-     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),fmt(x,at+551,note,fit(note,440,30),accent,'middle'))
+  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label,diff},i)=>{
+   const x=i%2?745:255,at=y+Math.floor(i/2)*626
+   parts.push(box(x-235,at+14,470,600,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
+     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),fmt(x,at+551,note,fit(note,440,30),accent,'middle'),
+     fmt(x,at+589,diff,fit(diff,440,25),'#b6cce0','middle',500))
    const slug='pos-'+id+'-'+n
-   const links=guides.map((name,b)=>b===k?'':'<a href="'+['lily','moogle','tuufless'][b]+'.html#'+slug+'">'+name+'</a>').join('')
-   return '<section id="'+slug+'" class="positionShot"><a class="toFrame" href="'+href.replaceAll('&','&amp;')+'"><h3>'+label+'</h3><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg><strong>'+note+'</strong></a><nav aria-label="同一站位的攻略比較" class="otherGuides">'+links+'</nav></section>'
+   return '<section id="'+slug+'" class="positionShot"><a class="toFrame" href="'+href.replaceAll('&','&amp;')+'"><h3>'+label+'</h3><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg><strong>'+note+'</strong></a><span class="differenceNote">'+diff+'</span></section>'
   }).join('')+'</div>'
-  y+=Math.ceil(shots.length/2)*590
+  y+=Math.ceil(shots.length/2)*626
  }
  fs.writeFileSync('.build/'+key+'-diff.svg','<svg width="1000" height="'+(y+15)+'" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+box(0,0,1000,y+15,'#0a1321')+parts.join('')+'</svg>')
  return groups
@@ -554,7 +554,12 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
  for(let m=0;m<4;m++)for(let w=0;w<4;w++)for(let axis=0;axis<2;axis++){
   for(let n=0;n<2;n++){
    omegaCode=n?[(m+3)%4,0,0,w,1-axis,0,0].join(''):[m,0,w,0,axis,0,0].join('')
-   omegaTemplates['r'+[n,m,w,axis].join('')]=omegaPic('omega',omegaFrame.frames[n])
+   // Different enmity owners need different flash positions and stacking order.
+   for(jobPair of (n?[[1,3],[3,1]]:[[1,3]])){
+    const tank=n?roles[solarRound('sworld').second]:''
+    omegaTemplates['r'+[n,m,w,axis].join('')+tank]=omegaPic('omega',omegaFrame.frames[n])
+   }
+   jobPair=[1,3]
   }
  }
  const worldBlocks=blocks.filter(({id,frames})=>id==='oworld'||id==='olast'&&+new URLSearchParams(frames[0].url.split('#')[1]).get('step')<=2)
@@ -623,7 +628,7 @@ function updateTanks(data){
   const page=new URL(location.href)
   syncParty(page.searchParams)
   try{history.replaceState(null,'',page)}catch{}
-  for(const a of document.querySelectorAll('.switcher a,.otherGuides a,.positionShot nav a')){
+  for(const a of document.querySelectorAll('.switcher a,.otherGuides a')){
    const u=new URL(a.href)
    syncParty(u.searchParams)
    a.href=u.href
@@ -696,14 +701,12 @@ function setupOmega(kit,{times,imgs,ix,world}){
      a.setAttribute('aria-label','開啟動畫　'+label)
      a.querySelector('svg').setAttribute('aria-label',label)
     }
-    const tank=tankTools.dataset.omegaTank
-    const output=card===current?pictures[n].replace(/data-auto-hit="(\d+)" data-owner="[01]"/g,'data-auto-hit="$1" data-owner="'+(tank==='MT'?0:1)+'"').replace(/普攻 → [MS]T/g,'普攻 → '+tank):pictures[n]
-    a.querySelector('svg').innerHTML=output
+    a.querySelector('svg').innerHTML=pictures[n]
    })
   }
-  apply(current,rounds.map(r=>imgs['r'+[r.n,r.m,r.w,+r.blockNS].join('')]),rounds.map(r=>r.tag+'・'+r.aim+(r.n?'・普攻 → '+tankTools.dataset.omegaTank:'')))
+  apply(current,rounds.map(r=>imgs['r'+[r.n,r.m,r.w,+r.blockNS].join('')+(r.n?tankTools.dataset.omegaTank:'')]),rounds.map(r=>r.tag+'・'+r.aim+(r.n?'・普攻 → '+tankTools.dataset.omegaTank:'')))
   world.forEach(([i,id],j)=>apply(document.getElementById(id+'-'+i),imgs[i+'-'+tv+bug],j?null:[tv?'王電視照西':'王電視照東','電視命中 D1、D2'],times[i+'-'+tv+bug]))
-  for(const a of document.querySelectorAll('.switcher a,.otherGuides a,.positionShot nav a')){
+  for(const a of document.querySelectorAll('.switcher a,.otherGuides a')){
    const url=new URL(a.href)
    if(code===kit.base)url.searchParams.delete('omega')
    else url.searchParams.set('omega',code)

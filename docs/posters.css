@@ -177,7 +177,7 @@ article{scroll-margin-top:108px}
 .positionShot h3{color:#eef4ff;font-size:1.04rem;justify-content:center;margin-bottom:auto}
 .positionShot svg{width:100%;max-width:580px;margin:auto;display:block}
 .positionShot strong{font-size:.98rem;line-height:1.5;overflow-wrap:anywhere}
-.positionShot .otherGuides{justify-content:center;margin-top:13px}
+.differenceNote{margin-top:5px;color:#aec5dc;font-size:.9rem;line-height:1.4;text-wrap:balance}
 article,h2{scroll-margin-top:120px}
 @media(max-width:970px){.links{gap:9px}.links .skillSwitch>span{display:none}}
 @media(max-width:800px){.links b{font-size:.93rem}.links #foldShared,.links .download{padding-inline:8px}}
@@ -195,8 +195,7 @@ article,h2{scroll-margin-top:120px}
  .positionShot{padding:10px 3px 8px}
  .positionShot h3,.positionShot strong{font-size:.87rem;line-height:1.42}
  .positionShot h3{min-height:2.84em}
- .positionShot .otherGuides{gap:4px}
- .positionShot .otherGuides a{font-size:.77rem;padding:7px}
+ .differenceNote{margin-top:4px;font-size:.78rem}
 }
 @media(min-width:445px) and (max-width:700px){.links .skillSwitch>span{display:inline}}
 @media(max-width:375px){

@@ -9,7 +9,7 @@
 | 判定 | 核對結果 |
 |---|---|
 | P1 開場、循環程序 | MT 拉向 A，讀條後鎖面向。讀條前三次、讀完後兩次普攻都鎖定 MT。後兩次 MT 已回 C 側，職位圖示略微錯開，判定仍在同一點。北側起順時針分別找塔與空位。四輪踩塔 1、2、3、4，接線 3、4、1、2。3 號從南側人群往前攔線。|
-| 全能之主 | [莫古力示範](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=665)與 [Tuufless](https://ffxiv.tuufless.com/elemental/top/01_omega/) 在正東西安地採高西低東，Lily Doll 採高東低西。四輪皆一人放導彈、三人分攤。|
+| 全能之主 | 八人先在中央附近散站，69.2 秒出新號，71.3 秒看到第一對火扇才決定安地。示例散站座標不代表固定分工。[莫古力示範](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=665)與 [Tuufless](https://ffxiv.tuufless.com/elemental/top/01_omega/) 在正東西安地採高西低東，Lily Doll 採高東低西。四輪皆一人放導彈、三人分攤。|
 | 波動炮P | 雙坦北。西經南到東依序為 Lily Doll 的 D3 D1 H1 H2 D2 D4、莫古力的 D3 H1 D1 D2 H2 D4、Tuufless 的 H1 D1 D3 D4 D2 H2。|
 | P2 防禦程序、太陽射線 | 兩坦各在自己王的北側，同組三人在南側。兩次傷害共用一次讀條。|
 | 協作程序PT、擊退分攤 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=550) 依橫排分左右。Lily Doll 和 [Tuufless](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/) 從兩列下方補位。遠線右列前兩套為 □△×○，Tuufless 為 □×△○。三男當北，左西、右中線南或遠線東。|
@@ -46,7 +46,7 @@
 | Δ 電視與一傳 | 檢查旋轉手、電視與 210° 蟲炮。Lily Doll 的[一傳](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg)示例近傳 MT → H1 → H2，遠傳 ST → D2 → D1。[傳完後](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg)最後一對站王圈外兩側。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997) 兩人偏南，其餘六人回圈內。等全隊易傷消失後靠攏。Tuufless 第 9 步只指定剩約 2 秒合斷，等候位置採示例。|
 | Σ 圖形散開、擊退塔 | Lily Doll 北側 M 前兩列，[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=225) 北側兩橫列，[Tuufless](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_sigma/) 兩手之間兩列。雙標先南北後西東。核對散開、兩種塔數、各塔人數與搭檔距離。|
 | Σ 旋轉炮與二傳 | F 為北。Lily Doll 攻擊 1 西北、2 東北。莫古力 2 順轉、3 反向。Tuufless 1 順轉、2 反向。檢查兩種轉向與刀腳、十字兩種判定。|
-| Ω 男女連擊 | [兩輪武器](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/) 對照中央掃射。盾刀近男、劍刀近女、盾杖男側中距、劍杖男側遠點。測試涵蓋 256 種組合。|
+| Ω 男女連擊 | [兩輪武器](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/) 對照中央掃射。盾刀近男、劍刀近女、盾杖男側中距、劍杖男側遠點。測試涵蓋 256 種組合。普攻期間拆開八個職位圖示，命中框跟著第三組太陽射線後的一仇，距離與判定保留原集合點。|
 | Ω 電視與三傳 | Lily Doll 採主文攻擊 1、2 引電視，3、4 在兩側外圈。另有鎖鏈版。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=715) 以電視為北，近世界後偏右，先傳後右再後左。Tuufless 禁止固定南北，遠世界在南內。|
 | Ω 拉線、四傳與盲信 | 以蟲為北。Lily Doll 遠右內、近後內。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=843) 遠左內，近先給攻擊 3 再給 2。Tuufless [線炸](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_08.jpg)後接線者退回，遠世界移到正右，近世界在[後方偏左](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_09.jpg)。檢查四個蟲方位、兩次跳躍和六名不同受擊者。盲信在場景切換前擊退。|
 
@@ -77,6 +77,15 @@
 | 第二次宇宙天箭與波動炮 | 從四個斜角配對走至八方，兩輪擋槍雙坦都在前。Lily Doll 與莫古力集合於南 C，Tuufless 的[第一次](https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_2_6.jpg)及[第二次](https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_3_11.jpg)都在東 B 方向王圈內。|
 | 地火與第二次龍炎 | [面向王](https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_4_4.jpg)，MT 左前、ST 右前，六人留原方向外側。落地後 ST 沿原方向退到最遠。|
 | 宇宙流星、魔數 | D3 北、MT 西北。D3 有核爆時五人分攤往南，否則往北。魔數每組坦極限技後接補極限技。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=4&t=911) · [Tuufless](https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/)|
+
+## 承傷與最低總減傷
+
+僅列正常解法實際承受的傷害。躲開的範圍攻擊、純擊退和未完成的狂暴沒有承傷數字。讀條、命中、狀態和換位沿用階段時間，動畫顯示時間不改變判定。機制結尾遇到下一招的起始點時，由下一段顯示新讀條。
+
+- [Last Agous 試算表](https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit)的 M 欄是每人規劃值，已按分攤人數換算。坦克受擊採含職能被動的估值。普攻以各階段表內值為準。P1 兩道扇形重疊按兩次推估。P3 同步末輪每組由兩人增至三人，估值按比例調整。每條線的補丁金額已包含兩端。
+- [Tuufless 減傷附錄](https://ffxiv.tuufless.com/elemental/top/mitigation/)提供預設坦克與法系血量、P3 你好，世界、P6 波動炮後排與流星末段的區間。末段使用核爆與五人分攤同時結算的法系上緣，未獨立拆出分攤。P6 宇宙記憶與魔數採坦克三級極限技前的估值。
+- [Icy Veins P2](https://www.icy-veins.com/ffxiv/the-omega-protocol-ultimate-phase-2-guide)記錄近距離核爆與分攤連段約 155,000。P5 Ω 取 [Kylia 與 Casulius](https://docs.google.com/spreadsheets/d/1PmSX_yO5GSykt3_Lkh3-LPAOeI2UosCIMLVxmwWEedE/edit)的 140,000，與 Tuufless 物理職業區間吻合。P6 波動炮前排取自[逐職樣本](https://docs.google.com/spreadsheets/d/103yWCMpHGlGzYnjf63qL9459e464qp1ZJ2vOLeuajpA/edit)，取整至千。
+- 對承傷 D、血量 H、可用護盾 S，最低總減傷為 max(0, D − H + 1) ÷ D。扣盾後仍需 max(0, D − H + 1 − S) ÷ D，向上取到 0.1%。連段只抵一次盾，視為中間沒有治療。數字僅對選定的傷害估值與血量成立，實際傷害有浮動。
 
 ## 重跑檢查
 

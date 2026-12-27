@@ -125,9 +125,6 @@ function sync(){
 
 }
 function initUI(){
- $('#role').innerHTML='<option value="-1">全隊</option>'+roles.map((r,i)=>`<option value="${i}">${r}</option>`).join('')
- $('#role').value=follow
- $('#role').onchange=e=>selectRole(+e.target.value)
 
  $$('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
  $('#phases').innerHTML=phases.map((p,i)=>`<button class="phase" aria-label="P${i+1} ${p}" data-p="${i+1}"><b>P${i+1}</b><span>${p}</span></button>`).join('')
@@ -583,14 +580,6 @@ function refresh(){
  sideviews()
  step=-1;paint(false)
 }
-function groupSame(values){
- const grouped=new Map()
- values.forEach((value,i)=>{
-  if(!grouped.has(value))grouped.set(value,[])
-  grouped.get(value).push(i)
- })
- return [...grouped].map(([value,ids])=>({value,ids}))
-}
 const selectedShot=new Map()
 function comparisonShots(){
  const {id}=item
@@ -860,6 +849,9 @@ function positionAt(sec,animate=false){
  else paint(animate)
 }
 function runHeader(){
+ const rows=['hw','sworld','dworld','oworld'].includes(item.id)?3:['pull','party','knock','magic','memory','ray'].includes(item.id)?1:2
+ $('#stage').style.setProperty('--hit-rows',rows)
+ damageControls()
  const group=section(),segments=playTrack().segments
  if(!followingGroup())autoNext=false
  continuationState()
@@ -903,6 +895,7 @@ function bridgePicture(){
  return {mechanic:'bridge',now:progress,step:0,k:method,v:variant,P,groups,badges:[],colors:[],bonds:[]}
 }
 function drawBridge(){
+ $('#autoTarget').hitMarkup=''
  $('#autoTarget').textContent=''
  const pic=bridgePicture(),now=timing[item.id][0][1]+t
  const f=pic.now/prepTime[item.id]
@@ -952,7 +945,7 @@ function choose(next){
 }
 
 function selectRole(i){
- follow=i;$('#role').value=follow
+ follow=i
  writeExample();sideviews();paint(playing);sync()
 }
 const direct={pull:[1,390],loop:[1,124],panto:[1,632],kyrios:[1,1155],fire:[2,25],party:[2,91],knock:[2,91],limit:[2,846],arms:[3,0],hw:[3,214],tv:[3,892],blue:[3,1327],rings:[3,1435],ray:[1,60],delta:[1,81],dworld:[1,435],sigma:[2,225],stower:[2,303],sworld:[2,735],omega:[3,140],oworld:[3,530],olast:[3,810],memory:[4,0],arrow:[4,170],exa:[4,170],agun:[4,170],dive:[4,170],meteor:[4,870],magic:[4,1030]}
@@ -1022,7 +1015,7 @@ function openModal(type,id,phase=item.p){
  <h3>Ω 男女連擊</h3><p>男女的武器分開判讀。中央兩次擴散波動炮互換軸線。男劍配女杖使用三套攻略的男側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
- <h3>普攻</h3><p>招式名稱下方會顯示普攻命中的職位。M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
+ <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象，依狀態點名時顯示麻將或狀態名。集合中的職位稍微交疊，普攻命中者亮框。開啟「顯示傷害」後，可在播放列下方查閱每人估值、最低總減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
  <h3>開場普攻與轉向</h3><p>以莫古力把王拉到場中、面朝 A 的開場示範。Tuufless 也提到朝南或斜向的起手。此例循環程序前後分別畫出三次與兩次普攻。依開怪距離、第一仇恨的位置，初次受擊和轉向的時點可能不同。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=390','莫古力・開場拉正')}${link(doc(1,'loop'),'Tuufless・開場')}
  <h3>首領目標圈</h3><p>有缺口的一側為背面，正前方有三角記號。半徑依遊戲資料的模型半徑與縮放比計算。圖中朝向依示例站位，實戰以王的轉向為準。只標示當下可攻擊的本體。</p>${link('https://v2.xivapi.com/api/sheet/BNpcBase?rows=15708,15712,15713,15717,15720,15725&fields=IsOmnidirectional,Scale,ModelChara.Radius','本體模型與半徑')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','本體出現與消失時間')}
  <h3>招式名稱語言</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。一圖流和下載的長圖也會使用所選的招式名稱。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語')}
@@ -1038,11 +1031,11 @@ function openModal(type,id,phase=item.p){
  <h3>場地與圖示</h3><p>P3、P4 使用 Tuufless 相同場地的三張攻略圖，對齊未被隊員擋住的地板。</p>${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_01.jpg','Tuufless・轉場 1')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_03.jpg','Tuufless・轉場 3')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_0a.jpg','Tuufless・你好世界')}<p>場標取自遊戲圖示 061241～061248，隊員使用 062571～062574 方框。站位仍以隊內代號為準。</p>${link('https://v2.xivapi.com/api/asset?path=ui/icon/061000/061241_hr1.tex&format=png','場標 A')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/062000/062571_hr1.tex&format=png','職能圖示')}<p>點戰術圖右上角「地標」可查空場圖、座標與實戰截圖。場底參照莫古力一圖流。紅綠線與藍線按實戰和攻略圖重繪。遮擋區以其他紋路拼接，角色移動與技能範圍為教學示例。狀態表按 XIVAPI 的狀態編號顯示圖示。實戰截圖與參照圖出自 Tuufless。</p><p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 莫古力攻略組、Nanjolno灰。</p>`
  }else{
  title='圖例與操作說明'
- body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」調整武器、場地與點名組合。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，或在「全隊」選單選職能，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
+ body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」調整武器、場地與點名組合。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
  <p>開啟「繼續進行下一個機制」會接著目前的進度往下播，再按一次就會在本機制結束時停止。點「P1–P6 連播」從頭播放全戰，可切換攻略或跳到指定階段。結束連播後保留當前進度。單段的分隔線標示步驟，連播時則標出各機制與階段。可調整播放速度，也可用「前一格」和「後一格」微調 1/30 秒。可用進度條下的按鈕逐次查看截線、地火、導彈與傳遞。點名、轉向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
  <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。圖下方列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
- <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
+ <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
  <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間與逐格操作都依遊戲秒數計算。逐格按鈕每次移動 1/30 秒。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
  <div class="strandLegend"><span>${strandPreview('local',68)}紅綠線・靠近斷線</span><span>${strandPreview('remote',68)}藍線・拉開斷線</span></div><p>先確認線已實體化，再按機制指定的順序與時機斷線。</p>
  <h3>標點與麻將</h3><p>頭標在職位正上方，麻將和其他狀態貼在職位右上角。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
@@ -1204,6 +1197,51 @@ snaps.setAttribute('role','group')
 $('#transport').after(snaps)
 preserveBranch()
 if(!marathon&&Number(init.get('pre'))>0&&item===section().parts[0])entryTrack=withEntrance(section())
+const damageKey='omega-damage-v1'
+const pool=$('#pool')
+function damageControls(){
+ const {enabled,hp,tankHP,shield}=damageOptions
+ $('#damageToggle').setAttribute('aria-pressed',String(enabled))
+ $('#board').classList.toggle('withDamage',enabled)
+ $('#damagePanel').hidden=!enabled
+ if(!enabled)return
+ $('#hpSummary').textContent='非坦 '+damageNumber(hp)+' · 坦 '+damageNumber(tankHP)+' · 盾 '+damageNumber(shield)
+ const ids=section().parts.map(it=>it.id)
+ const records=damageBook.filter(e=>e.ids.some(id=>ids.includes(id)))
+ $('#damageTable').innerHTML='<div><b>攻擊</b><b>每人約承傷</b><b>最低總減傷</b><b>扣盾後</b></div>'+records.map(e=>{
+  const {total,remaining}=damageFloor(e)
+  const note=[e.tank?'坦克':'',e.note].filter(Boolean).join(' · ')
+  return '<div'+(e.summary?' class="comboHit"':'')+'><span>'+e.skill+(note?'<small>'+note+'</small>':'')+'</span><span>'+damageNumber(e.damage)+'</span><b>'+total+'%</b><span>'+remaining+'%</span></div>'
+ }).join('')
+}
+function readDamageSettings(saved){
+ for(const key of ['hp','tankHP','shield']){
+  const input=pool.elements.namedItem(key),v=saved?.[key]
+  damageOptions[key]=Number.isInteger(v)&&v>=+input.min&&v<=+input.max?v:damageDefaults[key]
+  input.value=damageOptions[key]
+ }
+}
+function updateDamage(){
+ try{localStorage.setItem(damageKey,JSON.stringify(damageOptions))}catch{}
+ damageControls()
+ paint(false)
+}
+let savedDamage
+try{savedDamage=JSON.parse(localStorage.getItem(damageKey))}catch{}
+damageOptions.enabled=savedDamage?.enabled===true
+readDamageSettings(savedDamage)
+pool.oninput=e=>{
+ const field=e.target
+ if(field.validity.valid){
+  damageOptions[field.name]=field.valueAsNumber
+  updateDamage()
+ }
+}
+pool.onchange=e=>{if(!e.target.validity.valid)e.target.value=damageOptions[e.target.name]}
+pool.onsubmit=e=>e.preventDefault()
+$('#poolReset').onclick=()=>{readDamageSettings(damageDefaults);updateDamage()}
+$('#damageToggle').onclick=()=>{damageOptions.enabled=!damageOptions.enabled;updateDamage()}
+
 $('#autoNext').onclick=toggleContinuation
 if(Number(init.get('pre'))>0)t=-Math.min(segment().prep,Number(init.get('pre')))
 else if(!init.has('step')&&!init.has('at'))t=-leadTime(item)
@@ -1224,20 +1262,6 @@ try{
  const values=JSON.parse(localStorage.getItem(rosterKey))
  if(Array.isArray(values))rosterOther=rosterOther.map((_,i)=>rosterList(i).includes(values[i])?values[i]:'')
 }catch{}
-function showRosterLabels(){
- const select=$('#role')
- jobPair.forEach((j,i)=>{
-  const opt=select.querySelector('option[value="'+i+'"]')
-  if(opt){opt.textContent=roles[i]+' · '+tankNames[j];opt.title=tankNames[j]}
- })
- rosterOther.forEach((name,i)=>{
-  const option=select.querySelector('option[value="'+(i+2)+'"]')
-  if(option)option.textContent=roles[i+2]+(name?' · '+name:'')
- })
- select.title=follow===0||follow===1?roles[follow]+' · '+tankNames[jobPair[follow]]:rosterOther[follow-2]?roles[follow]+' · '+rosterOther[follow-2]:'選取追蹤隊員'
-}
-showRosterLabels()
-$('#role').addEventListener('change',showRosterLabels)
 function openRoster(){
  const resume=playing
  setPlaying(false)
@@ -1246,7 +1270,7 @@ function openRoster(){
  $('#modalbody').innerHTML='<form id="rosterForm">'+
   '<p>雙坦職業只影響 P5 太陽射線的無敵與仇恨順序。</p>'+
   '<fieldset><legend>雙坦職業</legend><div class="rosterGrid">'+jobPair.map((job,i)=>'<label>'+roles[i]+'<select data-roster-pair="shared" data-slot="'+i+'">'+choices(tankNames,job)+'</select></label>').join('')+'</div><div role="status" class="rosterStatus" id="crewNote"></div></fieldset>'+
-  '<details><summary>其他隊員職業 <small>選填</small></summary><p>在這台裝置的追蹤選單顯示，站位與分工維持原設定。</p><div class="rosterGrid">'+rosterOther.map((name,i)=>'<label>'+roles[i+2]+'<select data-other-slot="'+i+'">'+choices(['未指定',...rosterList(i)],rosterList(i).indexOf(name),-1)+'</select></label>').join('')+'</div></details>'+
+  '<details><summary>其他隊員職業 <small>選填</small></summary><p>職業設定會儲存在這台裝置，站位與分工維持原設定。</p><div class="rosterGrid">'+rosterOther.map((name,i)=>'<label>'+roles[i+2]+'<select data-other-slot="'+i+'">'+choices(['未指定',...rosterList(i)],rosterList(i).indexOf(name),-1)+'</select></label>').join('')+'</div></details>'+
   '<div class="rosterActions"><button type="button" data-act="close">取消</button><button type="submit">套用設定</button></div></form>'
  const form=$('#rosterForm')
  const slots=Array.from(form.querySelectorAll('[data-roster-pair]'))
@@ -1269,7 +1293,7 @@ function openRoster(){
   saveParty()
   rosterOther=Array.from(form.querySelectorAll('[data-other-slot]'),(el,i)=>rosterList(i)[+el.value]||'')
   try{localStorage.setItem(rosterKey,JSON.stringify(rosterOther))}catch{}
-  refresh();showRosterLabels();sync();modal.close()
+  refresh();sync();modal.close()
  }
  notes()
  modal.addEventListener('close',()=>{if(resume&&!modal.open)setPlaying(true)},{once:true})

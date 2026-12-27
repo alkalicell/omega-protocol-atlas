@@ -284,6 +284,20 @@ const tvReady=(id,now)=>now>=({tv:169.66,dworld:71.1,oworld:235.8}[id]??Infinity
 const kyriosOrder=[[6,4,2,3,5,7],[6,2,4,5,3,7],[2,4,6,7,5,3]]
 // One decision, one encounter instant. The comparison gallery and all
 // position-only sheets sample the same eight players as the animation.
+function groupSame(values){
+ const grouped=new Map()
+ values.forEach((value,i)=>{
+  if(!grouped.has(value))grouped.set(value,[])
+  grouped.get(value).push(i)
+ })
+ return [...grouped].map(([value,ids])=>({value,ids}))
+}
+function positionDifference(captions,k){
+ const groups=groupSame(captions)
+ if(groups.length===guides.length)return '三家站位各異'
+ const others=groups.filter(({ids})=>!ids.includes(k)).flatMap(({ids})=>ids)
+ return others.length?'與 '+others.map(i=>guides[i]).join('、')+' 不同':''
+}
 function positionShots(id){
  const sides=guides.map((_,k)=>sigmaSpots(k))
  const swaps=guides.map((_,k)=>{
@@ -558,14 +572,20 @@ const normalSwings={
  omega:[211.35,214.37,217.39,220.41,223.43,226.45,229.47,232.49],oworld:[235.51],
  memory:[72.8,76],arrow:[107,110.2],exa:[149.3,152.5],agun:[183.2,186.4],dive:[220.1,223.2]
 }
+const cannonHits={
+ exa:[[136,[0,1,3,4]],[138,[2,5,6,7]]],
+ agun:[[169.9,[0,2,3,1]],[171.9,[4,5,6,7]]]
+}
+const meteorHits=[[236.7,[1,2,5,6]],[237.7,[0,3,4,7]],[242.7,[0,2,4,6]],[243.7,[1,3,5,7]]]
+const meteorFlares=v=>v?[1,2,7]:[6,2,7]
 const p6Swings=['memory','arrow','exa','agun','dive']
-function hitTargets(pic){
+function hitTargets(pic,readFor=0){
  const {mechanic:id,now,k,P}=pic,times=normalSwings[id]
  if(!times)return []
  const targets=[]
  const add=(owner,at,number,source,radius=0)=>{
   const duration=id==='pull'?.60:.63
-  if(now>=at-1e-6&&now<at+duration)targets.push({owner,number,source,at,radius,duration})
+  if(now>=at-1e-6&&now<at+Math.max(readFor,duration))targets.push({owner,number,source,at,radius,duration})
  }
  times.forEach((at,n)=>{
   if(now<at-.00001||now>at+1.7)return
@@ -595,11 +615,49 @@ function swingLabel(id,shots){
 // tether intercepts and the boss bearing still use the shared C-side point.
 function pullIcons(pic,P){
  if(pic.mechanic!=='pull')return P
- const offset=[[0,-24],[0,0],[-27,-24],[27,-24],[-27,0],[27,0],[-14,24],[14,24]]
+ const offset=partyOffsets
  return P.map(([x,y],i)=>{
   const f=i===openingTarget?ramp(pic.now,13.1,14.2):1
   return [x+offset[i][0],y+offset[i][1]*f]
  })
+}
+// Apply spacing to tokens only. Boss facing, intercepts and distances use pic.P.
+// Keep the same arrangement between consecutive hits, including Ω's run.
+const partyOffsets=[[0,-24],[0,0],[-27,-24],[27,-24],[-27,0],[27,0],[-14,24],[14,24]]
+// Pairwise clearance for moving tokens that are *almost* stacked.
+// Never mutate the underlying world coordinates or spread AoE centres.
+function clearTokens(points){
+ const out=points.map(p=>p.slice())
+ for(let n=0;n<5;n++)for(let i=0;i<7;i++)for(let j=i+1;j<8;j++){
+  const a=out[i],b=out[j],d=spanOf(a,b)
+  if(d>=24)continue
+  const dx=d<.01?1:(b[0]-a[0])/d,dy=d<.01?0:(b[1]-a[1])/d
+  const gap=(24-d)*.5
+  a[0]-=dx*gap;a[1]-=dy*gap;b[0]+=dx*gap;b[1]+=dy*gap
+ }
+ return out
+}
+function autoIcons(pic,P){
+ const {mechanic:id,now}=pic,times=normalSwings[id]
+ if(!times)return P
+ if(id==='pull')return pullIcons(pic,P)
+ if(id==='omega'||id==='oworld'||id==='ray'&&now>=27.5){
+  const progress=id==='oworld'?1-ramp(now,233.14,237.4):id==='ray'?ramp(now,27.5,28.6):1
+  const layout=P.map(([x,y],i)=>[x+partyOffsets[i][0]*progress,y+partyOffsets[i][1]*progress])
+  return id==='oworld'&&now<237.4?clearTokens(layout):layout
+ }
+ if(!times.some(at=>now>=at-2.3&&now<at+2.8))return P
+ const copy=P.slice()
+ for(const [ids] of pic.groups||[]){
+  if(!ids.every(i=>spanOf(P[i],P[ids[0]])<1e-5))continue
+  const width=ids.length===4?2:Math.min(3,ids.length),height=Math.ceil(ids.length/width)
+  ids.forEach((i,n)=>{
+   const col=n%width,row=Math.floor(n/width),w=Math.min(width,ids.length-row*width)
+   const [x,y]=P[i],spacing=id==='fire'?32:27
+   copy[i]=[x+(col-(w-1)/2)*spacing,y+(row-(height-1)/2)*24]
+  })
+ }
+ return id==='hw'||id==='sworld'?clearTokens(copy):copy
 }
 function hitFeedback(pic,positions,mini){
  const id=pic.mechanic,shots=hitTargets(pic)
@@ -609,10 +667,10 @@ function hitFeedback(pic,positions,mini){
  return shots.map(({owner,source,number,at,radius,duration})=>{
   const p=positions[owner],u=mini?.23:ramp(pic.now-at,0,duration)
   const nearest=Math.min(...positions.map((q,i)=>i===owner?Infinity:spanOf(p,q)))
-  const tight=id==='pull'&&number>3
-  const alpha=(1-ramp(u,.37,1))*(tight?1:ramp(nearest,60,70))
+  const tight=nearest<60
+  const alpha=1-ramp(u,.46,1)
   const attrs=`data-auto-hit="${number}" data-owner="${owner}" data-source="${source}" data-range="${radius}"`
-  const sparks=alpha?(tight?[-1,0,1]:seq(8)).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6)).join(''):''
+  const sparks=alpha&&!tight?seq(8).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6)).join(''):''
   const rim=tight?'<rect x="-15.5" y="-15.5" width="31" height="31" rx="6" fill="none" stroke="#ffda85" stroke-width="2.5"/>':''
   const flash=alpha?g(p,'<g data-hit-flash="'+roles[owner]+'" opacity="'+alpha+'">'+rect(-16,-16,32,32,'#ffcb8a',.32*(1-u),6)+rim+sparks+'</g>'):''
   const title=(id==='fire'||id==='limit'?'':source+' ')+swingLabel(id,[{owner,source}])
@@ -716,7 +774,8 @@ function renderLayer(layer,markup){
 
 function drawPartyMembers(pic,positions,merge,mini=false){
  const {mechanic:id,step}=pic
- positions=pullIcons(pic,positions)
+ positions=autoIcons(pic,positions)
+ const victims=hitTargets(pic).map(h=>h.owner)
  const ranked=id==='arms'||id==='sworld'&&step<3||(id==='oworld'||id==='olast')&&step<2
  const ranks=ranked?orderMarks(id,pic.k,pic.v):[]
  const screens=tvLayers(pic,positions,mini)
@@ -759,10 +818,10 @@ function drawPartyMembers(pic,positions,merge,mini=false){
  const exchange=blueChange(pic)
  const activeCues=tellWindow(pic.mechanic,pic.now,pic.k,pic.v)
  let labels=''
- const priority=i=>(id==='pull'&&i===openingTarget?8:0)+(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
+ const priority=i=>(victims.includes(i)?16:0)+(id==='pull'&&i===openingTarget?8:0)+(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
  solo.sort((a,b)=>priority(a)-priority(b)).forEach(i=>{
   const marks=playerMarks(pic,i,ranks.find(m=>m.i===i))
-  const opacity=mini||follow<0||follow===i||id==='pull'&&i===openingTarget?1:.62
+  const opacity=mini||victims.includes(i)||follow<0||follow===i||id==='pull'&&i===openingTarget?1:.62
   result+='<g data-player="'+i+'" opacity="'+opacity+'">'+player(i,positions[i])+'</g>'
   if(marks)labels+='<g data-mark-for="'+i+'" opacity="'+opacity+'"><title>'+roles[i]+'</title>'+g(positions[i],marks)+'</g>'
  })
@@ -1040,6 +1099,9 @@ function pantoCones(now,v,spin){
  }
  return out
 }
+// Fresh numbers at cast completion. No team, safe axis or spin is
+// implied by the waiting positions. All variants have the same entrance.
+const pantoHome=[[-6,-59],[14,52],[-59,-7],[59,7],[-34,35],[42,-36],[-46,-47],[53,48]]
 function pantoPositions(now,k,v,spin){
  const initial=v?(k===0?90:-90):0
  const P=[]
@@ -1057,8 +1119,7 @@ function pantoPositions(now,k,v,spin){
   team.forEach((i,l)=>{
    if(now<pantoTurn){
     // Read the numbers without preselecting clockwise or counterclockwise.
-    const home=pt(j*180,(l?8:4.35)*unit)
-    P[i]=walk(home,start(l),now,pantoFirst)
+    P[i]=walk(pantoHome[i],start(l),now,pantoFirst)
     return
    }
    const n=3*l,hit=81.3+2*n,age=now-hit
@@ -1836,10 +1897,16 @@ function castDefs(){
   gradient('cast-fill',['#ba843b','#ffe99c','#fffbe2','#fff3b9','#d29d51'])
 }
 const memoryClone=side=>[side*5*unit,-15*unit]
+// A shared boundary belongs to the closing frame until the new cast has
+// positive progress. Ongoing casts across internal chapters remain visible.
+function visibleCasts(id,now){
+ const end=timing[id].at(-1)[1]
+ return activeWindows(sectionOf.get(id).p,now).filter(([start])=>start<end-1e-6)
+}
 function overheadCasts(id,now,k,v){
  const phase=sectionOf.get(id).p
  let out=''
- for(const [start,end,name,actor='Ω'] of activeWindows(phase,now)){
+ for(const [start,end,name,actor='Ω'] of visibleCasts(id,now)){
   const progress=ramp(now,start,end)
   // Keep a constant baseline while an effect is active. Reserve extra
   // headroom for the monitor panels, the north tank, or an occupied stack.
@@ -2775,7 +2842,7 @@ function picture(id,s,k,v,f){
      return tick<4.01?walk(start,edge,now,167.92):walk(edge,end,now,168.72,169.86)
     }))
    })
-   const wave=pulse(169.9)?[0,2,3,1]:pulse(171.9)?[4,5,6,7]:[]
+   const wave=cannonHits.agun.find(([at])=>pulse(at))?.[1]||[]
    lasers(wave,cyan,8)
   }else{
    // Tuufless, Alpha Omega 1-01 to 1-10. The exact tank corner may be agreed in advance.
@@ -2815,7 +2882,7 @@ function picture(id,s,k,v,f){
   const east=k===2,along=d=>east?[d,0]:[0,d]
   // Elemental 2-6 / 3-11 stack inside the ring, with tanks in front.
   const front=along(east?4.5*unit:arrows?71:60),final=along(east?10.5*unit:arrows?142:161)
-  const wave=!arrows?(pulse(136)?[0,1,3,4]:pulse(138)?[2,5,6,7]:[]):[]
+  const wave=!arrows&&cannonHits.exa.find(([at])=>pulse(at))?.[1]||[]
 
   on(clockOrders[k],seq(8).map((n)=>{
    const i=clockOrders[k][n]
@@ -2865,8 +2932,8 @@ function picture(id,s,k,v,f){
  if(s===1||s===2){
   core=''
   P[3]=walk(P[3],O,now,237.82,240.5)
-  const volley=[236.7,237.7,242.7,243.7].findIndex(t=>pulse(t,.48))
-  if(volley>=0)areas([[1,2,5,6],[0,3,4,7],[0,2,4,6],[1,3,5,7]][volley],5*unit,red)
+  const volley=meteorHits.find(([at])=>pulse(at,.48))
+  if(volley)areas(volley[1],5*unit,red)
  }
  if(now>=235.6&&now<beamEnd){
   if(now<242.48){
@@ -2881,7 +2948,7 @@ function picture(id,s,k,v,f){
   }
  }
  if(s===3){
-  const flare=v?[1,2,7]:[6,2,7]
+  const flare=meteorFlares(v)
   const p=[0,v?-157:157],ids=all.filter(i=>!flare.includes(i))
   const initial=P.map(x=>x.slice());initial[3]=O
   on(flare,[[0,v?157:-157],[-157,0],[157,0]])
@@ -2920,7 +2987,7 @@ function picture(id,s,k,v,f){
  core=target.core
  // The two Limitless helpers cast together while the real F channels.
  if(id==='limit'&&now>=113.8&&now<118.8)for(const side of [-1,1])core+=boss(memoryClone(side),side<0?'M':'F',gold)
- if(!core&&['exa','dive'].includes(id)&&activeWindows(6,now).length)core=boss()
+ if(!core&&['exa','dive'].includes(id)&&visibleCasts(id,now).length)core=boss()
  if(id==='sigma'&&now>=136&&now<144)core+=boss(O,'光頭',gold)
  if(id==='sworld'&&now>=167.6&&now<170.6)core+=boss(O,'尾炮',gold)
  if(id==='oworld'&&now>=249.7)core+=boss(spinPoint([0,-216],omegaActive().bug),'蟲',gold)

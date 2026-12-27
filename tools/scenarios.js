@@ -137,7 +137,7 @@ for(let k=0;k<3;k++){
      const label='普攻 → '+roles[tank]
      assert(!drawPartyMembers(pic,pic.P,true).includes('data-hit-label'))
      drawStatus(id,pic.step,k,0,timeMap(id,pic.now,true)-pic.step,pic)
-     assert.equal(svgStub['#autoTarget'].textContent,label)
+     assert(svgStub['#autoTarget'].innerHTML.replace(/<[^>]*>/g,'').includes(label))
      assert(!svgStub['#hud']?.innerHTML?.includes('普攻 →'))
      assert.equal(hitTargets(fightScripts[id].at(at+.64,k)).length,0)
     }
@@ -166,6 +166,10 @@ for(const [id,times] of Object.entries(normalSwings)){
   const cue=swingLabel(id,hits)
   assert(!cue.includes('坦克'))
   assert(!feedback.includes('data-hit-label'))
+  const drawn=drawPartyMembers(pic,pic.P,true)
+  assert.equal((drawn.match(/data-player="/g)||[]).length,8,id+' '+t)
+  assert(!/8 ?人/.test(drawn),id+' '+t)
+  assert(hits.every(h=>drawn.includes('data-hit-flash="'+roles[h.owner]+'"')))
   if(id==='pull'){
    const drawing=drawPartyMembers(pic,pic.P,true)
    assert.equal((drawing.match(/data-player="/g)||[]).length,8)
@@ -285,3 +289,85 @@ for(let k of [0,1,2])for(let tv of [0,1])for(let bug of [0,1,2,3]){
  }
  assert.deepEqual(hits,{},[k,tv,bug].join("/"))
 }
+
+// Test both the event model and the output markup. Keep captions in sync with
+// the actual party selection; evaluating a frame must not alter the formation.
+const hitAt=(id,time,k=1,v=0)=>damageRows(fightScripts[id].at(time,k,v))
+for(let k=0;k<3;k++)for(let v=0;v<2;v++){
+ for(rotation of [1,-1]){
+  for(const time of [69.2,69.8,71.29]){
+   const pic=fightScripts.panto.at(time,k,v)
+   assert.equal(new Set(pic.P.map(p=>p.join())).size,8)
+   assert.deepEqual(pic.P,pantoHome)
+   assert(pic.P.every(p=>Math.hypot(...p)<7.2*unit))
+  }
+  for(let j=0;j<4;j++){
+   const rows=hitAt('panto',81.32+6*j,k,v)
+   assert.equal(rows[0].target,(j+1)+'麻')
+   assert(rows[1].target.startsWith(((j+2)%4+1)+'麻'))
+   assert.equal((damageMarkup(rows).match(/class="effectIcon"/g)||[]).length,2)
+  }
+ }
+ for(const t of [211.49,214.45,221,229.61,232.58]){
+  const pic=fightScripts.omega.at(t,k,v)
+  assert(pic.P.every(p=>spanOf(p,pic.P[0])<1e-6))
+  assert.equal(new Set(autoIcons(pic,pic.P).map(p=>p.join())).size,8)
+ }
+ const m=hitAt('meteor',meteorClock.hit+.01,k,v)
+ assert.deepEqual(m.map(x=>x.target.split('、').length),[3,5])
+ assert.equal(new Set(m.flatMap(x=>x.target.split('、'))).size,8)
+}
+rotation=1
+assert.deepEqual(hitAt('pull',17).map(e=>e.target),['MT'])
+assert.deepEqual(hitAt('fire',19.4).map(e=>e.target),['ST','MT'])
+assert.equal(hitAt('hw',129.21).length,3)
+assert(!damageMarkup(hitAt('hw',129.21)).includes('最低總減傷'))
+assert.equal(hitAt('hw',129.21)[1].profile.damage,28000)
+assert.equal(hitAt('hw',117.05)[0].profile.damage,35200)
+assert.equal(hitAt('memory',67.81)[0].target,'全體')
+assert.deepEqual(damageFloor({damage:68000}),{total:.1,remaining:.1})
+assert.deepEqual(damageFloor({damage:100000},{hp:68000,shield:8000}),{total:32.1,remaining:24.1})
+assert.deepEqual(damageFloor({damage:304000,tank:true},{tankHP:110000,shield:8000}),{total:63.9,remaining:61.2})
+assert.deepEqual(damageFloor({damage:49000}),{total:0,remaining:0})
+damageOptions.enabled=true
+const counted=new Set()
+for(const it of data){
+ const start=timing[it.id][0][1],end=timing[it.id].at(-1)[1]
+ let found=false
+ for(let now=start;now<end;now+=.25){
+  const rows=hitAt(it.id,now)
+  for(const e of rows){
+   assert(e.target&&!e.target.includes('undefined')&&e.profile?.damage>0,it.id+' '+e.skill)
+   counted.add(e.profile.basis||e.profile);found=true
+  }
+  if(rows.length)assert(damageMarkup(rows).includes('最低總減傷'))
+ }
+ assert(found,it.id)
+}
+assert.deepEqual(damageBook.filter(e=>!e.summary&&!counted.has(e)),[])
+damageOptions.enabled=false
+console.log('OK all chapters, '+counted.size+' incoming damage profiles, opening formations, labels and shield math')
+for(const it of data){
+ const at=timing[it.id].at(-1)[1]
+ for(let k=0;k<3;k++){
+  const art=fightScripts[it.id].at(at,k).art
+  assert(!art.includes('data-progress="0.00000"'),it.id)
+  if(sectionOf.get(it.id).parts.at(-1)===it)assert(!art.includes('data-caster='),it.id)
+ }
+}
+for(const id of ['memory','arrow','exa','agun']){
+ const at=timing[id].at(-1)[1],next=data[data.findIndex(it=>it.id===id)+1]
+ assert.equal(visibleCasts(id,at).length,0)
+ assert.equal(visibleCasts(next.id,at+1/30).length,1)
+}
+assert.equal(hitAt('limit',110.15)[1].sequence.damage,155000)
+assert.equal(hitAt('hw',129.2)[1].sequence.damage,74000)
+assert.equal(hitAt('kyrios',108.05)[0].sequence.damage,112000)
+console.log('OK clean end frames, next cast timings and combined damage')
+
+const eastWest=positionShots('panto')[0][3]
+assert.equal(positionDifference(eastWest,0),'與 莫古力、Tuufless 不同')
+assert.equal(positionDifference(eastWest,1),'與 Lily Doll 不同')
+assert.equal(positionDifference(eastWest,2),'與 Lily Doll 不同')
+assert.equal(positionDifference(positionShots('kyrios')[0][3],0),'三家站位各異')
+assert.equal(positionDifference(['同','同','同'],0),'')

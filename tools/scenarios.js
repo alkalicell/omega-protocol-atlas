@@ -43,6 +43,24 @@ for(const it of data){
  }
 }
 assert.equal(positionShots('kyrios').length,1)
+assert.equal(positionShots('dworld').length,1)
+{
+ const [split,far]=positionShots('party')
+ const ids=shot=>groupSame(shot[3]).map(group=>group.ids)
+ assert.deepEqual(ids(split),[[0,2],[1]])
+ assert.deepEqual(ids(far),[[0,1],[2]])
+ assert.deepEqual(ids(positionShots('knock')[0]),[[0,1],[2]])
+ for(const k of [0,1,2]){
+  const pic=fightScripts.party.at(47.53,k,0)
+  const right=all.filter(i=>pic.P[i][0]>0).sort((a,b)=>pic.P[a][1]-pic.P[b][1])
+  const order=right.map(i=>pic.badges[i]).join(' ')
+  assert.equal(order,k===2?'□ × △ ○':'□ △ × ○')
+  assert(far[3][k].endsWith(order))
+  assert.equal(positionDifference(far[3],k),k===2?'與 Lily Doll、莫古力 不同':'與 Tuufless 不同')
+ }
+ for(stackCase of [1,2,3])assert.equal(positionShots('knock').length,0)
+ stackCase=0
+}
 assert.equal(positionShots('panto')[0][2],1)
 for(let k=0;k<3;k++){
  const [name,time,v]=positionShots('panto')[0]
@@ -253,11 +271,34 @@ for(const k of [0,1,2]){
       assert(near>far+patchDuration)
     }else assert(near<T&&far>T+1)
   }
-  for (const [t,expect] of [[78,'holdLine'],[80,'moveLine'],[93.99,'holdLine'],[94.02,'moveLine']]){
+  for (const [t,expect] of [[78,'holdLine'],[80.99,'holdLine'],[81.01,'moveLine'],[93.99,'holdLine'],[94.02,'moveLine']]){
     assert.equal(tetherPrompt('dworld',k,t)[2],expect)
   }
   for (const [t,count] of [[79.69,2],[deltaFirst(k)+.01,1],[94.01,1],[deltaSecond(k)+.01,0]]) {
     assert.equal(fightScripts.dworld.at(t,k).bonds.filter(b=>b[2]==='local').length,count)
+  }
+  // The first pair waits for the last Pile Pitch mark. The other pair
+  // must wait for both chains, even if its own icons have already cleared.
+  const holders=(t,code)=>deltaEffects(fightScripts.dworld.at(t,k)).flatMap((tiles,i)=>tiles.some(b=>b.id===code)?[i]:[])
+  for(const [time,ids] of [[68.49,[]],[68.51,[2]],[73.61,[2,4,5,6,7]],[74.01,all],[79.24,[0,1,3,4,5,6,7]],[80.61,[0,1,3]],[81.01,[]]]){
+   assert.deepEqual(holders(time,2534),ids)
+  }
+  assert.deepEqual(holders(74.3,2941),[4,5,6,7])
+  assert.deepEqual(holders(78.61,2941),[])
+  const jumps=[[0,1],[[2,5],[4,7],[4,6]][k],[[3,4],[5,6],[5,7]][k]]
+  for(const t of [86.9,87.1,88.1,89.1,90.45,91.8,92.1,93.65,94.01]){
+   const targets=jumps.flatMap((ids,n)=>t>=87+n&&t<92+n?ids:[]).sort()
+   assert.deepEqual(holders(t,2941),targets)
+   assert.equal(tetherPrompt('dworld',k,t)?.[1]===2941,targets.length>0)
+  }
+  for(const [t,icon,count] of [[79.24,'219861',7],[80.7,'219861',3],[89.1,'215057',6],[93.65,'215057',2]]){
+   const pic=fightScripts.dworld.at(t,k)
+   for(const mini of [true,false])assert.equal(drawPartyMembers(pic,pic.P,true,mini).split(icon+'.png').length-1,count)
+  }
+  for(const t of [deltaFirst(k),deltaSecond(k)]){
+   const on=deltaEffects(fightScripts.dworld.at(t+.01,k))
+   assert(on.every(row=>row.length===2&&row[0].id===2530&&row[1].id===3516&&row.every(b=>b.count===2)))
+   assert.deepEqual(holders(t+1,3516),[])
   }
   if(k===1)assert(fightScripts.dworld.at(73.6,k).P[2][0]>0)
 }
@@ -305,7 +346,20 @@ for(let k=0;k<3;k++)for(let v=0;v<2;v++){
    const rows=hitAt('panto',81.32+6*j,k,v)
    assert.equal(rows[0].target,(j+1)+'麻')
    assert(rows[1].target.startsWith(((j+2)%4+1)+'麻'))
-   assert.equal((damageMarkup(rows).match(/class="effectIcon"/g)||[]).length,2)
+   for(const hits of [rows,hitAt('loop',29.12+9*j,k,v)]){
+    const markup=damageMarkup(hits)
+    assert(!/[1-4]麻/.test(markup))
+    assert.deepEqual([...markup.matchAll(/class="effectIcon"[^>]*alt="([^"]+)"/g)].map(m=>m[1]),
+     [j,(j+2)%4].map(i=>effectInfo[numbers[i]][1]))
+   }
+   assert(damageMarkup(rows).includes('各 3 人分攤'))
+   for(const at of [80.5+6*j,81.32+6*j]){
+    const pic=fightScripts.panto.at(at,k,v)
+    drawStatus('panto',pic.step,k,v,timeMap('panto',at,true)-pic.step,pic)
+    const hud=svgStub['#hud'].innerHTML
+    assert(!/[1-4]\s*號/.test(hud))
+    if(!pic.panto.hit)assert(hud.includes('下一發導彈')&&hud.includes(statusIcon(numbers[j])))
+   }
   }
  }
  for(const t of [211.49,214.45,221,229.61,232.58]){
@@ -321,10 +375,29 @@ rotation=1
 assert.deepEqual(hitAt('pull',17).map(e=>e.target),['MT'])
 assert.deepEqual(hitAt('fire',19.4).map(e=>e.target),['ST','MT'])
 assert.equal(hitAt('hw',129.21).length,3)
-assert(!damageMarkup(hitAt('hw',129.21)).includes('最低總減傷'))
+assert(!damageMarkup(hitAt('hw',129.21)).includes('最低需要減傷'))
 assert.equal(hitAt('hw',129.21)[1].profile.damage,28000)
 assert.equal(hitAt('hw',117.05)[0].profile.damage,35200)
 assert.equal(hitAt('memory',67.81)[0].target,'全體')
+// Cue appearance follows encounter time, even if a frame is sought twice.
+const cuesAt=(mechanic,now,k=1,v=0)=>damageCues({mechanic,now,k,v})
+for(const [id,at] of [['pull',3.86],['panto',81.3],['hw',41.3],['sigma',121.7],['omega',210.7],['memory',67.8]]){
+ const read=t=>cuesAt(id,t).find(r=>r.at===at)
+ assert(!read(at-1.01))
+ const cue=read(at-1)
+ assert(cue&&cue.target===read(at).target)
+ const state=t=>cueState(t,at,cue.end)
+ assert.equal(state(at-.01).state,'pending')
+ assert.equal(state(at).flash,1)
+ assert.equal(state(at+.5).flash,0)
+ assert(state(cue.end-.7).alpha>state(cue.end-.2).alpha)
+ assert.equal(state(at).flash,1)
+ assert(!read(cue.end))
+}
+assert.equal(cuesAt('hw',hwEvents(3,1).remote.hit-.95).length,4)
+assert.equal(cuesAt('oworld',246.5).flatMap(e=>e.chain||e).length,7)
+assert.equal(cuesAt('oworld',246.5).length,3)
+assert(damageCues({mechanic:'loop',now:20.65,k:0,v:0},{id:'pull',p:1,v:0}).some(e=>e.at===19.91))
 assert.deepEqual(damageFloor({damage:68000}),{total:.1,remaining:.1})
 assert.deepEqual(damageFloor({damage:100000},{hp:68000,shield:8000}),{total:32.1,remaining:24.1})
 assert.deepEqual(damageFloor({damage:304000,tank:true},{tankHP:110000,shield:8000}),{total:63.9,remaining:61.2})
@@ -340,7 +413,7 @@ for(const it of data){
    assert(e.target&&!e.target.includes('undefined')&&e.profile?.damage>0,it.id+' '+e.skill)
    counted.add(e.profile.basis||e.profile);found=true
   }
-  if(rows.length)assert(damageMarkup(rows).includes('最低總減傷'))
+  if(rows.length)assert(damageMarkup(rows).includes('最低需要減傷'))
  }
  assert(found,it.id)
 }

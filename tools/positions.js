@@ -28,6 +28,18 @@
     }
    }
   }
+  // The two tanks keep one shared aim point but each gets a full icon.
+  for(const [id,t] of [['kyrios',108],['exa',144.38],['agun',178.28]]){
+   const pic=fightScripts[id].at(t,k)
+   const icons=tankIcons(pic,pic.P)
+   assert.equal(spanOf(icons[0],icons[1]),36)
+   for(const axis of [0,1])assert(Math.abs((icons[0][axis]+icons[1][axis])/2-pic.P[0][axis])<1e-6)
+   for(const mini of [false,true]){
+    const svg=drawPartyMembers(pic,pic.P,true,mini)
+    for(const i of [0,1])assert(svg.includes('data-player="'+i+'"'))
+    assert(!svg.includes('data-arrow-pair="0-1"'))
+   }
+  }
   // P1. Three, four, one, two take the lines. Other players stay out of both blasts.
   for(const [j,t] of [29.08,38.08,47.08,56.08].entries()){
    const P=at('loop',t,k),pair=[[0,4],[6,3],[2,5],[1,7]][j]
@@ -152,6 +164,26 @@
    for(const i of pairs[0])assert.equal(members(P,i,20),t===128.8?1:2)
    for(const i of pairs[1])assert.equal(members(P,i,5),t===128.8?3:2)
    for(const p of towers)assert.equal(P.filter(q=>spanOf(p,q)<6*unit).length,1)
+  }
+  // Fourth round turns inward on both sides. The blue pair should not
+  // meet either stack holder, and should break only after the debuff.
+  const fourth=hwEvents(3,k),[,hosts,,far]=hwPairs(3)
+  assert(fourth.clear<fourth.leave&&fourth.leave<fourth.far)
+  const turn=at('hw',fourth.leave,k)
+  for(const i of far)assert(spanOf(O,turn[i])<7*unit)
+  for(let t=fourth.tower;t<137;t+=1/60){
+   const P=at('hw',t,k)
+   for(const i of far)for(const j of hosts)assert(spanOf(P[i],P[j])>2.5*unit)
+   if(t<fourth.leave)assert(spanOf(P[far[0]],P[far[1]])<hwRange*unit)
+  }
+  // Verify visible tokens too. World coordinates alone cannot catch a
+  // stack reordering at the start or end of an auto-attack display.
+  let prior
+  for(let n=0;n<=23*30;n++){
+   const pic=fightScripts.hw.at(137+n/30,k),icons=tankIcons(pic,autoIcons(pic,pic.P))
+   if(prior)for(const i of all)assert(spanOf(icons[i],prior[i])<3.2,'Critical Error icon jump')
+   if(n/30>5&&n/30<20)assert(new Set(icons.map(a=>a.join())).size===8)
+   prior=icons
   }
   // Each TV's actual half-plane must have exactly the two listed recipients.
   for(const v of [0,1])for(const id of ['tv','dworld','oworld']){

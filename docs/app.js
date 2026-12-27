@@ -26,7 +26,7 @@ const gameTime=()=>localTime(item.id,t/frame)
 const timestamp=sec=>{const ds=Math.round(sec*10);return stamp(ds/10)+'.'+(ds%10)}
 const frame=6, dur=()=>item.steps.length*frame, pick=o=>Array.isArray(o)?o[method]:o,modal=$('#modal')
 let follow=roles.indexOf(init.get('role'))
-tvMirror=item.id==='tv'&&method===1&&init.get('tv')==='mirror'
+tvMirror=init.get('tv')==='mirror'
 const initialTV=(init.get('marked')||'').split('').map(Number)
 if(/^[0-7]{3}$/.test(init.get('marked')||'')&&new Set(initialTV).size===3)tvOwners=initialTV.sort((a,b)=>a-b)
 if(/^[0-3]$/.test(init.get('blueTV')||''))tvBlue=+init.get('blueTV')
@@ -66,11 +66,9 @@ function tankPanel(late){
  const src=link(['https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','https://www.bilibili.com/video/BV1vz4y1B7xP/?p=4&t='+(late?1017:28),'https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/'][method],['Lily Doll 巨集','莫古力 P6 解說','Tuufless P6'][method]+' ↗')
  const first=tankCast(method,true)
  const desc=late?item.rows[1][method+1]:item.rows[0][method+1]
- let opts=''
- if(method)opts='<div class="caseBtns casters" aria-label="'+(late?'第一次魔數':'宇宙記憶')+'施放者" role="group">'+[method===1?'雙坦議定':'依職業順位','MT 先開','ST 先開'].map((label,i)=>'<button data-caster="'+(i-1)+'" aria-pressed="'+(tankCast(method,late)===i-1)+'">'+label+'</button>').join('')+'</div>'
  const order=first<0?['首坦','H1','次坦','H2']:[roles[first],'H1',roles[1-first],'H2']
  const path=order.map(name=>'<b>'+name+'</b>').join('<i aria-hidden="true">→</i>')
- return opts+'<section class="lbSchedule"><div class="tankTitle"><strong>三級極限技</strong>'+src+'</div>'+
+ return '<section class="lbSchedule"><div class="tankTitle"><strong>三級極限技</strong>'+src+'</div>'+
   '<div class="lbPair"><div class="'+(late?'':'lbHere')+'"><span>開場</span><b>'+tankLabel(method)+'</b></div>'+
   '<div class="'+(late?'lbHere':'')+'"><span>魔數</span><div class="lbPath">'+path+'</div></div></div>'+
   '<p>'+desc+'</p><p class="tankMuted">開場在潛能量轉換前施放，不影響魔數分工。</p></section>'
@@ -100,7 +98,7 @@ function rayPanel(id){
  const note=jobPair.includes(1)?'<p class="earlyRay">若前段擊殺較快，先確認第 1 組能否使用神聖領域。</p>':''
  const targets='第一擊 '+roles[q.first]+'　→　第二擊 '+roles[q.second]
  const jobs=jobPair.map((j,i)=>'<span><b>'+roles[i]+'</b> '+tankNames[j]+'</span>').join('')
- return '<section class="rayPanel">'+rayConfig()+
+ return '<section class="rayPanel">'+
   '<div class="tankTitle"><strong>太陽射線</strong><span>點選各組播放</span></div>'+
   '<div class="tankCrew">'+jobs+'</div>'+
   '<div class="rayRounds" role="group" aria-label="播放各組太陽射線">'+buttons+'</div>'+
@@ -113,16 +111,24 @@ function playRound(n){
  t=frame*timeMap(item.id,solarHits[item.id][0]-5,true)
  rebuild();setPlaying(true);revealField()
 }
-function setRounds(code){
- if(!rayChoices().includes(code))return
- chosenRounds=code
- saveParty()
- playRound(rayIds.indexOf(item.id))
-}
 function sync(){
- const hash=`#m=${item.id}&g=${method}${tankQuery()}${partyQuery()}${omegaCode!==omegaKit.base?'&omega='+omegaCode:''}${marathon?'&play=all':autoNext?'&play=next':''}${t<0?'&pre='+(-t).toFixed(4):''}&v=${variant}&mode=${mode}&step=${step+1}${item.id==='panto'&&pantoStage(timeMap('panto',t/frame))===2?'&spin='+rotation:''}${t-step*frame>.001&&t-step*frame<frame?'&at='+Number((t/frame-step).toFixed(7)):''}${['party','knock'].includes(item.id)?'&weapon='+weapon+'&stack='+stackCase:''}${item.id==='limit'?'&from='+(lbFrom?'far':'mid')+'&stack='+stackCase:''}${item.id==='limit'&&shieldTank?'&shield=ST':''}${item.id==='sworld'&&sigmaCross?'&legs=cross':''}${item.id==='sworld'&&sigmaOrigin?'&origin=far':''}${follow>=0?'&role='+roles[follow]:''}${item.id==='tv'&&method===1&&tvMirror?'&tv=mirror':''}${item.id==='tv'&&tvOwners.join('')!=='024'?'&marked='+tvOwners.join(''):''}${isDelta(item.id)&&tvBlue!==3?'&blueTV='+tvBlue:''}${tvEnd(item.id)>0&&tvLeft!==tvDefault?'&shoulders='+tvLeft:''}${tvFocus>=0&&tvShows(item.id,step)?'&screen='+tvFocus:''}`
+ if(scrubbing)return
+ const presets=data.filter(it=>it.variants&&!['party','knock','sigma','stower'].includes(it.id)&&branch(it)).map(it=>it.id)
+ const query=[
+  'm='+item.id,'g='+method,'v='+variant,'mode='+mode,'step='+(step+1),
+  marathon?'play=all':autoNext?'play=next':'',
+  t<0?'pre='+(-t).toFixed(4):'',
+  t-step*frame>.001&&t-step*frame<frame?'at='+Number((t/frame-step).toFixed(7)):'',
+  presets.length?'cases='+presets.join('.'):'',
+  rotation===-1?'spin=-1':'',weapon?'weapon='+weapon:'',stackCase?'stack='+stackCase:'',
+  lbFrom?'':'from=mid',shieldTank?'shield=ST':'',sigmaCross?'legs=cross':'',sigmaOrigin?'origin=far':'',
+  follow>=0?'role='+roles[follow]:'',tvMirror?'tv=mirror':'',
+  tvOwners.join('')!=='024'?'marked='+tvOwners.join(''):'',tvBlue!==3?'blueTV='+tvBlue:'',
+  tvLeft!==tvDefault?'shoulders='+tvLeft:'',tvFocus>=0&&tvShows(item.id,step)?'screen='+tvFocus:'',
+  omegaCode!==omegaKit.base?'omega='+omegaCode:''
+ ]
+ const hash='#'+query.filter(Boolean).join('&')+tankQuery()+partyQuery()
  if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
-
 }
 function initUI(){
 
@@ -156,8 +162,6 @@ function rebuild(){
  $('#legendItems').innerHTML=(item.id==='loop'?[['踩塔',gold,'tower'],['連線',purple,'tether']]:[]).map(([x,c,k])=>`<span><i style="--c:${c}" class="${k||''}"></i>${x}</span>`).join('')
  runHeader()
  $('#time').max=lengthSec();$('#total').textContent=timestamp(lengthSec())
- const opts=(item.variants||[]).map((v,i)=>`<button data-v="${i}">${v}</button>`)
- $('#variants').innerHTML=(item.id==='knock'?opts.reverse():opts).join('')
  refresh()
 }
 const psDistance=()=>item.id==='party'?!variant:!!variant
@@ -203,7 +207,7 @@ function tvPicker(delta){
  return `<details class="tvPick"><summary>更換小電視人選</summary><div>${options}<button data-reset-tv>重設</button></div></details>`
 }
 function changeTVs(button){
- const reset=button.dataset.resetTv!=null,delta=item.id==='dworld'
+ const reset=button.dataset.resetTv!=null,delta=item.p===5
  const index=Number(button.dataset.replaceTv),next=Number(button.value)
  setPlaying(false)
  if(reset){
@@ -213,9 +217,8 @@ function changeTVs(button){
  }else if(delta)tvBlue=next
  else tvOwners=tvOwners.map(i=>i===index?next:i).sort((a,b)=>a-b)
  tvFocus=-1
- if(!tvReady(item.id,timeMap(item.id,t/frame))||!tvActive(item.id,timeMap(item.id,t/frame)))t=frame*timeMap(item.id,tvEnd(item.id)-.65,true)
  refresh()
- const picker=$('.tvPick')
+ const picker=$('#casePanel .tvPick')
  if(picker){
   picker.open=true
   picker.querySelector(reset?'[data-reset-tv]':'[data-replace-tv="'+next+'"]')?.focus({preventScroll:true})
@@ -232,23 +235,22 @@ function tvPanel(id){
   const hint='聚焦'+label+'，照'+tvDirection(aim)+'，命中'+receiver
   const direction=main&&delta?'—':tvDirection(face)
   const target=targets.map(i=>`<span class="${follow===i?'tracked':''}">${roles[i]}</span>`).join(' ')
-  const sideKey=main?'<span class="tvFixed">王電視</span>':`<button class="tvHand" data-shoulder="${owner}" title="切換${name}的左右側" aria-label="${name} 小電視在${side}側，切換到${side==='左'?'右':'左'}側">${side}側 ⇄</button>`
+  const sideKey='<span class="tvFixed">'+(main?'王電視':side+'側')+'</span>'
   return `<div class="tvLine${me?' tvMine':''}">${sideKey}<button data-isolate="${j}" aria-pressed="${tvFocus===j}" aria-label="${hint}" title="${hint}"><b>${main?'王':name}</b><span>${direction}</span><strong>${tvDirection(aim)}</strong><span>${target}</span></button></div>`
  }).join('')
  return `<div class="tvControl"><div class="tvTitle"><b>定位後的照向</b><button data-tvsnap>看判定</button><button data-isolate="-1" aria-pressed="${tvFocus<0}">全部</button></div>
  <div class="tvHead"><span>${omega?'來源':'小電視'}</span><div><span>角色</span><span>面向</span><span>照向</span><span>命中兩人</span></div></div>${body}
  <p>${omega?'':`<strong>白箭頭</strong>指角色正面，`}<strong class="aqua">藍箭頭</strong>指照射方向。${manual}</p>
- ${!omega?'<p class="tvTip">點表中角色查看單面範圍。在「機制變化」切換小電視側別。</p>'+tvPicker(delta):''}</div>`
+ ${!omega?'<p class="tvTip">點表中角色查看單面範圍。在「機制變化」切換小電視側別。</p>':' '}</div>`
 }
 function adjustTV(button){
  const x=button.dataset,id=item.id
  setPlaying(false)
- const changeHand=x.shoulder!=null,atHit=x.tvsnap!=null,isolating=x.isolate!=null
- if(changeHand)tvLeft^=1<<Number(x.shoulder)
+ const atHit=x.tvsnap!=null,isolating=x.isolate!=null
  if(isolating)tvFocus=tvFocus===Number(x.isolate)?-1:Number(x.isolate)
  const at=timeMap(id,t/frame),hit=tvEnd(id)
  if(atHit)t=frame*timeMap(id,hit,true)
- else if(changeHand||tvFocus>=0){
+ else if(tvFocus>=0){
   if(!tvReady(id,at)||at>=hit+tvHold(id))t=frame*timeMap(id,hit-.6,true)
  }
  const previous=step
@@ -256,7 +258,7 @@ function adjustTV(button){
  if(previous===step)writeExample()
  sideviews()
  sync()
- const target=changeHand?'[data-shoulder="'+x.shoulder+'"]':atHit?'[data-tvsnap]':'[data-isolate="'+x.isolate+'"]'
+ const target=atHit?'[data-tvsnap]':'[data-isolate="'+x.isolate+'"]'
  $(target)?.focus({preventScroll:true})
  if(window.innerWidth<=940&&$('#field').getBoundingClientRect().top<0)$('#workspace').scrollIntoView({block:'start'})
 }
@@ -276,7 +278,7 @@ function markPanel(){
    const n=j+1
    const job=activePanto?(step===n?'導彈':step===(j+2)%4+1?'引光束':step?'分攤':''):(step===j?'踩塔':step===(j+2)%4?'接線':'')
    const rank=i=>`<button type="button" data-trace="${i}" aria-pressed="${i===follow}">${roles[i]}</button>`
-   return `<div class="numPair"><div>${statusImage(numbers[j])}<b>${n} 號</b></div><span>${rank(a)}<i class="rankCmp" aria-label="優先於">&gt;</i>${rank(b)}</span>${job?'<small>'+job+'</small>':''}</div>`
+   return `<div class="numPair"><div>${statusImage(numbers[j])}</div><span>${rank(a)}<i class="rankCmp" aria-label="優先於">&gt;</i>${rank(b)}</span>${job?'<small>'+job+'</small>':''}</div>`
   }).join('')
   note=activePanto&&!cue?'號碼會重新分配。第一對火扇出現前，先確認自己的號碼。':
    (activePanto?'第一對火扇決定分組，第二對才看得出轉向。':'從北順時針找塔和空位，兩者分開數。高順位取第一個，低順位取第二個。')
@@ -313,72 +315,125 @@ function markPanel(){
  }
  return `<section class="markPlan"><div class="markTitle"><b>${label}</b><button type="button" class="holdSigns" data-hold-signs>${first?"看號碼":id==="arms"&&k!==1?"看排位":"看分標"}</button></div><small class="markHint">本例分配・點職位追蹤</small><div class="markGrid" aria-label="本例分配，點職位追蹤">${body}</div>${strip}<p>${note}</p>${extra&&(!mode||k===1&&id==='oworld')?'<p class="markExtra">'+extra+'</p>':''}</section>`
 }
+// A phase's controls are independent of the currently playing step.
+// Preserve the picker, focus and disclosure state while the clock changes.
 function arrangeCases(){
- const panel=$('#casePanel'),slot=$('#caseRows'),example=$('#p2panel'),choices=$('#variants')
- const chosen=item.id
- const previous=panel.dataset.scene===chosen
- const wasOpen=previous&&panel.querySelector('.tvPick')?.open
- if(!previous)panel.open=!full
- panel.dataset.scene=chosen
- const names={panto:'第一對火扇',party:'線距',knock:'線距',limit:'連線方向',hw:'大圈顏色',tv:'王電視',sigma:'線距',stower:'塔型',sworld:'旋轉方向',arrow:'第一輪',agun:'第一輪',meteor:'核爆點名'}
- const field=(label,node)=>{
-  const row=document.createElement('div')
-  row.className='caseRow'
-  const lead=document.createElement('div')
-  lead.className='caseLead';lead.textContent=label
-  row.append(lead,node);slot.append(row)
+ const panel=$('#casePanel'),slot=$('#caseRows'),phase=item.p
+ const key=[phase,method,jobPair.join(''),rayChoice(),rotation,weapon,stackCase,shieldTank,omegaCode,
+  tvLeft,tvMirror,tvOwners.join(''),tvBlue,sigmaCross,openingChoice,firstMagic,
+  ...data.filter(it=>it.p===phase&&it.variants).map(branch)].join('/')
+ if(slot.dataset.settings===key)return
+ const open=slot.querySelector('.tvPick')?.open
+ const row=(name,html)=>'<div class="caseRow"><div class="caseLead">'+name+'</div>'+html+'</div>'
+ const options=(name,attr,labels,current,values=labels.map((_,i)=>i),extra='')=>row(name,
+  '<div class="caseBtns '+extra+'" role="group" aria-label="'+name+'">'+labels.map((label,i)=>
+  '<button type="button" data-'+attr+'="'+values[i]+'" aria-pressed="'+(values[i]===current)+'">'+label+'</button>').join('')+'</div>')
+ const variantRow=(id,label)=>{
+  const it=data.find(a=>a.id===id)
+  return '<div data-case="'+id+'">'+options(label,'v',it.variants,branch(it))+'</div>'
  }
- slot.replaceChildren()
- const basic=choices.childElementCount>0&&choices.style.visibility!=='hidden'
- $('#basicChoice').hidden=!basic
- $('#caseName').textContent=names[chosen]||''
- for(const el of example.querySelectorAll('.caseBtns,.rayAxes,.tankPair')){
-  if(el.querySelector('[data-instant]'))continue
-  const label=el.querySelector('[data-spin]')?'旋轉方向':el.querySelector('[data-stack]')?'分攤標記':
-     el.querySelector('[data-tv-layout]')?'站法':el.querySelector('[data-shield]')?'盾擊對象':
-     el.querySelector('[data-legs]')?'女體招式':el.querySelector('[data-rounds]')?'無敵輪次':
-     el.querySelector('[data-caster]')?'坦克極限技':'雙坦職業'
-  field(label,el)
+ const group=(name,html)=>'<section class="caseGroup"><h3>'+name+'</h3>'+html+'</section>'
+ const monitors=delta=>{
+  const list=tvPlan(delta?'dworld':'tv',method,branch(data.find(a=>a.id==='tv'))).filter(x=>x.owner>=0)
+  const buttons=list.map(({owner,status})=>{
+   const side=status===3452?'右':'左'
+   return '<button type="button" data-shoulder="'+owner+'" aria-label="'+roles[owner]+' 小電視在'+side+'側，切換左右">'+roles[owner]+' '+side+'側 ⇄</button>'
+  })
+  return row('小電視側別','<div class="caseBtns hands">'+buttons.join('')+'</div>')+tvPicker(delta)
  }
- if(chosen==='party'){
-  const preview=document.createElement('div')
-  preview.innerHTML=weaponViews()
-  field('武器組合',preview.querySelector('.weaponstrip'))
+ const caster=(label,late)=>options(label,'caster',[method===1?'雙坦議定':'依職業順位','MT 先開','ST 先開'],tankCast(method,late),[-1,0,1],'casters')
+ let html=''
+ switch(phase){
+ case 1:
+  html=group('全能之主',variantRow('panto','第一對火扇')+options('旋轉方向','spin',['順時針','逆時針'],rotation,[1,-1]))
+  break
+ case 2:
+  html=group('協作程序PT',variantRow('party','線距')+row('武器組合',weaponViews())+
+   options('分攤標記','stack',['右雙標','左雙標','各一標','ST＋D4'],stackCase))+
+   group('協作程序LB',variantRow('limit','連線方向')+options('盾擊對象','shield',['MT','ST'],shieldTank))
+  break
+ case 3:
+  html=group('你好，世界',variantRow('hw','大圈顏色'))+
+   group('探測式波動炮',variantRow('tv','王電視')+
+    (method===1?options('站法','tv-layout',['固定式','鏡像換邊式'],+tvMirror):'')+monitors(false))
+  break
+ case 4:
+  html='<p class="noCases">此階段沒有可調整的項目。</p>'
+  break
+ case 5:{
+  const choices=rayConfig()
+  html=(choices?group('太陽射線',row('無敵輪次',choices)):'')+
+   group('Δ',monitors(true))+
+   group('Σ',variantRow('stower','線距與塔')+variantRow('sworld','旋轉方向')+options('女體招式','legs',['刀腳','普通腿・十字'],sigmaCross))+
+   group('Ω','<div class="omegaSettings">'+['omega','oworld','olast'].map(id=>omegaKit.controls(omegaCode,id)).join('')+'</div>')
+  break
  }
- if(chosen==='omega'||chosen==='oworld'||chosen==='olast'&&step<2){
-  const rows=document.createElement('div')
-  rows.className='omegaSettings'
-  rows.innerHTML=omegaKit.controls(omegaCode,chosen)
-  slot.append(rows)
+ case 6:
+  html=(method?group('坦克三級極限技','<div data-case="memory">'+caster('宇宙記憶',false)+'</div><div data-case="magic">'+caster('魔數',true)+'</div>'):'')+
+   group('宇宙天箭',variantRow('arrow','第一輪')+variantRow('agun','第二輪'))+
+   group('宇宙流星',variantRow('meteor','核爆點名'))
  }
- const hands=[...example.querySelectorAll('[data-shoulder]')]
- if(hands.length){
-  const sides=document.createElement('div')
-  sides.className='caseBtns hands'
-  for(const button of hands){
-   const label=document.createElement('span')
-   label.className='tvFixed';label.textContent=button.textContent.replace(' ⇄','')
-   button.replaceWith(label)
-   button.prepend(roles[+button.dataset.shoulder]+' ')
-   sides.append(button)
-  }
-  field('小電視側別',sides)
-  const picker=example.querySelector('.tvPick')
-  if(picker){picker.open=!!wasOpen;slot.append(picker)}
+ slot.innerHTML=html
+ slot.dataset.settings=key
+ panel.querySelector('summary b').textContent='P'+phase
+ const picker=slot.querySelector('.tvPick')
+ if(picker&&open)picker.open=true
+}
+function setVariant(id,value){
+ branches.set(id,value)
+ if(id==='party'||id==='knock'){
+  lbFrom=id==='party'?1-value:value
+  branches.set('party',1-lbFrom)
+  branches.set('knock',lbFrom)
  }
- panel.hidden=!(basic||slot.childElementCount)
+ if(id==='sigma'||id==='stower'){
+  sigmaOrigin=value
+  branches.set('sigma',value)
+  branches.set('stower',value)
+ }
+ if(id==='panto')pantoStart=value
+}
+// Setting a later pattern must not seek to it or start playback.
+function configureCase(b){
+ const x=b.dataset,id=b.closest('[data-case]')?.dataset.case
+ if(x.v!=null)setVariant(id,+x.v)
+ else if(x.omega!=null)omegaCode=omegaKit.change(omegaCode,x.omega,x.value)
+ else if(x.spin!=null)rotation=+x.spin
+ else if(x.weapon!=null)weapon=+x.weapon
+ else if(x.stack!=null)stackCase=+x.stack
+ else if(x.shield!=null)shieldTank=+x.shield
+ else if(x.legs!=null)sigmaCross=+x.legs
+ else if(x.tvLayout!=null)tvMirror=!!+x.tvLayout
+ else if(x.shoulder!=null)tvLeft^=1<<Number(x.shoulder)
+ else if(x.caster!=null){
+  if(id==='magic')firstMagic=+x.caster
+  else openingChoice=+x.caster
+ }else if(x.rounds!=null&&rayChoices().includes(x.rounds)){
+  chosenRounds=x.rounds
+  saveParty()
+ }else if(x.resetTv!=null){changeTVs(b);return}
+ else return
+ const index=$$('#caseRows button').indexOf(b)
+ variant=branch(item)
+ tvFocus=-1
+ refresh()
+ $$('#caseRows button')[index]?.focus({preventScroll:true})
 }
 function placeCases(){
  const panel=$('#casePanel')
- if(full)$('#runBar').after(panel)
- else $('#info').prepend(panel)
- panel.open=!full
+ if(full){
+  panel.dataset.expanded=String(panel.open)
+  $('#runBar').after(panel)
+  panel.open=false
+ }else{
+  $('#info').prepend(panel)
+  panel.open=panel.dataset.expanded!=='false'
+ }
 }
 function writeExample(){
  populateExample()
  arrangeCases()
 }
-
 
 function populateExample(){
  renderExample()
@@ -386,10 +441,9 @@ function populateExample(){
  const p=$('#p2panel')
  if(item.id==='tv'){
   const {marked,free}=tvProfile(method,variant)
-  const layout=method===1?'<div class="caseBtns rotate" role="group" aria-label="莫古力電視站法">'+['固定式','鏡像換邊式'].map((s,n)=>'<button data-tv-layout="'+n+'" aria-pressed="'+(!!n===tvMirror)+'">'+s+'</button>').join('')+'</div>':''
   const note=fixedTV(method)?'<p><b>固定式</b>　小電視 2、3 固定西側，無點名 2、3 固定東側。'+(variant?'王照西側小電視，1 照東側無點名。':'王照東側無點名，1 照西側小電視。')+'</p>':''
   const list=team=>team.map((i,j)=>'<span class="'+(follow===i?'tracked':'')+'">'+(j+1)+' '+roles[i]+'</span>').join('　')
-  p.insertAdjacentHTML('afterbegin',layout+'<div class="markPlan">'+note+'<p><b>'+(method===1?'場標 4 往 3 排隊':'照本隊順序排隊')+'</b>　兩組各自從頭數。'+(method===1?'不用手標。':'')+'</p><p><b>小電視</b>　'+list(marked)+'</p><p><b>無點名</b>　'+list(free)+'</p></div>')
+  p.insertAdjacentHTML('afterbegin','<div class="markPlan">'+note+'<p><b>'+(method===1?'場標 4 往 3 排隊':'照本隊順序排隊')+'</b>　兩組各自從頭數。'+(method===1?'不用手標。':'')+'</p><p><b>小電視</b>　'+list(marked)+'</p><p><b>無點名</b>　'+list(free)+'</p></div>')
  }
  p.insertAdjacentHTML('afterbegin',(item.id==='sworld'?sigmaChoices():'')+markPanel())
 }
@@ -400,12 +454,15 @@ function renderExample(){
  const active=item.id
  const cue=active==='panto'?pantoStage(timeMap('panto',t/frame)):2
  el.dataset.cue=cue
- $('#variants').style.visibility=cue?'':'hidden'
  if(rayAtStep(active,step)){el.innerHTML=rayPanel(active);return}
  if(active==='olast'&&step===3){el.innerHTML='';return}
  if(active==='memory'||active==='magic'){el.innerHTML=tankPanel(active==='magic');return}
  const tv=tvShows(active,step)?tvPanel(active):''
  if(tv&&active!=='oworld'){el.innerHTML=tv;return}
+ if(active==='dive'){
+  el.innerHTML='<p><b>近戰三級極限技</b>　這是輸出安排。莫古力和 Tuufless 建議兩人輪流施放，Lily Doll 巨集未指定。示例依莫古力影片，實際看量表與隊伍分工。</p><div class="hwRef">'+link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=4&t=812','莫古力 13:32 ↗')+'　'+link(doc(6,'dive')+'#unlimited-wave-cannon--cosmo-dive','Tuufless 原文 ↗')+'</div>'
+  return
+ }
  if(active==='fire'){
   el.innerHTML='<div class="caseBtns rotate"><button data-instant="9.5">太陽射線讀條</button><button data-instant="14.1">查看雙坦紅圈</button></div><p><b>西側 M</b>　MT、H1、D1、D3</p><p><b>東側 F</b>　ST、H2、D2、D4</p><p>示範分組。雙坦在北，兩補留在南側，等死刑結束再排協同。</p>'
   return
@@ -414,7 +471,7 @@ function renderExample(){
   const pass=hwPass(step),part=hwPart(step),pairs=hwPairs(pass)
   const roundButtons=hwTimes.map((time,n)=>'<button data-instant="'+(time-7.35).toFixed(2)+'" aria-pressed="'+(step>0&&step<11&&pass===n)+'">第 '+(n+1)+' 輪</button>').join('')
   const pair=(ids,j)=>'<div><b>'+hwJobs[j]+'</b> '+ids.map(i=>'<span class="'+(follow===i?'tracked':'')+'">'+roles[i]+'</span>').join(' ')+'</div>'
-  const detail=part===0?hwOpening[method]+'出狀態後，'+hwTraffic[method]:part===4?'大圈各自單吃。紅綠線在分攤側先靠攏，線生效就斷。六人分攤後補血，等易傷消失再拉藍線。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?'分攤易傷消失再拉開藍線。'+hwHandover[method]:part===3?'破滅之印和易傷都消失，再靠近合斷紅綠線。遠離原塔主，避開舊毒爆炸。':hwTraffic[method]
+  const detail=part===0?hwOpening[method]+'出狀態後，'+hwTraffic[method]:part===4?'大圈各自單吃。紅綠線在分攤側先靠攏，線生效就斷。分攤後藍線一起往場中，等易傷消失再向左右拉開，避開分攤塔主。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?'分攤易傷消失再拉開藍線。'+hwHandover[method]:part===3?'破滅之印和易傷都消失，再靠近合斷紅綠線。遠離原塔主，避開舊毒爆炸。':hwTraffic[method]
   const intent=follow<0?'選擇職位可追蹤隊員與下一輪分工。':roles[follow]+' 本輪'+hwJobs[pairs.findIndex(group=>group.includes(follow))]+(pass<3?'，下輪'+hwJobs[hwPairs(pass+1).findIndex(group=>group.includes(follow))]+'。':'。')
   const source=method===1?link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','分路解說 07:38 ↗'):method===2?link(doc(3,'hw'),'Tuufless 步驟 2–11 ↗'):link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll 巨集 ↗')
   el.innerHTML='<div class="caseBtns">'+roundButtons+'</div><p><b>'+(part===4?'末輪':part===5?'嚴重錯誤':part===2?'接毒':part===3?'避開舊毒':'走位')+'</b>　'+detail+'</p>'+(part===5?'':'<div class="hwPairs">'+pairs.map(pair).join('')+'</div><p class="hwHint">'+intent+'</p>')+'<div class="hwRef">站位示例　'+source+'</div>'
@@ -440,9 +497,8 @@ function renderExample(){
    el.innerHTML=!cue?'<p><b>先確認自己的號碼</b>　等待第一對火扇，現在還看不出轉向。</p>':'<p><b>第一對火扇</b>　先找安全區，等第二對出現再跟著移動。</p>'
    return
   }
-  const buttons=[1,-1].map(i=>'<button data-spin="'+i+'" aria-pressed="'+(rotation===i)+'">'+(i===1?'順時針':'逆時針')+'</button>').join('')
   const row=(team,j)=>'<p><b>'+((variant?(method===0?['東','西']:['西','東']):['北','南'])[j])+'組</b>　'+team.map((i,n)=>'<span class="'+(follow===i?'tracked':'')+'">'+(n+1)+' '+roles[i]+'</span>').join('　')+'</p>'
-  el.innerHTML='<div class="caseBtns rotate">'+buttons+'</div>'+pantoTeams.map(row).join('')+'<p>黃圈鎖定腳下，退色後在原地爆炸。紅圈是導彈，藍色直線由後方三人分攤。</p>'
+  el.innerHTML=pantoTeams.map(row).join('')+'<p>黃圈鎖定腳下，退色後在原地爆炸。紅圈是導彈，藍色直線由後方三人分攤。</p>'
   return
  }
  if(active==='sigma'){
@@ -485,9 +541,8 @@ function renderExample(){
  const knock=active==='knock',far=psDistance()
  const plan=partyPlan(method,far),{rows,post}=plan
  const cols=(teams)=>teams.map((ids,j)=>`<div><strong>${j?'右':'左'}</strong>${ids.map(i=>`<span class="${i===follow?'me':''}">${roles[i]}<b style="color:${symbolColor[psSymbols[psDeal[i]]]}">${psSymbols[psDeal[i]]}</b></span>`).join('')}</div>`).join('')
- let controls='',summary='',list='',next=''
+ let summary='',list='',next=''
  if(knock){
-  controls=`<div class="caseBtns" role="group" aria-label="兩個分攤標記範例">${['右雙標','左雙標','各一標','ST＋D4'].map((x,i)=>`<button data-stack="${i}" aria-pressed="${stackCase===i}">${x}</button>`).join('')}</div>`
   summary=`<b>分攤示例</b>　${psNames(plan.targets)}。${swapHint(plan)}。`
   if(step>0&&step<4)summary=`<b>三男作北</b>　左組往西，右組往${far?'東':'南'}。${swapHint(plan)}。`
   if(step<4)list=`<div class="psCols"><small>${!step?'眼炮時的站位　由上往下讀':'換組後的分攤名單'}</small>${cols(!step?rows:post)}</div>`
@@ -509,10 +564,9 @@ function renderExample(){
   summary=`<b>${method===1?'A 側':'真南'}引弓</b>　MT 接${compass(angles[0])}，ST 接${compass(angles[1])}。${method===1?'MT 往 A，ST 往 C。':'兩坦順時針拉。'}`
  }
  if(active==='limit'){
-  controls='<div class="caseBtns rotate" role="group" aria-label="盾擊對象">'+['MT','ST'].map((r,i)=>'<button data-shield="'+i+'" aria-pressed="'+(shieldTank===i)+'">'+r+' 中盾</button>').join('')+'</div>'
   if(step===3||step===4)summary='<b>盾連擊S</b>　面向盾，'+(method===2?'本例':'')+'MT 左、ST 右。'+roles[shieldTank]+' 中盾，沿目標圈外側繞行。'+roles[1-shieldTank]+' 回中與六人分攤能量投射。'
  }
- el.innerHTML=controls+(summary?'<p>'+summary+'</p>':'')+list+next
+ el.innerHTML=(summary?'<p>'+summary+'</p>':'')+list+next
 }
 
 function briefPanel(){
@@ -550,7 +604,7 @@ function revealField(){
 function changeMethod(k){
  if(activeGroup().includes(k))return
  setPlaying(false)
- method=k;tvFocus=-1;tvMirror=false;t=rayAtStep(item.id,step)?frame*timeMap(item.id,solarHits[item.id][0]-5,true):-leadTime(item)
+ method=k;tvFocus=-1;t=rayAtStep(item.id,step)?frame*timeMap(item.id,solarHits[item.id][0]-5,true):-leadTime(item)
  runHeader();refresh()
  setPlaying(true)
 }
@@ -562,23 +616,25 @@ function sigmaChoices(){
  const lane=(job,label)=>'<span class="'+(actor(job)===roles[follow]?'tracked':'')+'">'+actor(job)+' '+label+'</span>'
  const hands=lane('advance',route[0])+'、'+lane('back',route[1])
  const sides=method===2?lane('north','北外')+'、'+lane('south','南外')+'。'+lane('outside',route[3]+'外')+'、'+lane('second','往南四格'):lane('chase',route[2]+'外')+'、'+lane('outside',route[3]+'外')+'。'+lane('next','南外')+'、'+lane('last','南外')
- return '<div class="caseBtns rotate" role="group" aria-label="女體招式">'+labels.map((x,i)=>'<button data-legs="'+i+'" aria-pressed="'+(sigmaCross===i)+'">'+x+'</button>').join('')+'</div>'+
- '<p><b>'+labels[sigmaCross]+'</b>　'+(sigmaCross?'十字消失後再從斜外側起跑。':'尾炮轉開後進中線，避開左右兩側。')+'</p>'+
+ return '<p><b>'+labels[sigmaCross]+'</b>　'+(sigmaCross?'十字消失後再從斜外側起跑。':'尾炮轉開後進中線，避開左右兩側。')+'</p>'+
  '<p><b>引手</b>　'+hands+'。'+(method===0?'攻擊 1、2 固定左右。':'一人沿轉向走一個場標，另一人往反方向。')+'</p>'+
  '<p><b>外圈</b>　'+sides+'。</p><p><b>內圈</b>　'+lane('inner',route[3]+'內')+'、'+lane('centre','南內')+'。</p>'
 }
 
 function refresh(){
  renderMethods()
- for(let [sel,n] of [['mode',mode],['v',variant]])$$('[data-'+sel+']').forEach(b=>b.setAttribute('aria-pressed',+b.dataset[sel]===n))
+ $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode))
  $('#copy').className=mode?'brief':''
  $('#copy').innerHTML=`<h3>${icon(mode?'zap':'target')}${mode?'攻略重點':'機制說明'}</h3>${mode?briefPanel():'<p>'+item.intro+'</p>'}<h3 class="how">${icon('route')}${mode?'流程速覽':'處理步驟'}</h3><div id="steps"></div>`
  // Comparison pictures are keyed to the choice being made, not to each
  // playback step. A changing playhead must not replace the selected view.
- sideviews()
+ if(scrubbing)comparisonPending=true
+ else sideviews()
  step=-1;paint(false)
 }
+let comparisonPending=false
 const selectedShot=new Map()
+if(item.id==='party'&&variant===0&&t>=3*frame)selectedShot.set('party',1)
 function comparisonShots(){
  const {id}=item
  const list=positionShots(id)
@@ -625,7 +681,7 @@ function inspectFormation(x){
  rebuild();sync()
  $('#workspace').scrollIntoView({block:'start',behavior:'smooth'})
 }
-function beatButtons(id){
+function beatButtons(id,step,variant){
  const arrow=id==='arrow'||id==='agun'
  const events={
   pull:[...pullHits.map((sec,i)=>[sec,'普攻 '+(i+1)]),[11,'開始讀條'],[13.6,'MT 回人群'],[15,'讀條結束'],[20.5,'南側集合']],
@@ -651,7 +707,7 @@ function beatButtons(id){
   arrow:[[99.3,'宇宙龍炎'],[107,'普攻 1'],[110.2,'普攻 2']],
   exa:[[149.3,'普攻 1'],[152.5,'普攻 2'],[136,'第一批直線'],[138,'第二批直線'],[144.3,'分攤']],
   agun:[[183.2,'普攻 1'],[186.4,'普攻 2'],[169.9,'第一批直線'],[171.9,'第二批直線'],[178.2,'分攤']],
-  dive:[[212.4,'宇宙龍炎'],[220.1,'普攻 1'],[223.2,'普攻 2']],
+  dive:[[212.4,'宇宙龍炎'],[meleeExample[1][0],'近戰極限技示例 2'],[220.1,'普攻 1'],[223.2,'普攻 2']],
   meteor:[[231.6,'場中放圈'],[235.6,'中央判定'],[236.7,'第 1 批'],[237.7,'第 2 批'],[239.5,'法系極限技'],[242.7,'第 3 批'],[243.7,'第 4 批'],[meteorClock.ranged,'遠敏極限技'],[meteorClock.flare,'核爆點名'],[253.6,'五人集合'],[meteorClock.hit,'分攤＋核爆']],
   magic:[[266.7,'第一次命中'],[282.8,'第二次命中']],
   olast:[[271.8,'太陽射線讀條'],[276.8,'第一擊'],[279.9,'第二擊']]
@@ -661,8 +717,7 @@ function beatButtons(id){
  if(arrow)events.push(...seq(variant?7:8).map(i=>[(id==='arrow'?84.2:160.7)+i*2,'天箭 '+(i+1)]))
  return events.sort((a,b)=>a[0]-b[0]).map(([time,desc])=>[timeMap(id,time+(solarHits[id]?0:.014),true)-step,desc]).filter(([f])=>f>=0&&f<1)
 }
-function moments(){
- const id=item.id
+function moments(id,step,variant){
  if(id==='loop')return [[.025,step?'前一組持線':'南側集合'],[.16,step?'切入':'3 號往前'],[.24,'接到線'],[.67,'拉開'],[.83,'線爆炸']]
  if(id==='sworld'&&!step)return [[.001,'塔後'],[.19,'以 F 為北'],[.9,'起跑位']]
  if(id==='sworld'&&step===1)return [[170.6,'首發'],[173.709,'女體判定'],[176.2,'各自分流'],[178.43,'第 14 發'],[179.99,'就位']].map(([sec,label])=>[poseAt(id,1,sec),label])
@@ -684,7 +739,7 @@ function moments(){
   const at=sec=>poseAt(id,step,firstBait(id)+sec+.06)
   const edge=step?[]:[[at(-5),'首道地火'],[at(-2),'四道地火']]
   if(id==='exa'&&!step)return edge
-  return [...edge,...puddleTimes().map((v,n)=>[at(v),'第 '+(n+1)+' 圈']),[at(11.84),id==='exa'?'八方散開':'雙坦切入']]
+  return [...edge,...puddleTimes().map((v,n)=>[at(v),'第 '+(n+1)+' 圈']),[at(11.84),id==='exa'?'八方散開':'雙坦切入'],...(id==='dive'?[[poseAt(id,0,meleeExample[0][0]+.02),'近戰極限技示例 1']]:[])]
  }
  if(id==='limit'&&!step)return [[.13,'確認仇恨'],[.28,'M 坦拉中'],[.42,'雙體重合'],[.67,'集中引弓']]
  if(id==='limit'&&step===3)return [[.225,'沿外側移動'],[.55,'盾前分開'],[.671,'盾連擊S']]
@@ -699,7 +754,7 @@ function moments(){
    [[T-7.35,'分路繞行'],[T-3.35,'線組出圈'],[active,'線實體化'],[T+.07,'大圈與分攤']],
    [[T+.28,'等分攤易傷消失'],[leave,'藍線起步'],[remote.hit+.02,'藍線斷開'],[contact+.10,'接毒']],
    [[remote.clear+.02,'印與易傷消失'],[local.hit+.08,'紅綠線斷開'],[expiry,'舊毒爆炸'],[expiry+1.32,'換路']],
-   [[T-6,'六人同側'],[local.hit+.08,'紅綠線斷開'],[T+.08,'三人分攤'],[clear+.02,'分攤易傷消失'],[remote.hit+.08,'藍線斷開'],[expiry,'舊毒爆炸']],
+   [[T-6,'六人同側'],[local.hit+.08,'紅綠線斷開'],[T+.08,'三人分攤'],[T+.75,'藍線一起往中央'],[clear+.02,'分攤易傷消失'],[leave+.03,'向兩側拉開'],[remote.hit+.08,'藍線斷開'],[expiry,'舊毒爆炸']],
    [[150.1,'嚴重錯誤']]
   ][part]
   return clicks.map(([time,name])=>[poseAt(id,step,time),name])
@@ -707,41 +762,174 @@ function moments(){
  if(id==='delta'&&step===1)return [[.12,'拳頭顏色'],[poseAt('delta',1,58.48),'六手轉向']]
  if(id==='dworld'&&step===2)return [[.01,'分攤後'],[.08,'蟲炮範圍'],[poseAt('dworld',2,79.2),'等破滅之印消失'],[poseAt('dworld',2,deltaClear+.1),'危險側靠近'],[poseAt('dworld',2,deltaFirst(method)+.01),'第一對合斷'],[poseAt('dworld',2,85.86),'一傳站位'],[.92,'蟲炮判定']]
  if(({dworld:3,sworld:2,oworld:1,olast:1})[id]===step)return [[.003,'起爆'],...(id==='oworld'?[[.18,'電視']]:[]),[.47,'第一跳'],[.75,'第二跳'],...(id==='dworld'?[[poseAt('dworld',3,92.5),'等魔法受傷加重消失'],[poseAt('dworld',3,deltaWorldClear+.01),'靠近斷線'],[poseAt('dworld',3,deltaSecond(method)+.03),'第二對合斷']]:[])]
- return beatButtons(id)
+ return beatButtons(id,step,variant)
 }
-function writeMoments(){
- const el=$('#moments'),list=moments()
- el.innerHTML=list.map(([f,name])=>'<button data-snap="'+f+'" title="'+atTime(item.id,step+f)+'" aria-label="'+name+' '+atTime(item.id,step+f)+'">'+name+'</button>').join('')
-}
-function highlightMoment(f,ptick){
- const el=$('#moments')
- let current=null,delta=1
- for(const button of el.children){
-  const at=+button.dataset.snap
-  let diff=at>f+.0001?2:f-at
-  if(item.id==='loop'&&[.025,.16,.24,.67,.83][f<.055?0:f<.22?1:f<.39?2:f<.79?3:4]===at)diff=-1
-  if(item.id==='panto'&&step){
-   const tick=ptick
-   if(button.textContent.includes('導彈'))diff=tick.hit?-1:diff
-   if(button.textContent.includes('地火爆炸')||button.textContent.includes('最後地火'))diff=tick.drops.some(d=>d.burst)&&f>.67?-1:diff
+// Keep one continuous time scale. Chapter names, cue dots, the popup
+// and the native range input all use the same game-second offsets.
+let landmarks=[],timelineKey='',currentCue,hoverFrame=0
+function writeTimeline(){
+ const {segments,end}=playTrack()
+ const key=[method,marathon,segments[0].it.id,end,rayChoice(),omegaCode,
+  ...segments.filter(s=>s.it.variants).map(s=>branch(s.it))].join('/')
+ if(timelineKey!==key){
+  timelineKey=key
+  const marks=[],chapters=[],ticks=[]
+  const atPercent=time=>100*time/end+'%'
+  const tick=(at,cls)=>ticks.push('<i class="'+cls+'" style="left:'+atPercent(at)+'"></i>')
+  for(const {it,n,start,at} of segments){
+   const phaseStart=!n||it.p!==segments[n-1].it.p
+   if(!marathon||phaseStart){
+    const group=sectionOf.get(it.id)
+    const caption=marathon?'P'+it.p:group.labels[group.parts.indexOf(it)]
+    chapters.push({at:start,caption,id:it.id})
+    if(n)tick(start,'chapterTick')
+   }else tick(start,'stepTick')
+   if(at>start+.01)marks.push({time:start,label:'準備就位',it,main:true})
+   it.steps.forEach(([label],s)=>{
+    const time=at+localTime(it.id,s)
+    marks.push({time,label,it,main:true})
+    if(!marathon&&s)tick(time,'stepTick')
+    for(const [part,desc] of moments(it.id,s,branch(it))){
+     const sec=at+localTime(it.id,s+part)
+     marks.push({time:sec,label:desc,it})
+     if(!marathon)tick(sec,'cueTick')
+    }
+   })
   }
-  if(diff<delta){current=button;delta=diff}
+  landmarks=marks.sort((a,b)=>a.time-b.time)
+  currentCue=null
+  $('#ticks').innerHTML=ticks.join('')
+  $('#chapters').innerHTML=chapters.length===1?'':chapters.map(({at,id,caption},i)=>{
+   const span=(chapters[i+1]?.at??end)-at
+   const short=({omega:'連擊',oworld:'三傳',stower:'塔',knock:'擊退',sigma:'散開',party:'PT',fire:'防禦',delta:'飛拳',dworld:'一傳',blue:'分攤',rings:'藍屏',pull:'普攻',loop:'接線'})[id]
+   const compact=short&&!marathon?'<b aria-hidden="true">'+short+'</b>':''
+   return '<button data-chapter="'+id+'" data-seek="'+at+'" style="flex:'+span+' 1 0" title="'+timestamp(at)+' '+caption+'" aria-label="'+caption+' '+timestamp(at)+'"><span>'+caption+'</span>'+compact+'</button>'
+  }).join('')
+  closeCueList()
  }
- if(el.mark!==current){
-  if(el.mark)el.mark.removeAttribute('aria-current')
-  el.mark=current
-  if(current)current.setAttribute('aria-current','true')
- }
+ const active=marathon?data.find(it=>it.p===item.p):item
+ for(const button of $('#chapters').children)button.setAttribute('aria-current',button.dataset.chapter===active.id?'true':'false')
 }
+function cueAt(seconds){
+ let lo=0,hi=landmarks.length
+ while(lo<hi){
+  const mid=(lo+hi)>>1
+  if(landmarks[mid].time<=seconds+.00001)lo=mid+1
+  else hi=mid
+ }
+ return landmarks[Math.max(0,lo-1)]
+}
+function updateClock(){
+ const sec=playSeconds(),label=timestamp(sec),marker=cueAt(sec)
+ const input=$('#time')
+ if($('#now').textContent!==label)$('#now').textContent=label
+ input.value=sec
+ input.style.setProperty('--played',100*sec/lengthSec()+'%')
+ if(currentCue!==marker){
+  currentCue=marker
+  $('#cueButton strong').textContent=marker.label
+  $('#cueButton').setAttribute('aria-label',marker.label+'，開啟判定時間表')
+ }
+ input.setAttribute('aria-valuetext',label+' '+marker.label)
+}
+function closeCueList(){
+ $('#cueList').hidden=true
+ $('#cueButton').setAttribute('aria-expanded','false')
+}
+function toggleCues(){
+ const menu=$('#cueList')
+ if(!menu.hidden){closeCueList();return}
+ setPlaying(false)
+ let prev
+ menu.innerHTML=landmarks.map(mark=>{
+  const {it,time,label,main}=mark
+  const head=prev===it?'':'<h4>P'+it.p+'　'+it.title+'</h4>'
+  prev=it
+  return head+'<button data-seek="'+time+'" class="'+(main?'mainCue':'')+'"'+(mark===currentCue?' aria-current="time"':'')+'><time>'+timestamp(time)+'</time>'+label+'</button>'
+ }).join('')
+ menu.hidden=false
+ $('#cueButton').setAttribute('aria-expanded','true')
+ const active=menu.querySelector('[aria-current]')
+ menu.scrollTop=active.offsetTop-menu.clientHeight*.42
+ active.focus({preventScroll:true})
+}
+function jumpOnTrack(sec){
+ closeCueList()
+ setPlaying(false)
+ positionAt(sec)
+ sync()
+}
+function seekPreview(e){
+ const input=$('#time'),tip=$('#seekTip'),box=input.getBoundingClientRect()
+ const ratio=Math.max(0,Math.min(1,(e.clientX-box.left-8)/(box.width-16)))
+ const sec=scrubbing?playSeconds():ratio*lengthSec()
+ tip.textContent=timestamp(sec)+'　'+cueAt(sec).label
+ tip.hidden=false
+ const half=tip.offsetWidth/2
+ tip.style.left=Math.max(half,Math.min(box.width-half,ratio*box.width))+'px'
+}
+function finishScrub(){
+ cancelAnimationFrame(hoverFrame)
+ $('#seekTip').hidden=true
+ if(!scrubbing)return
+ scrubbing=false
+ if(comparisonPending){comparisonPending=false;sideviews()}
+ sync()
+}
+const slider=$('#time')
+slider.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return
+ scrubbing=true
+ closeCueList()
+ setPlaying(false)
+})
+slider.addEventListener('input',e=>{
+ if(playing)setPlaying(false)
+ positionAt(+e.target.value)
+ if(!scrubbing)sync()
+})
+slider.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch'&&!scrubbing)return
+ cancelAnimationFrame(hoverFrame)
+ hoverFrame=requestAnimationFrame(()=>seekPreview(e))
+})
+slider.addEventListener('pointerleave',()=>{if(!scrubbing)finishScrub()})
+for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,finishScrub)
+$('#cueButton').addEventListener('click',toggleCues)
+document.addEventListener('pointerdown',e=>{
+ if(!$('#cueList').hidden&&!e.target.closest('#cueList,#cueButton'))closeCueList()
+})
+document.addEventListener('keydown',e=>{
+ if($('#cueList').hidden)return
+ if(e.key==='Escape'){
+  e.preventDefault();e.stopImmediatePropagation()
+  closeCueList()
+  $('#cueButton').focus({preventScroll:true})
+ }else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+  e.preventDefault()
+  const rows=$$('#cueList button'),idx=rows.indexOf(document.activeElement)
+  const to=e.key==='Home'?0:e.key==='End'?rows.length-1:idx+(e.key==='ArrowDown'?1:-1)
+  const target=rows[Math.max(0,Math.min(to,rows.length-1))]
+  target.focus({preventScroll:true})
+  $('#cueList').scrollTop=target.offsetTop-$('#cueList').clientHeight*.42
+ }
+})
+document.addEventListener('focusin',e=>{
+ if(!$('#cueList').hidden&&!e.target.closest('#cueList,#cueButton'))closeCueList()
+})
+
 // The tab already names the mechanic. Fullscreen hides that tab.
 function stageHeading(){
  const title=full?section().title:t<0?'準備就位':item.steps[step][0]
- $('#title').textContent=(marathon?'P'+item.p+'　':'')+title
+ const prefix=marathon?'P'+item.p+'　':''
+ if(!full&&['loop','panto'].includes(item.id)){
+  $('#title').innerHTML=prefix+title.replace(/([1-4])\s*號/g,(_,n)=>statusIcon(numbers[n-1]))
+ }else $('#title').textContent=prefix+title
 }
 function writeSteps(){
  stageHeading()
  if(rayIds.includes(item.id))renderMethods()
- writeMoments()
+ writeTimeline()
  writeExample()
  $('#currentStep').innerHTML=`<b>${step+1+subSegment().offset} / ${section().track.count}</b><div><strong>${item.steps[step][0]}</strong>${mode?'':'<p>'+stepNote(step)+'</p>'}</div>`
  $('#steps').innerHTML=item.steps.map(([a,b],i)=>`<button class="step" data-step="${i}" ${step===i?'aria-current="step"':''}><b>${subSegment().offset+i+1}</b><span>${a}${!mode&&i===step?`<em>${stepNote(i)}</em>`:''}</span></button>`).join('')
@@ -756,9 +944,7 @@ function paint(animate){
  if(change)$('#board').classList.toggle('bridging',bridging)
  if(idx!==step||change){step=idx;writeSteps()}
  else if(item.id==='panto'&&+$('#p2panel').dataset.cue!==pantoStage(timeMap('panto',t/frame))){writeExample();sync()}
- $('#now').textContent=timestamp(playSeconds())
- $('#time').value=playSeconds()
- $('#time').style.setProperty('--played',100*playSeconds()/lengthSec()+'%')
+ updateClock()
  $('#transport [data-act=prev]').disabled=!canPrev();$('#transport [data-act=next]').disabled=!canNext()
  const skip=$('#skipCut'),phaseTime=timeMap(item.id,t/frame)
  const burn=item.id==='limit'&&phaseTime>=124.6&&phaseTime<p2Finish.female-1.5
@@ -770,11 +956,11 @@ function paint(animate){
  }
  if(bridging){drawBridge();return}
  let f=Math.max(0,(t-step*frame)/frame);
- const tick=draw(item.id,step,method,variant,f,animate)
- highlightMoment(f,tick)
+ draw(item.id,step,method,variant,f,animate)
 }
 function advance(id,at,dt,rate){return at+dt*rate}
 document.addEventListener('visibilitychange',()=>{last=performance.now()})
+let scrubbing=false
 let marathon=init.get('play')==='all'
 let autoNext=init.get('play')==='next',entryTrack=null
 // A continuation retains the current chapter's own time scale. Attach
@@ -787,17 +973,12 @@ function withEntrance(group){
  return {group,segments,count:track.count,end:track.end+extra}
 }
 if(init.get('from')==='mid')lbFrom=0
-const branches=new Map([['knock',lbFrom],['party',1-lbFrom]])
-function preserveBranch(){
- branches.set(item.id,variant)
- if(item.id==='party'||item.id==='knock')lbFrom=item.id==='party'?1-variant:variant
- if(item.id==='party'||item.id==='knock')branches.set(item.id==='party'?'knock':'party',1-variant)
- if(item.id==='sigma'||item.id==='stower'){
-  sigmaOrigin=variant
-  branches.set(item.id==='sigma'?'stower':'sigma',variant)
- }
- if(item.id==='panto')pantoStart=variant
+const branches=new Map([['knock',lbFrom],['party',1-lbFrom],['sigma',sigmaOrigin],['stower',sigmaOrigin]])
+for(const id of (init.get('cases')||'').split('.')){
+ if(data.some(it=>it.id===id&&it.variants))setVariant(id,1)
 }
+if(!init.has('v')&&item.variants)variant=branches.get(item.id)??variant
+function preserveBranch(){setVariant(item.id,variant)}
 const branch=it=>branches.get(it.id)??(it.id==='knock'?1:['sigma','stower'].includes(it.id)?sigmaOrigin:0)
 const section=()=>sectionOf.get(item.id)
 const playTrack=()=>marathon?wholeTimeline:entryTrack?.group===section()?entryTrack:section().track
@@ -853,10 +1034,13 @@ function positionAt(sec,animate=false){
  else paint(animate)
 }
 function runHeader(){
- const rows=['hw','sworld','dworld','oworld'].includes(item.id)?3:['pull','party','knock','magic','memory','ray'].includes(item.id)?1:2
+ const track=playTrack()
+ const maxRows={hw:4,kyrios:3,limit:3,tv:3,dworld:3,sworld:3,oworld:3,olast:3,pull:1,knock:1,delta:1,memory:1}
+ const rows=Math.max(...track.segments.map(s=>maxRows[s.it.id]||2))
  $('#stage').style.setProperty('--hit-rows',rows)
+ $('#stage').dataset.rows=rows
+ $('#stage').dataset.group=marathon?'all':section().id
  damageControls()
- const group=section(),segments=playTrack().segments
  if(!followingGroup())autoNext=false
  continuationState()
  $('#runMethod').value=method
@@ -864,12 +1048,7 @@ function runHeader(){
  $('#runAll').title=marathon?'結束連播並保留目前段落':'從 P1 播放至 P6 結束'
  $('#runAll').innerHTML=icon(marathon?'close':'play')+(marathon?'結束連播':'P1–P6 連播')
  $('#runMethod').hidden=!marathon
- $('#chapters').innerHTML=group.parts.length===1?'':group.parts.map((a,n)=>`<button data-chapter="${a.id}" aria-current="${item===a?'true':'false'}">${group.labels[n]}</button>`).join('')
- $('#ticks').innerHTML=segments.map(({it,n,at,start})=>{
-  const phase=n&&it.p!==segments[n-1].it.p
-  const tick=(at,cls)=>'<i class="'+cls+'" style="left:'+100*at/lengthSec()+'%"></i>'
-  return (n?tick(start,phase?'phaseTick':'chapterTick'):'')+(marathon?'':seq(it.steps.length-1).map(j=>tick(at+localTime(it.id,j+1),'')).join(''))
- }).join('')
+
 }
 function beginRun(){
  setPlaying(false);preserveBranch();marathon=true
@@ -898,17 +1077,14 @@ function bridgePicture(){
  return {mechanic:'bridge',now:progress,step:0,k:method,v:variant,P,groups,badges:[],colors:[],bonds:[]}
 }
 function drawBridge(){
- $('#autoTarget').hitMarkup=''
- $('#autoTarget').textContent=''
  const pic=bridgePicture(),now=timing[item.id][0][1]+t
+ showDamage({mechanic:item.id,now,k:method,v:variant})
  const f=pic.now/prepTime[item.id]
  renderLayer($('#art'),bridgeTargets(precedingItem().id,item.id,f,method,variant,pic.P)+overheadCasts(item.id,now,method,variant))
  renderLayer($('#team'),drawPartyMembers(pic,pic.P,true))
- const castName=activeWindows(item.p,now)[0]?.[2]
  const phase=precedingItem().p!==item.p
- const label=item.id==='arms'&&pic.now<2?'F 擊破・準備 P3':castName?castName+' 讀條':(phase?'轉入 P'+item.p:'準備下一個機制')+'　'+Math.ceil(-t)+' 秒'
+ const label=item.id==='arms'&&pic.now<2?'F 擊破・準備 P3':(phase?'轉入 P'+item.p:'準備下一個機制')+'　'+Math.ceil(-t)+' 秒'
  if(previousHUD!==label){previousHUD=label;$('#hud').textContent=label;$('#caption').textContent=methodName(activeGroup())}
- highlightMoment(-1,{drops:[]})
 }
 function tick(now){
  if(!playing)return
@@ -951,7 +1127,7 @@ function selectRole(i){
  follow=i
  writeExample();sideviews();paint(playing);sync()
 }
-const direct={pull:[1,390],loop:[1,124],panto:[1,632],kyrios:[1,1155],fire:[2,25],party:[2,91],knock:[2,91],limit:[2,846],arms:[3,0],hw:[3,214],tv:[3,892],blue:[3,1327],rings:[3,1435],ray:[1,60],delta:[1,81],dworld:[1,435],sigma:[2,225],stower:[2,303],sworld:[2,735],omega:[3,140],oworld:[3,530],olast:[3,810],memory:[4,0],arrow:[4,170],exa:[4,170],agun:[4,170],dive:[4,170],meteor:[4,870],magic:[4,1030]}
+const direct={pull:[1,390],loop:[1,124],panto:[1,632],kyrios:[1,1155],fire:[2,25],party:[2,91],knock:[2,91],limit:[2,846],arms:[3,0],hw:[3,214],tv:[3,892],blue:[3,1327],rings:[3,1435],ray:[1,60],delta:[1,81],dworld:[1,435],sigma:[2,225],stower:[2,303],sworld:[2,735],omega:[3,140],oworld:[3,530],olast:[3,810],memory:[4,0],arrow:[4,170],exa:[4,170],agun:[4,170],dive:[4,812],meteor:[4,870],magic:[4,1030]}
 const link=(url,s)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${s}</a>`
 function openModal(type,id,phase=item.p){
  setPlaying(false)
@@ -961,7 +1137,7 @@ function openModal(type,id,phase=item.p){
  }else if(type==='status'){
  title='P'+phase+'　玩家狀態表';body=statusLibrary(id,phase)
  }else if(type==='all'){
- title='機制總覽'
+ title='切換機制'
  body=phases.map((p,i)=>`<h3>P${i+1}　${p}</h3><div class="jump">${blocksOfFight.filter(a=>a.p===i+1).map(a=>`<button data-m="${a.id}" aria-pressed="${section()===a}">${a.title}</button>`).join('')}</div>`).join('')
  }else if(type==='posters'){
  title='一圖流攻略'
@@ -975,6 +1151,7 @@ function openModal(type,id,phase=item.p){
  let [part,sec]=direct[item.id]
  body=`<h3>P${item.p}　${item.title}</h3><p>以下比較依各作者公開的攻略版本整理。招募可能採混合解，進場前請核對隊伍巨集。</p>${item.p===2?'<p>P2 查閱位置　Lily Doll、Tuufless 的協作程序段落與莫古力的「索尼連線／射手天箭」。圖中配對、點名和方向為固定教學範例，用來比較同一局的不同處理方式。</p>':''}
  ${item.id==='loop'?'<h3>三份攻略如何描述北側</h3><p>Lily Doll 寫「北（11.5時）」，莫古力寫「從 A 點開始」，Tuufless 寫「CW from NW」。三者都是先看北側，再依東、南、西找塔與空位。莫古力的示範和 Tuufless 第 3 張步驟圖都把 A 偏西的塔分給高順位。</p>'+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=355','莫古力第一輪示範')+link('https://ffxiv.tuufless.com/images/ultimates/top/01/program_loop_03.jpg','Tuufless 第一輪站位'):''}
+ ${item.p===2?'<h3>協作程序PT・遠線右列</h3><p>以大眼為北，Lily Doll 與莫古力整列反轉，Tuufless 只對調 ○ 與 □。兩個分攤標記落在同側時，三家都由離眼較遠的人與同圖搭檔換組。</p>'+link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll・【プレステ】')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=466','莫古力・遠線散開 07:46')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=583','莫古力・換組 09:43')+link('https://ffxiv.tuufless.com/elemental/top/02_omega_mf/#party-synergy','Tuufless・步驟 4、5'):''}
  <h3>站位原圖與分工</h3>
  <p>按原圖核對方位、分組和標點。原文未指定的距離與移動路線用示例呈現。P6 普攻示範 ST 站 2 號稍外，Lily Doll 巨集原文為東外。</p>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p2-12.jpg','日服圖解・盾前左右')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-4-1.jpg','日服圖解・交接位置')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p4.jpg','日服圖解・波動炮')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5Siguma1.jpg','日服圖解・Σ 列隊')}
@@ -1013,12 +1190,12 @@ function openModal(type,id,phase=item.p){
  ${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=715','莫古力・三傳')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=843','莫古力・四傳')}
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_08.jpg','Tuufless・線炸')}${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_09.jpg','Tuufless・四傳')}
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_1_10a.jpg','Tuufless・第一次龍炎')}${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_2_6.jpg','Tuufless・第一次擋槍')}${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_3_11.jpg','Tuufless・第二次擋槍')}
- <h3>Δ 第一條紅綠線</h3>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=890','莫古力・安全側留在斜標')}${link(doc(5,'delta'),'Tuufless・斷線與接近世界（第 8 步）')}
+ <h3>Δ 一傳與斷線</h3>${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?p=1&t=593','戰士視角・破滅之印：貳與魔法受傷加重')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=890','莫古力・安全側留在斜標')}${link(doc(5,'delta'),'Tuufless・斷線與接近世界（第 8 步）')}
  <h3>Δ 火箭飛拳</h3><p>藍線長短與換拳依各版圖解。兩條紅綠線在同一側分兩列拉開。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=165','莫古力・開場分線')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=324','莫古力・短線平移')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=435','莫古力・長藍線斷後疊拳')}${link(doc(5,'delta'),'Tuufless・長短線與疊拳')}
  <h3>Ω 男女連擊</h3><p>男女的武器分開判讀。中央兩次擴散波動炮互換軸線。男劍配女杖使用三套攻略的男側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
- <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象，依狀態點名時顯示麻將或狀態名。集合中的職位稍微交疊，普攻命中者亮框。開啟「顯示傷害」後，可在播放列下方查閱每人估值、最低總減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
+ <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象。虛線在判定前一秒出現，命中時亮起一次，再逐漸淡出。依狀態點名時顯示麻將或狀態名。集合中的職位稍微交疊，普攻命中者亮框。開啟「顯示傷害」後，可在播放列下方查閱每人估值、最低需要減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
  <h3>開場普攻與轉向</h3><p>以莫古力把王拉到場中、面朝 A 的開場示範。Tuufless 也提到朝南或斜向的起手。此例循環程序前後分別畫出三次與兩次普攻。依開怪距離、第一仇恨的位置，初次受擊和轉向的時點可能不同。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=390','莫古力・開場拉正')}${link(doc(1,'loop'),'Tuufless・開場')}
  <h3>首領目標圈</h3><p>有缺口的一側為背面，正前方有三角記號。半徑依遊戲資料的模型半徑與縮放比計算。圖中朝向依示例站位，實戰以王的轉向為準。只標示當下可攻擊的本體。</p>${link('https://v2.xivapi.com/api/sheet/BNpcBase?rows=15708,15712,15713,15717,15720,15725&fields=IsOmnidirectional,Scale,ModelChara.Radius','本體模型與半徑')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','本體出現與消失時間')}
  <h3>招式名稱語言</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。一圖流和下載的長圖也會使用所選的招式名稱。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語')}
@@ -1035,11 +1212,11 @@ function openModal(type,id,phase=item.p){
  }else{
  title='圖例與操作說明'
  body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」調整武器、場地與點名組合。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
- <p>開啟「繼續進行下一個機制」會接著目前的進度往下播，再按一次就會在本機制結束時停止。點「P1–P6 連播」從頭播放全戰，可切換攻略或跳到指定階段。結束連播後保留當前進度。單段的分隔線標示步驟，連播時則標出各機制與階段。可調整播放速度，也可用「前一格」和「後一格」微調 1/30 秒。可用進度條下的按鈕逐次查看截線、地火、導彈與傳遞。點名、轉向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
- <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。圖下方列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
+ <p>開啟「繼續進行下一個機制」會接著目前的進度往下播，再按一次就會在本機制結束時停止。點「P1–P6 連播」從頭播放全戰，可切換攻略或跳到指定階段。結束連播後保留當前進度。單段的分隔線標示步驟，連播時則標出各機制與階段。拖曳時間軸或點選段落會停在選定位置。點時間旁的判定名稱，可從清單直接跳到截線、地火、導彈與傳遞的時點。點名、轉向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
+ <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。戰術圖右上角列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
  <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
- <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間與逐格操作都依遊戲秒數計算。逐格按鈕每次移動 1/30 秒。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
+ <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間軸採用遊戲內的秒數。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
  <div class="strandLegend"><span>${strandPreview('local',68)}紅綠線・靠近斷線</span><span>${strandPreview('remote',68)}藍線・拉開斷線</span></div><p>先確認線已實體化，再按機制指定的順序與時機斷線。</p>
  <h3>標點與麻將</h3><p>頭標在職位正上方，麻將和其他狀態貼在職位右上角。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
  <h3>隊伍用語</h3><p>散開就是各自離開，分攤則要一起承傷。踩塔是在圈裡等它結算。引導是站到指定位置讓攻擊朝你打。死刑是坦克重擊。</p><p>HTDH 的優先順序為 ${priority}。同組內才需要比較先後，順位靠前的人先取位置。</p>`
@@ -1086,31 +1263,15 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
  let x=b.dataset
- if(x.omega!=null){
-  setPlaying(false)
-  omegaCode=omegaKit.change(omegaCode,x.omega,x.value)
-  tvFocus=-1
-  const pose=item.id==='omega'?(x.omega==='1'||x.omega==='3'?1.85:x.omega==='4'?1.55:.82):0
-  t=pose*frame
-  refresh();sync();setPlaying(true)
-  return
- }
+ if(b.closest('#caseRows')){configureCase(b);return}
  if(x.rayRound!=null){playRound(+x.rayRound);return}
- if(x.rounds!=null){setRounds(x.rounds);return}
- if(x.caster!=null){
-  if(item.id==='magic')firstMagic=+x.caster
-  else openingChoice=+x.caster
-  writeSteps();paint(playing);return
- }
- if(x.tvLayout!=null){
-  if(tvMirror!==!!+x.tvLayout){
-   setPlaying(false);tvMirror=!!+x.tvLayout;tvFocus=-1;t=0;refresh();revealField();setPlaying(true)
-  }
+ if(x.tvsnap!=null||x.isolate!=null){adjustTV(b);return}
+ if(x.seek!=null){
+  const menu=!!b.closest('#cueList')
+  jumpOnTrack(Number(x.seek))
+  if(menu)$('#cueButton').focus({preventScroll:true})
   return
  }
- if(x.resetTv!=null){changeTVs(b);return}
- if(x.tvsnap!=null||x.shoulder!=null||x.isolate!=null){adjustTV(b);return}
- if(x.chapter){choose(data.find(a=>a.id===x.chapter));return}
  if(x.p)choose(data.find(a=>a.p===+x.p))
  if(x.m){choose(data.find(a=>a.id===x.m));if(modal.open){modal.close();window.scrollTo(0,0)}}
  if(x.holdSigns!=null){
@@ -1121,12 +1282,6 @@ document.addEventListener('click',e=>{
  }
  if(x.trace!=null){const i=+x.trace;selectRole(follow===i?-1:i);$('#p2panel [data-trace="'+i+'"]').focus({preventScroll:true})}
  if(x.g!=null){changeMethod(+x.g);revealField();return}
- if(x.shield!=null){
-  setPlaying(false);shieldTank=+x.shield;t=step<3?0:3*frame;refresh();revealField();setPlaying(true);return
- }
- if(x.legs!=null){
-  setPlaying(false);sigmaCross=+x.legs;t=0;refresh();revealField();setPlaying(true);return
- }
  if(x.view!=null){
   selectedShot.set(item.id,+x.view)
   sideviews()
@@ -1134,13 +1289,7 @@ document.addEventListener('click',e=>{
   return
  }
  if(x.side!=null){inspectFormation(x);return}
- if(x.v!=null){
-  if(item.id==='sworld'){setPlaying(false);t=0}
-  variant=+x.v;preserveBranch();refresh();setPlaying(true)
- }
  if(x.mode!=null){mode=+x.mode;refresh()}
- if(x.spin!=null){rotation=Number(x.spin);refresh();setPlaying(true)}
- if(x.nudge){setPlaying(false);positionAt(playSeconds()+Number(x.nudge)/30);sync()}
  if(x.instant!=null){
   setPlaying(false)
   t=frame*timeMap(item.id,Number(x.instant),true)
@@ -1149,18 +1298,17 @@ document.addEventListener('click',e=>{
   if(window.innerWidth<=940)$('#workspace').scrollIntoView({block:'start'})
   return
  }
- if(x.snap!=null){setPlaying(false);t=frame*(step+Number(x.snap));paint(false);sync();revealField()}
- if(x.step!=null){seekStep(+x.step);setPlaying(true);if(window.innerWidth<=940)$('#workspace').scrollIntoView({block:'start'})}
+ if(x.step!=null)seekStep(+x.step)
  if(x.neighbor){choose(data.find(a=>a.id===x.neighbor));$('#workspace').scrollIntoView({block:'start'})}
- if(x.stack!=null){setPlaying(false);stackCase=+x.stack;if(step===4)t=0;refresh()}
- if(x.psjump){choose(data.find(a=>a.id===x.psjump));if(item.id==='party')seekStep(item.steps.length-1);setPlaying(true);$('#workspace').scrollIntoView({block:'start'})}
- if(x.weapon!=null){weapon=+x.weapon;step=-1;seekStep(2);setPlaying(true);$('#workspace').scrollIntoView({block:'start'})}
+ if(x.psjump){
+  const seg=playTrack().segments.find(s=>s.it.id===x.psjump)
+  if(seg)jumpOnTrack(seg.at+(x.psjump==='party'?localTime('party',seg.it.steps.length-1):0))
+ }
  if(x.effect)openModal('status',Number(x.effect))
  if(x.library)openModal('status',null,Number(x.library))
  if(x.act)action(x.act)
 })
 modal.addEventListener('click',e=>{if(e.target!==modal)return;const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()})
-$('#time').addEventListener('input',e=>{setPlaying(false);positionAt(+e.target.value,true);sync()})
 document.addEventListener('change',e=>{if(e.target.matches('[data-replace-tv]'))changeTVs(e.target)})
 document.addEventListener('keydown',e=>{
  if(modal.open||e.metaKey||e.altKey||e.ctrlKey)return
@@ -1192,12 +1340,6 @@ $('#team').addEventListener('click',e=>{
  const token=e.target.closest('[data-player],[data-ranked],[data-mark-for]')
  if(token&&Date.now()>swipedUntil)selectRole(+(token.dataset.player??token.dataset.ranked??token.dataset.markFor)===follow?-1:+(token.dataset.player??token.dataset.ranked??token.dataset.markFor))
 })
-$('#transport').after(Object.assign(document.createElement('div'),{id:'stepFrame',innerHTML:'<button data-nudge="-1" aria-label="動畫往前一格">‹ 前一格</button><span>動畫微調　1/30 秒</span><button data-nudge="1" aria-label="動畫往後一格">後一格 ›</button>'}))
-const snaps=document.createElement('div')
-snaps.id='moments'
-snaps.setAttribute('aria-label','跳至判定')
-snaps.setAttribute('role','group')
-$('#transport').after(snaps)
 preserveBranch()
 if(!marathon&&Number(init.get('pre'))>0&&item===section().parts[0])entryTrack=withEntrance(section())
 const damageKey='omega-damage-v1'
@@ -1211,7 +1353,7 @@ function damageControls(){
  $('#hpSummary').textContent='非坦 '+damageNumber(hp)+' · 坦 '+damageNumber(tankHP)+' · 盾 '+damageNumber(shield)
  const ids=section().parts.map(it=>it.id)
  const records=damageBook.filter(e=>e.ids.some(id=>ids.includes(id)))
- $('#damageTable').innerHTML='<div><b>攻擊</b><b>每人約承傷</b><b>最低總減傷</b><b>扣盾後</b></div>'+records.map(e=>{
+ $('#damageTable').innerHTML='<div><b>攻擊</b><b>每人約承傷</b><b>最低需要減傷</b><b>扣盾後</b></div>'+records.map(e=>{
   const {total,remaining}=damageFloor(e)
   const note=[e.tank?'坦克':'',e.note].filter(Boolean).join(' · ')
   return '<div'+(e.summary?' class="comboHit"':'')+'><span>'+e.skill+(note?'<small>'+note+'</small>':'')+'</span><span>'+damageNumber(e.damage)+'</span><b>'+total+'%</b><span>'+remaining+'%</span></div>'
@@ -1251,7 +1393,7 @@ else if(!init.has('step')&&!init.has('at'))t=-leadTime(item)
 $('#runAll').onclick=()=>{if(marathon)endRun();else beginRun()}
 $('#runMethod').onchange=e=>{
  const k=Number(e.target.value)
- if(k!==method){setPlaying(false);method=k;tvMirror=false;choose(section().parts[0])}
+ if(k!==method){setPlaying(false);method=k;choose(section().parts[0])}
 }
 initUI();setPlaying(true)
 

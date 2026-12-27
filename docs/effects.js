@@ -2,7 +2,7 @@ const statusNames={"2530":["破滅之印：叁","","破滅之印：叁",2,219861
 // The identifiers here are decimal Status sheet row numbers. Labels are teaching shorthand.
 const effectInfo={
  2530:['印','破滅之印：叁','斷線時兩端各造成一次補丁，全隊各疊兩層。再疊到第三層會被附加死亡宣告。等印和魔法受傷加重一起消失再斷下一條。'],
- 2941:['傷','魔法受傷加重','大圈或分攤命中後短暫出現。藍線組等圖示消失再往外拉。'],
+ 2941:['傷','魔法受傷加重','你好，世界的大圈或分攤命中後，藍線組等此圖示消失再拉開。Δ 的電視和遠近世界命中後，此圖示會保留約 5 秒。最後一對紅綠線等全隊圖示消失再靠近。'],
  2534:['印','破滅之印：貳','累積兩層會附加死亡宣告。Δ 的第一對紅綠線等這個狀態消失後再合斷。'],
  3004:['Ⅰ','第一目標','P1 第 1 輪處理踩塔或導彈。P5 Ω 的第一組世界在電視時結算。'],
  3005:['Ⅱ','第二目標','P1 第 2 輪處理踩塔或導彈。P5 Ω 的第二組世界在蟲放線時結算。'],
@@ -39,7 +39,7 @@ const effectInfo={
  3431:['大','修復錯誤：上溢','阻擋下一次上溢後消耗。保留到嚴重錯誤 才能抵銷全隊上溢。'],
  3432:['紅','修復錯誤：下溢','紅色結算後阻止再感染紅色錯誤。'],
  3433:['藍','修復錯誤：性能','藍色結算後阻止再感染藍色錯誤。'],
- 3516:['傷','魔法受傷加重','斷線後約 1 秒全隊魔法受傷加重。你好，世界斷線還會附加破滅之印：叁。Δ 世界傷害的易傷持續 5 秒，最後一對要等全隊的易傷都消失才合斷。'],
+ 3516:['傷','魔法受傷加重','補丁斷線後，全隊短暫獲得兩層魔法受傷加重和兩層破滅之印：叁。'],
  3452:['右','右側小電視','小電視照角色右邊的半場。要照北，角色面西。要照南，角色面東。'],
  3453:['左','左側小電視','小電視照角色左邊的半場。要照北，角色面東。要照南，角色面西。'],
  3442:['近','你好，近處世界','持有者先吃半徑 8 的圓，再跳給最近者，接著以新目標為中心再找最近者。後兩下半徑 4。'],
@@ -53,7 +53,7 @@ const variantsOf={3424:[3424,3495,3496,3497],3507:[3507,3508,3509,3510]}
 const numbers=[3004,3005,3006,3451],filters=[3499,3500],world=[3442,3443,3444],monitors=[3452,3453],shine=[3446,3448]
 const hwCycle=[['大圈','遠線','分攤','近線'],['分攤','近線','大圈','遠線'],['近線','大圈','遠線','分攤'],['遠線','分攤','近線','大圈']]
 const hwGroups=[[3437,3436,3438,3439,3434,3527],[3525,3524,3503,3441],[3526,3429,3528,3435,3530],[3529,2941,2530,3516,3432,3433],[3529,3530,3431,3430]]
-const phaseStates=[numbers.concat([3456,3424,3507]),[...filters,3427,3428],[3425,3426,...hwGroups.flat(),...monitors],[],[2534,3440,3504,3529,3530,3516,...monitors,3427,3428,3456,3004,3005,...world],[3444,...shine,3532]]
+const phaseStates=[numbers.concat([3456,3424,3507]),[...filters,3427,3428],[3425,3426,...hwGroups.flat(),...monitors],[],[2534,2941,3440,3504,3529,3530,2530,3516,...monitors,3427,3428,3456,3004,3005,...world],[3444,...shine,3532]]
 const statusSrc=(id,count=1)=>'reference/'+(statusNames[id][4]+([3444,2530,3516].includes(id)?count-1:0))+'.png'
 function statusIcon(id,count=1){
  const title=effectInfo[id][1]+(id===3444||count>1?' '+count+' 層':'')
@@ -103,12 +103,13 @@ function tetherPrompt(id,k,now){
   const e=hwEvents(hwRound(now),k)
   const {tower:T,remote,clear,near,far,last}=e
   const debuff=hwWindow(e,now)
+  if(last&&now>=e.towerStatus&&now<e.leave)return now<clear?wait('藍線一起往場中，等易傷消失',2941):move('藍線一起往場中')
   if(debuff==='tower')return wait('等大圈與分攤的易傷消失',2941)
   if(debuff==='remote'&&!last)return wait('紅綠線等破滅之印與易傷消失')
   if(last){
    if(now>=T-3.7&&now<near)return move('紅綠線先靠攏，實體化就斷')
    if(now>=near&&now<T)return wait('紅綠線已斷，準備三人分攤')
-   if(now>=clear&&now<far)return move('補血後拉開藍線')
+   if(now>=clear&&now<far)return move('從內側向左右拉開藍線')
   }else{
    if(now>=T-2.2&&now<T)return wait('藍線靠近，紅綠線保持距離')
    if(now>=clear&&now<far)return move('藍線穿過分攤接毒')
@@ -125,7 +126,7 @@ function tetherPrompt(id,k,now){
   const first=k===2?'內組':'外組'
   if(now>=74.9&&now<deltaClear)return wait(first+'等全隊破滅之印：貳消失',2534)
   if(now>=deltaClear&&now<deltaFirst(k))return move(k===2?'印已消失，內組靠近合斷（線剩約 15 秒）':'印已消失，危險側靠近合斷')
-  if(now>=87&&now<deltaWorldClear)return wait('最後一對保持距離，等全隊魔法受傷加重消失',3516)
+  if(now>=deltaWorldStart&&now<deltaWorldClear)return wait('最後一對保持距離，等全隊魔法受傷加重消失',2941)
   if(now>=deltaWorldClear&&now<deltaSecond(k))return move(k===2?'易傷已消失，線剩約 2 秒時合斷':'易傷已消失，靠近合斷紅綠線')
   if(now>=deltaSecond(k)&&now<deltaSecond(k)+.82)return move('最後一條紅綠線已斷')
  }
@@ -151,20 +152,20 @@ function drawStatus(id,s,k,v,f,pic){
   const carriers=pic.bonds.map(b=>b[1])
   const caught=carriers.length&&carriers.every(i=>carrier(s).includes(i))
   const state=!caught?'原持線':f<.3?'接到線':f<.79?'持線':f<.925?'爆炸':'判定後'
-  if(!s&&!caught)show(f<.035?'南側集合':'3 號往前攔線',3006,'violet')
+  if(!s&&!caught)show(f<.035?'南側集合':'往前攔線',3006,'violet')
   else show(carriers.length?state+' '+people(carriers):'連線結束',caught?numbers[next-1]:0,'violet')
  }else if(id==='panto'){
   const {time,drops,hit,stage}=pic.panto
   if(hit){
-   show(s+' 號導彈爆炸',3424,'red')
-   show(((s+1)%4+1)+' 號引光束',3507,'sky')
+   show('導彈爆炸',3424,'red')
+   show('光束分攤',3507,'sky')
   }else{
    const burst=drops.find(d=>d.burst),newest=drops.filter(d=>d.visible).at(-1)
    const which=n=>n<=0?'起手第 '+(n+2)+' 批':'第 '+((n-1)%3+1)+' 批'
    const phase=burst?which(burst.n)+'地火爆炸':newest?which(newest.n)+'地火鎖定':time>9?'地火結束':!stage?'確認新號碼':stage===1?'第一對火扇・找安全區':rotation===1?'火扇順時針':'火扇逆時針'
    show(phase,0,'yellow')
-   if(time>9.14)show('4 號往外避地火',0,'sky')
-   if(time<9)show('下一發 '+Math.max(1,Math.floor(time/3)+2)+' 號導彈',3424,'sky')
+   if(time>9.14)show('往外避地火',numbers[3],'sky')
+   if(time<9)show('下一發導彈',numbers[Math.max(0,Math.floor(time/3)+1)],'sky')
   }
  }else if(id==='kyrios'&&s){
   const hit=kyriosTime(s,f)
@@ -252,14 +253,14 @@ function drawStatus(id,s,k,v,f,pic){
     show('近 '+name('近',false),3442,'mint');show('遠 '+name('遠',true),3443,'yellow')
    }
   }
-  if(id==='dworld'&&s===3){if(now<deltaSecond(k))show('紅綠線',3529,'local');else show('魔法受傷加重',3516,'red')}
+  if(id==='dworld'&&s===3){if(now<deltaSecond(k))show('紅綠線',3529,'local');else if(now<deltaSecond(k)+patchDuration)show('魔法受傷加重',3516,'red')}
  }else if(id==='omega'){
   const n=now>=omegaTime.hit1+.055?1:0,r=omegaActive().rounds[n]
-  if(now<omegaTime.pair1){show('Ⅰ 電視時結算',3004,'sky');show('Ⅱ 蟲線時結算',3005,'violet')}
+  if(now<omegaTime.pair1){show('電視時結算',3004,'sky');show('蟲線時結算',3005,'violet')}
   else {show(r.tag,0,'sky');if(now>=omegaTime.light)show('掃'+r.axis+'　'+r.note,0,'yellow')}
  }else if(sectionOf.get(id).p===6){
   if(s===4&&['exa','agun'].includes(id))show('主仇恨＋最遠者',0,'red')
-  else if(id==='exa'&&s<=1||id==='dive'&&s===0){
+  else if(id==='exa'&&s<=1||id==='dive'&&s===0&&now<meleeExample[0][0]){
    const clock=now-firstBait(id),idx=puddleTimes().filter(t=>t<=clock+1e-5).length
    if(!idx)show('外圈地火 '+Math.min(4,Math.floor(clock+5+1e-6)+1)+' / 4',0,'red')
    else show(clock>9.62?(id==='exa'?'八方散開':'雙坦切入，六人留外'):'腳下圈 '+idx+' / 6',0,'yellow')
@@ -284,7 +285,13 @@ function drawStatus(id,s,k,v,f,pic){
   }
   else if(id==='magic'&&(s===1||s===2&&f>=.48))show('魔數 · 補三級極限技清除',3532,'red')
   else if(id==='magic'&&s===3)show('光輝 · 不回充',3448,'silver')
-  else if(id==='dive'&&s===3||id==='meteor'&&(s===1||s===2)||id==='magic'){
+  else if(id==='dive'){
+   const lb=meleeExample.findIndex(([a,b])=>now>=a&&now<b)
+   if(lb>=0)show('輸出示例・第'+(lb?'二':'一')+'位近戰三級極限技',3446,'yellow')
+   else if(s===3)show('回中引導流星',0,'sky')
+   else if(now>=meleeExample[0][1]&&now<meleeExample[1][0])show('等極限技量表回滿',0,'silver')
+  }
+  else if(id==='meteor'&&(s===1||s===2)||id==='magic'){
    show('光芒 · 可回充',3446,'yellow');show('使用後 → 光輝',3448,'silver')
   }else if(id!=='meteor')show('光芒 · 可回充',3446,'yellow')
  }
@@ -350,7 +357,7 @@ function drawStatus(id,s,k,v,f,pic){
  const h=pills.map(([name,code,style])=>{
  if(style==='patchMark')return `<button class="patchMark" data-effect="2530">${statusIcon(2530,2)}${name}${statusIcon(3516,2)}魔法受傷加重</button>`
  const label=code?statusNames[code][2]:name
- return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453,2941].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
+ return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,...numbers,3452,3453,2941].includes(code)?statusIcon(code,code===3516?2:1):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
  }).join('')
  if(h!==previousHUD){previousHUD=h;$('#hud').innerHTML=h}
 }
@@ -397,7 +404,7 @@ function damage12(pic,add){
   break
  }
 }
-function damage34(pic,add){
+function damage34(pic,add,preview){
  const {mechanic:id,now,k,v}=pic
  switch(id){
  case 'arms':
@@ -431,16 +438,18 @@ function damage34(pic,add){
  case 'rings':{
   // The repeated beams hit the old positions. Only the initial spread and
   // the two stacks hit players. Resolve the groups after any side swap.
-  const {shot,share,left,right}=bluePattern(now)
-  add(shot,'波動炮','全體（分散）')
-  add(share,'波動炮（左）',left)
-  add(share,'波動炮（右）',right)
+  const wave=bluePattern(now),prior=preview&&bluePattern(now-cueLifetime)
+  for(const {shot,share,left,right} of prior&&prior.wave!==wave.wave?[prior,wave]:[wave]){
+   add(shot,'波動炮','全體（分散）')
+   add(share,'波動炮（左）',left)
+   add(share,'波動炮（右）',right)
+  }
   if(id==='rings')add(61.6,'藍屏','全體')
   break
  }
  }
 }
-function damage5(pic,add){
+function damage5(pic,add,preview){
  const {mechanic:id,now,k,v}=pic
  if(rayIds.includes(id)){
   const {first,second}=solarRound(id)
@@ -460,14 +469,14 @@ function damage5(pic,add){
   for(const t of [61.2,64.9])add(t,'補丁','全體（兩端）',patchDuration)
   break
  case 'dworld':{
-  add(68.5,'盾連擊S',[2])
+  add(deltaShield,'盾連擊S',[2])
   const rows=tvPlan(id,k,v),selected=rows[pic.onlyScreen??tvFocus]
   if(selected)add(tvEnd(id),'探測式波動炮',selected.targets)
   else{
    add(tvEnd(id),'探測式波動炮（王）',rows[0].targets)
    add(tvEnd(id),'探測式波動炮（小電視）',rows[1].targets)
   }
-  add(74,'能量投射','MT、ST、H2 分攤')
+  add(deltaShare,'能量投射','MT、ST、H2 分攤')
   for(const t of [deltaFirst(k),deltaSecond(k)])add(t,'補丁','全體（兩端）',patchDuration)
   break
  }
@@ -490,14 +499,15 @@ function damage5(pic,add){
  }
  // Use the same carrier slots and distance ordering as the world paths.
  // The first hit is debuff-based. Only the jumps choose recipients by distance.
- const start={dworld:87,sworld:180.6,oworld:245.4,olast:263.4}[id]
- if(start!==undefined&&now>=start-1e-6&&now<start+3){
+ const start={dworld:deltaWorldStart,sworld:180.6,oworld:245.4,olast:263.4}[id]
+ if(start!==undefined&&now>=start-(preview?cueLead:0)-1e-6&&now<start+2+(preview?cueLifetime:1)){
   const [near,far]=id==='dworld'?[0,1]:worldOrder(id,k).slice(4,6)
-  for(const [skill,carrier,distant] of [['你好，近處世界',near,false],['你好，遠處世界',far,true]]){
-   const [,first,second]=worldHops(pic.P,carrier,distant)
-   add(start,skill,distant?'遠世界持有者':'近世界持有者',1)
-   add(start+1,skill,[first],1)
-   add(start+2,skill,[second],1)
+  // A forecast must not pick a different jumper as the formation changes.
+  for(let n=0;n<=2;n++){
+   const P=n?fightScripts[id].at(start+n,k,v).P:null
+   for(const [skill,carrier,distant] of [['你好，近處世界',near,false],['你好，遠處世界',far,true]]){
+    add(start+n,skill,n?[worldHops(P,carrier,distant)[n]]:distant?'遠世界持有者':'近世界持有者',1)
+   }
   }
  }
 }
@@ -624,10 +634,16 @@ function damageProfile(id,skill,at){
  }else if(skill==='嚴重錯誤：同步'&&at>127)key='six'
  return damageBook.find(e=>e.skill===skill&&e.key===key&&e.ids.includes(id))
 }
-function damageRows(pic){
+// Presentation uses the same clock as the encounter. The default query
+// still returns resolved hits only, not forecasts or lingering labels.
+const cueLead=1,cueLifetime=2.4,cueAuto=1.95,cueFade=.9,cueFlash=.46
+function damageRows(pic,preview=false){
  const id=pic.mechanic,rows=[]
  function add(at,skill,to,duration=1.5){
-  if(pic.now<at-1e-6||pic.now>=at+duration-1e-6)return
+  // Leave enough room for the next preview in tightly spaced sequences.
+  if(preview)duration=skill.endsWith('普攻')?cueAuto:
+   (id==='olast'&&skill==='衝擊波'||id==='hw'&&skill==='補丁')?1.8:cueLifetime
+  if(pic.now<at-(preview?cueLead:0)-1e-6||pic.now>=at+duration-1e-6)return
   const target=Array.isArray(to)?to.map(i=>roles[i]).join('、'):to
   let profile=damageProfile(id,skill,at)
   // The P5 pulse / monitor / world examples can select just the tanks.
@@ -639,21 +655,52 @@ function damageRows(pic){
   if(id==='limit'&&(skill==='能量投射'||skill==='歐米茄隕石流星'))combo='meteors'
   if(skill==='嚴重錯誤：上溢'||skill==='嚴重錯誤：同步')combo=profile.key==='six'?'lastRound':'round'
   const sequence=combo?damageBook.find(e=>e.summary&&e.key===combo):null
-  rows.push({at,skill,target,profile,sequence})
+  const row={at,skill,target,profile,sequence}
+  if(preview)row.end=at+duration
+  rows.push(row)
  }
  damage12(pic,add)
- damage34(pic,add)
- damage5(pic,add)
+ damage34(pic,add,preview)
+ damage5(pic,add,preview)
  damage6(pic,add)
- const shots=hitTargets(pic,1.14)
+ const shots=hitTargets(pic,preview?cueAuto:1.14,preview?cueLead:0)
  if(id==='fire'||id==='limit'){
   for(const h of shots)add(h.at,h.source+' 普攻',[h.owner])
  }else if(shots.length)add(shots[0].at,'普攻',shots.map(h=>h.owner))
  return rows
 }
+function damageCues(pic,previous){
+ const rows=damageRows(pic,true)
+ // Preserve a tail across two consecutive chapters, including their
+ // intermission, but never carry it over a phase reset or a manual jump.
+ if(previous&&previous.p===sectionOf.get(pic.mechanic).p&&pic.now<timing[previous.id].at(-1)[1]+cueLifetime){
+  const prior=damageRows({mechanic:previous.id,k:pic.k,v:previous.v,now:pic.now},true)
+  for(const e of prior)if(!rows.some(r=>r.at===e.at&&r.skill===e.skill))rows.push(e)
+ }
+ const lines=[]
+ for(const e of rows.sort((a,b)=>a.at-b.at)){
+  // Successive world hits arrive one second apart. Share the skill and
+  // amount, but give each receiver their own preview and impact time.
+  if(e.skill==='你好，近處世界'||e.skill==='你好，遠處世界'){
+   const line=lines.find(l=>l.skill===e.skill&&l.profile.damage===e.profile.damage)
+   if(line){line.chain.push(e);continue}
+   lines.push({...e,chain:[e]})
+  }else lines.push(e)
+ }
+ return lines
+}
+function cueState(now,at,end){
+ const age=now-at,left=end-now
+ if(age<-1e-6)return {state:'pending',flash:0,alpha:1}
+ if(age<cueFlash)return {state:'impact',flash:Math.min(1,1-age/cueFlash),alpha:1}
+ if(left<cueFade)return {state:'fading',flash:0,alpha:Math.max(0,left/cueFade)}
+ return {state:'',flash:0,alpha:1}
+}
 function damageMarkup(rows){
- return rows.map(({skill,target,profile,sequence})=>{
-  const to=target.replace(/([1-4])麻/g,(label,n)=>statusIcon(numbers[n-1])+label)
+ const clock=e=>e.end?' data-hit="'+e.at+'" data-end="'+e.end+'"':''
+ return rows.map(row=>{
+  const {skill,target,profile,sequence,chain}=row
+  const to=target.replace(/([1-4])麻/g,(_,n)=>statusIcon(numbers[n-1]))
   let amount=''
   if(damageOptions.enabled&&profile){
    const {total,remaining}=damageFloor(sequence||profile)
@@ -663,16 +710,36 @@ function damageMarkup(rows){
    else{
     const unit=skill==='補丁'?' 兩端合計':skill==='擴散波動炮P'?'／道':skill==='歐米茄隕石流星'?'／顆':''
     const label=sequence?(skill==='擴散波動炮P'?'雙扇':sequence.key==='meteors'?'連段':'含兩次補丁')+' '+damageNumber(sequence.damage):''
-    amount='<small>約 '+single+unit+(label?' · '+label:'')+' · 最低總減傷 '+total+'%'+shield+'</small>'
+    amount='<small>約 '+single+unit+(label?' · '+label:'')+' · 最低需要減傷 '+total+'%'+shield+'</small>'
    }
   }
-  return '<div class="incoming"><span><b>'+skill+'</b> → <strong data-victim>'+to+'</strong></span>'+amount+'</div>'
+  const compact=chain?.length>1
+  const recipients=compact?chain.map(e=>'<strong data-victim'+clock(e)+'>'+e.target+'</strong>').join(' › '):'<strong data-victim>'+to+'</strong>'
+  return '<div class="incoming'+(compact?' chain':'')+'"'+(compact?'':clock(row))+'><span><b>'+skill+'</b> → '+recipients+'</span>'+amount+'</div>'
  }).join('')
 }
 function showDamage(pic){
- const box=$('#autoTarget'),html=damageMarkup(damageRows(pic))
+ let previous
+ if(typeof segment==='function'&&(segment().n||entryTrack)){
+  const prev=precedingItem()
+  if(prev)previous={id:prev.id,p:prev.p,v:branch(prev)}
+ }
+ const box=$('#autoTarget'),html=damageMarkup(damageCues(pic,previous))
  if(box.hitMarkup!==html){
   box.hitMarkup=html
   box.innerHTML=html
+  box.cueNodes=box.querySelectorAll?.('[data-hit]')
+ }
+ // No timers: pause, rewind and speed changes all seek the same single
+ // pulse. Keep the nodes and localized names intact during the fade.
+ for(const el of box.cueNodes||[]){
+  const {state,flash,alpha}=cueState(pic.now,+el.dataset.hit,+el.dataset.end)
+  if(el.cueState!==state){
+   if(el.cueState)el.classList.remove(el.cueState)
+   if(state)el.classList.add(state)
+   el.cueState=state
+  }
+  el.style.setProperty('--alpha',alpha.toFixed(3))
+  el.style.setProperty('--flash',flash.toFixed(3))
  }
 }

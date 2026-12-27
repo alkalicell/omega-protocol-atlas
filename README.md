@@ -1,5 +1,7 @@
 # 歐米茄絕境驗證戰
 
+[開啟攻略網站](https://alkalicell.github.io/omega-protocol-atlas/) · [Lily Doll](https://alkalicell.github.io/omega-protocol-atlas/lily.html) · [莫古力](https://alkalicell.github.io/omega-protocol-atlas/moogle.html) · [Tuufless](https://alkalicell.github.io/omega-protocol-atlas/tuufless.html)
+
 P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。預設以 1.5× 播放，進度條和逐格操作使用遊戲時間。可切換中、英、日招式名稱。
 
 ## 本機預覽

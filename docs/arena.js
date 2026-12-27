@@ -589,7 +589,9 @@ function headCues(pic,pos,groups,mini){
   }else if(kind==='wave'||kind==='lock'){
    const wave=kind==='wave'
    // The pulse briefly encircles the marker, above the role tile.
-   const h=wave?Math.max(-226-y,-30.5-3*enter):high
+   const queue=wave&&pic.k!==1?1-ramp(now,136.5,137.15):0
+   if(queue)x+=(i%2?1:-1)*(pic.k===2?-27:29)*queue
+   const h=wave?Math.max(-226-y,(-30.5-3*enter)*(1-queue)+queue*(-3.5-3*enter)):high
    const halo=wave?phase*1.24:phase
    if(halo<.64)art+='<ellipse cy="'+(h+4)+'" rx="'+(8+18*halo)+'" ry="'+(4+9*halo)+'" fill="none" stroke="#ff9354" stroke-width="2" opacity="'+(.85*(1-halo/.64))+'"/>'
    art+='<g opacity="'+(mini?1:.79+.21*light)+'">'+cueImage(kind,0,h,28+2*light,wave?27:32)+'</g>'

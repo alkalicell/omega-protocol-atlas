@@ -220,7 +220,7 @@
   assert.equal(tetherPrompt('dworld',k,94.05).join(' ').includes('2 秒'),k===2)
   assert(!tetherPrompt('hw',k,hwEvents(0).far+patchDuration+.05).join(' ').includes('線剩約 2 秒'))
   const wait=at('dworld',93.96,k)
-  if(k!==2)assert(wait[a][0]<-6*unit&&wait[b][0]>6*unit)
+  if(k!==2)assert(wait[k?a:b][0]<-6*unit&&wait[k?b:a][0]>6*unit)
   if(k===0)assert(wait[0][1]<0&&wait[3][1]>19*unit)
   if(k===1)assert(all.filter(i=>spanOf(wait[i],O)<6*unit).length===6)
   for(const id of ['sigma','stower'])for(const v of [0,1]){
@@ -307,4 +307,72 @@
  }
  omegaCode=saved
  console.log('OK both weapon snapshots in '+layouts+' Omega combinations')
+}
+
+// Both JP monitor priorities use the same slots. Check every possible set of
+// three marked players and the actual players within each casting half-plane.
+{
+ const savedOwners=tvOwners,savedLeft=tvLeft
+ let formations=0
+ for(jpMonitorOrder of ['tdh','htdh']){
+  const priority=jpMonitorOrder==='tdh'?[0,1,4,5,6,7,2,3]:[2,0,1,4,5,6,7,3]
+  const atLine=fightScripts.tv.at(162.8,0).P
+  assert.deepEqual(all.slice().sort((a,b)=>atLine[a][1]-atLine[b][1]),priority)
+  assert.deepEqual(tvProfile(1,0).order,[2,0,1,4,5,6,7,3])
+  assert.deepEqual(tvProfile(2,0).order,[2,3,0,1,4,5,6,7])
+  for(let mask=0;mask<256;mask++){
+   tvOwners=all.filter(i=>mask&(1<<i))
+   if(tvOwners.length!==3)continue
+   for(const v of [0,1]){
+    const pic=fightScripts.tv.at(170.8,0,v)
+    const marked=priority.filter(i=>tvOwners.includes(i)),free=priority.filter(i=>!tvOwners.includes(i))
+    for(const ids of [marked,free])ids.forEach((i,j)=>assert.equal(pic.badges[i],String(j+1)))
+    for(let side=0;side<8;side++){
+     tvLeft=marked.reduce((word,i,j)=>word|((side>>j&1)<<i),0)
+     const plan=tvPlan('tv',0,v)
+     assert.deepEqual(plan.map(r=>r.owner),[-1,...marked])
+     const hits=[]
+     for(const {origin,owner,aim,face,targets} of plan){
+      const [x,y]=origin||pic.P[owner],[dx,dy]=pt(aim,1)
+      if(owner>=0)assert.equal(turnTV(face+(tvLeft&(1<<owner)?-90:90)),aim)
+      const actual=all.filter(i=>i!==owner&&(pic.P[i][0]-x)*dx+(pic.P[i][1]-y)*dy>1e-6)
+      assert.deepEqual(actual,targets.slice().sort())
+      hits.push(...actual)
+     }
+     assert.deepEqual(hits.sort(),all)
+     formations++
+    }
+   }
+  }
+ }
+ assert.equal(formations,1792)
+ tvLeft=savedLeft;tvOwners=savedOwners;jpMonitorOrder='tdh'
+ console.log('OK Astoh TDH and HTDH: 56 owner sets, both boss directions and 8 personal orientations ('+formations+' formations)')
+}
+// The 22.5-degree assignment is by previous waymark. Do not copy the
+// Moogle roles, which were assigned to different markers in the line-up.
+for(const v of [0,1]){
+ const expected=v?['4A','1','B2','C3','D']:['A','4','12','B','3','CD']
+ for(const k of [0,1]){
+  const towers=sigmaTowers(k,v)
+  assert.deepEqual(towers.map(row=>row[1]),expected)
+  const half=fightScripts.stower.at(149.29,k,v).P,land=fightScripts.stower.at(156.4,k,v).P
+  sigmaSpots(k).forEach((i,n)=>{
+   assert(Math.abs(turnTV(angleOf(half[i]))-(n*45+22.5))<.01)
+   const tower=towers.find(([,marks])=>marks.includes('A1B2C3D4'[n]))
+   assert(spanOf(land[i],pt(tower[0],17*unit))<3*unit)
+  })
+ }
+ assert.deepEqual(groupSame(positionShots('stower')[v][3]).map(g=>g.ids),[[0,1],[2]])
+}
+{
+ let prev=fightScripts.dworld.at(76.4,0).P
+ for(let j=1;j<=300;j++){
+  const P=fightScripts.dworld.at(76.4+j/30,0).P
+  for(const i of [4,5])assert(spanOf(prev[i],P[i])<=unit*6/30+.001)
+  assert(spanOf(P[4],P[5])>13*unit)
+  prev=P
+ }
+ assert(prev[4][0]>0&&prev[4][1]>0&&prev[5][0]<0)
+ console.log('OK clockwise green tether, both 22.5 degree tower patterns and 16 landings per guide')
 }

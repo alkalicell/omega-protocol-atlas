@@ -42,7 +42,7 @@ function build(k){
  let y=0,part=0,defs='',ix=0
  const sideBit=1<<tvProfile(k,0).marked[1]
  const tvExample=w=>w===1?tvDefault|sideBit:tvDefault&~sideBit
- const path=(id,s,v=0,w=0,f=.67)=>'./#m='+id+'&g='+k+'&v='+v+'&mode=0&step='+(s+1)+'&at='+f+(id==='sworld'&&w?'&legs=cross':id==='tv'&&w?'&shoulders='+tvExample(w)+'&screen=2':'&weapon='+w)
+ const path=(id,s,v=0,w=0,f=.67)=>'./#m='+id+'&g='+k+'&v='+v+'&mode=0&step='+(s+1)+'&at='+f+(id==='sworld'&&w?'&legs=cross':id==='tv'&&w===3?'&priority=htdh':id==='tv'&&w?'&shoulders='+tvExample(w)+'&screen=2':'&weapon='+w)
  const label=(x,h,str,n,c)=>fmt(x,y+h,str,n,c)
  const phase=p=>{
   if(part===p)return
@@ -55,9 +55,10 @@ function build(k){
  const capture=(id,s,v,f,w)=>{
   sigmaCross=id==='sworld'?w:0
   weapon=id==='tv'?0:w
-  tvLeft=id==='tv'&&w?tvExample(w):tvDefault
+  jpMonitorOrder=id==='tv'&&w===3?'htdh':'tdh'
+  tvLeft=id==='tv'&&w&&w!==3?tvExample(w):tvDefault
   const pic=scenePose(id,s,k,v,f)
-  if(id==='tv'&&w)pic.onlyScreen=2
+  if(id==='tv'&&w&&w!==3)pic.onlyScreen=2
   return pic
  }
  const diagram=(id,s,v,f,w,cx)=>{
@@ -247,11 +248,16 @@ function build(k){
   '全員集合補血，確認有上溢免疫抵消嚴重錯誤的大圈。'],'你好，世界　結束',true)
  const tvShot=(caption,sec,v=0,w=0)=>still34('tv',caption,sec,v,w)
  const tvLine=tvProfile(k,0),tvNames=list=>list.map(i=>roles[i]).join(' → ')
- row('tv',[tvShot(k===1?'場標 4 往 3 排':'由北往南排',162.8),tvShot('王照東・看兩組順位',170.05)],[
+ if(lily)row('tv',[tvShot('TDH・王照東',170.05),tvShot('HTDH・王照東',170.05,0,3)],[
+  'TDH　MT ＞ ST ＞ D1 ＞ D2 ＞ D3 ＞ D4 ＞ H1 ＞ H2',
+  'HTDH　H1 ＞ MT ＞ ST ＞ D1 ＞ D2 ＞ D3 ＞ D4 ＞ H2',
+  '有小電視和無點名各自排序。本例 TDH 為 MT、D1、H1，HTDH 為 H1、MT、D1。'
+ ],'探測式波動炮　アスト式順位')
+ else row('tv',[tvShot(k===1?'場標 4 往 3 排':'由北往南排',162.8),tvShot('王照東・看兩組順位',170.05)],[
   '排隊　'+tvNames(tvLine.order),
   '有小電視和無點名各自從 1 開始數。'+(k===1?'不用手標。':''),
   '小電視　'+tvNames(tvLine.marked)+'　　無點名　'+tvNames(tvLine.free)],'探測式波動炮　排隊',false)
- row('tv',[tvShot('王照東',170.8),tvShot('王照西',170.8,1)],
+ row('tv',[tvShot(lily?'TDH・王照東':'王照東',170.8),tvShot(lily?'TDH・王照西':'王照西',170.8,1)],
   k===1?['小電視 2、3 固定西側 D 點上下。無點名 2、3 固定東側，2 踩王圈、3 貼邊。',
    '王照東選無點名 2、3，照西選小電視 2、3。小電視 1 貼北側場邊照另一組。',
    '無點名 1、4、5 偏安全側。1、4 踩王圈，5 貼南側場邊。']:
@@ -289,7 +295,7 @@ function build(k){
  const blueLong=k===2?'外':'內',blueShort=k===2?'內':'外'
  row('delta',[[k===1?'蟲側紅綠線・光頭側藍線':'蟲側藍線・光頭側紅綠線',1,0,poseAt('delta',1,53.55)],
   [k===1?'同色換外組':'同色換內組',1,0,poseAt('delta',1,60.7)]],[
-  ['眼為北。藍線在蟲側，內長外短。光頭側兩條紅綠線平行拉開。',
+  ['ハムカツ式，內外先到先選。藍線在蟲側，內長外短。紅綠線在光頭側。',
    '眼為北。兩條紅綠線在蟲側斜標附近拉開。光頭側藍線內長外短。',
    '眼為北。藍線在蟲側，外長內短。光頭側兩條紅綠線都拉開。'][k],
   k===1?'相鄰同色，外組上下互換。藍外組往內平移一小步，維持短線。':'相鄰同色，內組上下互換，外組不換。紅綠線別碰斷。'
@@ -307,7 +313,7 @@ function build(k){
  row('dworld',[[k===2?'內綠等破滅之印消失':'外綠等破滅之印消失',2,0,poseAt('dworld',2,79.24)],
   [['外綠疊在 5 點','外綠穿過搭檔到場邊','內綠斷後安全側貼邊'][k],2,0,poseAt('dworld',2,86.41)]],[
   '安全側先不動。危險側等全隊破滅之印：貳消失，再靠近搭檔斷線。',
-  ['外綠合斷後重疊在 5 點，不接世界。內綠保持拉開。',
+  ['外綠合斷疊 5 點。內綠順時針繞，北側去東南場邊，南側去蟲腳下。',
    '外綠安全側守 3 號標，危險側穿過搭檔走到場邊。兩人接近世界。',
    '內綠危險側停在 3 號標，原安全側斷線後才往場邊。兩人接近世界。'][k],
   '蟲從西向北掃 210°。眼旁沒有安全區，八人都要在斜邊以南。'
@@ -341,12 +347,11 @@ function build(k){
   '本例從 A 順時針　'+slots.join('、')+'。記住自己的地標找塔。'
  ],'Σ　八方與引手')
  row('stower',[['中線・認領六塔',1,0,.97],['遠線・認領五塔',1,1,.97]],[
-  ['原表以密側為北。圖已轉回真北，密側在 C，星尖在 A。',
-   '從原地標順時針半格，不選正後方。兩側都有塔時先選雙人塔。',
-   '以星尖為北。本例星尖在 A，密側在 C，依原地標認領。'][k],
+  k===2?'以星尖為北。本例星尖在 A，密側在 C，依原地標認領。':
+   '順時針轉 22.5°，跳過正外側的塔，選最近的一座。等距時選雙人塔。',
   '從最北一排左側起順時針讀。＋ 表示兩人同塔。',
   '中線　'+towerLists(false)[k],'遠線　'+towerLists(true)[k]
- ],'Σ　依地標認塔')
+ ],k===2?'Σ　依地標認塔':'Σ　順時針 22.5° 認塔')
  row('stower',[['中線・落在塔心',3,0,.54],['遠線・靠塔外緣',3,1,.54]],[
   '回中朝目標塔走出一段，預留 13 單位擊退。遠線同塔兩人分開微調。',
   '圖中小標是上一輪散開的地標。確認塔內人數和搭檔距離。'
@@ -466,7 +471,7 @@ function build(k){
  row('magic',[at6('magic','第一組・坦克三級極限技',264.8),at6('magic','第二組・坦克三級極限技',281.17)],[
   '','各組由坦克先擋傷害，看到魔數倒數後補師才開三級極限技。最後一次由近戰收尾。'
  ],'魔數　兩組極限技順序')
- chunks.push(box(0,y,W,158,'#101b2c'),label(42,54,'歐米茄絕境驗證戰　/　'+title+'　　非官方繁中整理',29,accent),label(42,96,k===1?'依莫古力攻略組修正版一圖流及影片整理　BV1Fk4y1n7MD / BV1vz4y1B7xP':lily?'依 Lily Doll 公開巨集主文整理　Lodestone 5178791':'依 Tuufless 的 Elemental 圖解整理　ffxiv.tuufless.com/elemental/top/',23,white),label(42,133,'場圖 © 莫古力攻略組 Nanjolno灰　遊戲圖示 © SQUARE ENIX',23,fade))
+ chunks.push(box(0,y,W,158,'#101b2c'),label(42,54,'歐米茄絕境驗證戰　/　'+title+'　　非官方繁中整理',29,accent),label(42,96,k===1?'依莫古力攻略組修正版一圖流及影片整理　BV1Fk4y1n7MD / BV1vz4y1B7xP':lily?'日野主流　りりど ／ 検知アスト ／ Δ ハムカツ ／ Σ 22.5°':'依 Tuufless 的 Elemental 圖解整理　ffxiv.tuufless.com/elemental/top/',23,white),label(42,133,'場圖 © 莫古力攻略組 Nanjolno灰　遊戲圖示 © SQUARE ENIX',23,fade))
  y+=158
  const svg=`<svg width="1000" height="${y}" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${chunks.join('')}</svg>`
  fs.writeFileSync('.build/'+key+'.svg',svg)
@@ -537,7 +542,7 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
 
 
  const src=k===1?'https://www.bilibili.com/opus/800287973844189204':k===0?'https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/':'https://ffxiv.tuufless.com/elemental/top/'
- const posterLinks=`<nav class="switcher" aria-label="切換攻略"><a href="lily.html" ${k===0?'aria-current="page"':''}>Lily Doll</a><a href="moogle.html" ${k===1?'aria-current="page"':''}>莫古力</a><a href="tuufless.html" ${k===2?'aria-current="page"':''}>Tuufless</a></nav>`
+ const posterLinks=`<nav class="switcher" aria-label="切換攻略"><a href="lily.html" ${k===0?'aria-current="page"':''}>日野主流</a><a href="moogle.html" ${k===1?'aria-current="page"':''}>莫古力</a><a href="tuufless.html" ${k===2?'aria-current="page"':''}>Tuufless</a></nav>`
  // One reusable image for each legal quadrant, weapon and cannon axis.
  // The two rounds are selected independently on the page.
  const times={},omegaTemplates={},omegaFrame=blocks.find(b=>b.id==='omega')
@@ -592,7 +597,7 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
 <link rel="stylesheet" href="posters.css"><link rel="icon" href="data:,"></head>
 <body style="--ac:${accent}"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
 <div class="top"><div class="wrap"><div class="links"><b>${title}　／　一圖流</b><a id="back" href="./#m=pull&amp;g=${k}">← 動畫攻略</a><div class="skillSwitch" data-skill-switch role="group" aria-label="招式名稱語言"><span>招式</span><button type="button" lang="zh-Hant" data-skills="zh" title="繁體中文" aria-label="招式名稱・繁體中文" aria-pressed="true">中</button><button type="button" lang="en" data-skills="en" title="English" aria-label="招式名稱・English" aria-pressed="false">EN</button><button type="button" lang="ja" data-skills="ja" title="日本語" aria-label="招式名稱・日本語" aria-pressed="false">日</button></div><button type="button" role="switch" id="foldShared" aria-checked="false"><i></i>僅顯示差異</button><a class="download" href="${key}.jpg" download="TOP-${title}.jpg">下載長圖 ↓</a></div><nav class="tabs" aria-label="階段">${phases.map((x,i)=>`<a href="#p${i+1}">P${i+1}<span> ${x}</span></a>`).join('')}</nav></div></div>
-<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>歐米茄絕境驗證戰</h1>${posterLinks}<p>基本順位　H1 → MT → ST → D1 → D2 → D3 → D4 → H2</p><p>灰底為共通步驟。點攻略名稱可直接對照同一列，點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${src}" target="_blank" rel="noreferrer">攻略原文 ↗</a></header>${flow}<p class="credit">P3、P4 地板取自 Tuufless。外緣與其他場地取自莫古力攻略組一圖流。雙股連線依實戰以向量繪製。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自 XIVAPI，隊員標記取自 FFXIV Online Wiki。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
+<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>歐米茄絕境驗證戰</h1>${posterLinks}<p>基本順位　H1 → MT → ST → D1 → D2 → D3 → D4 → H2</p><p>灰底為共通步驟。點攻略名稱可直接對照同一列，點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${src}" target="_blank" rel="noreferrer">${k===0?'りりど巨集':'攻略原文'} ↗</a>${k===0?' <a href="https://youtu.be/u8WJpR5TIak" target="_blank" rel="noreferrer">Δ ハムカツ ↗</a> <a href="https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/" target="_blank" rel="noreferrer">Σ 22.5° ↗</a>':''}</header>${flow}<p class="credit">P3、P4 地板取自 Tuufless。外緣與其他場地取自莫古力攻略組一圖流。雙股連線依實戰以向量繪製。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自 XIVAPI，隊員標記取自 FFXIV Online Wiki。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
 <script>
 function updateTanks(data){
  const {choicesByJobs,plans,templates,rows}=data

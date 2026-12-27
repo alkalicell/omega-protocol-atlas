@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090e19">
 <title>歐米茄絕境驗證戰 ｜ 攻略圖鑑</title>
-<meta name="description" content="FF14 歐米茄絕境驗證戰的繁體中文互動攻略。透過可播放、逐步切換的八人跑位圖，比較 Lily Doll、莫古力、Tuufless 的 P1 至 P6 解法。">
+<meta name="description" content="FF14 歐米茄絕境驗證戰的繁體中文互動攻略。透過可播放、逐步切換的八人跑位圖，比較 日野主流、莫古力、Tuufless 的 P1 至 P6 解法。">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -26,7 +26,7 @@
 <section id="board" class="card" aria-label="跑位動畫">
 <div id="runBar">
   <button type="button" id="autoNext" aria-pressed="false"><i aria-hidden="true"></i>繼續進行下一個機制</button>
-  <select id="runMethod" aria-label="連播攻略" hidden><option value="0">Lily Doll</option><option value="1">莫古力</option><option value="2">Tuufless</option></select>
+  <select id="runMethod" aria-label="連播攻略" hidden><option value="0">日野主流</option><option value="1">莫古力</option><option value="2">Tuufless</option></select>
   <button type="button" id="damageToggle" aria-pressed="false" aria-controls="damagePanel autoTarget"><i aria-hidden="true"></i>顯示傷害</button>
 </div>
 <div id="stage">
@@ -37,6 +37,11 @@
 
 <div id="drawing"><svg id="field" role="img" aria-label="八人戰術站位" viewBox="-245 -245 490 490"><defs id="defs"></defs><g id="floor"></g><g id="art"></g><g id="team"></g></svg></div>
 <button data-act="play" id="play" title="播放或暫停（空白鍵）" aria-label="播放"></button>
+<div id="jpPriority" role="group" aria-label="日野主流電視順位" hidden>
+ <span>電視</span>
+ <button type="button" data-priority="tdh" aria-pressed="true" title="MT ＞ ST ＞ D1 ＞ D2 ＞ D3 ＞ D4 ＞ H1 ＞ H2">TDH</button>
+ <button type="button" data-priority="htdh" aria-pressed="false" title="H1 ＞ MT ＞ ST ＞ D1 ＞ D2 ＞ D3 ＞ D4 ＞ H2">HTDH</button>
+</div>
 <div id="legend"><div id="legendItems"></div></div>
 <button type="button" id="skipCut" data-act="skipCut" hidden>跳過過場　›</button>
 <div id="caption"></div>

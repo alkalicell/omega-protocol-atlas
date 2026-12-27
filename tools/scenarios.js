@@ -56,7 +56,7 @@ assert.equal(positionShots('dworld').length,1)
   const order=right.map(i=>pic.badges[i]).join(' ')
   assert.equal(order,k===2?'□ × △ ○':'□ △ × ○')
   assert(far[3][k].endsWith(order))
-  assert.equal(positionDifference(far[3],k),k===2?'與 Lily Doll、莫古力 不同':'與 Tuufless 不同')
+  assert.equal(positionDifference(far[3],k),k===2?'與 日野主流、莫古力 不同':'與 Tuufless 不同')
  }
  for(stackCase of [1,2,3])assert.equal(positionShots('knock').length,0)
  stackCase=0
@@ -119,7 +119,7 @@ for(let k=0;k<3;k++){
    if(time>=86.4)for(const [x,y] of pic.P)assert(y>(x+205)*Math.tan(Math.PI/12))
    if(time>=87){
     assert.deepEqual(worldHops(pic.P,0,false),[[0,2,3],[0,7,6],[0,4,5]][k])
-    assert.deepEqual(worldHops(pic.P,1,true),[[1,5,4],[1,4,5],[1,6,7]][k])
+    assert.deepEqual(worldHops(pic.P,1,true),[[1,4,5],[1,4,5],[1,6,7]][k])
     if(k===0){
      const [mt,st,h1,h2]=pic.P
      assert(h1[0]<0&&h2[0]>0&&h1[1]<h2[1])
@@ -285,7 +285,7 @@ for(const k of [0,1,2]){
   }
   assert.deepEqual(holders(74.3,2941),[4,5,6,7])
   assert.deepEqual(holders(78.61,2941),[])
-  const jumps=[[0,1],[[2,5],[4,7],[4,6]][k],[[3,4],[5,6],[5,7]][k]]
+  const jumps=[[0,1],[[2,4],[4,7],[4,6]][k],[[3,5],[5,6],[5,7]][k]]
   for(const t of [86.9,87.1,88.1,89.1,90.45,91.8,92.1,93.65,94.01]){
    const targets=jumps.flatMap((ids,n)=>t>=87+n&&t<92+n?ids:[]).sort()
    assert.deepEqual(holders(t,2941),targets)
@@ -440,7 +440,7 @@ console.log('OK clean end frames, next cast timings and combined damage')
 
 const eastWest=positionShots('panto')[0][3]
 assert.equal(positionDifference(eastWest,0),'與 莫古力、Tuufless 不同')
-assert.equal(positionDifference(eastWest,1),'與 Lily Doll 不同')
-assert.equal(positionDifference(eastWest,2),'與 Lily Doll 不同')
+assert.equal(positionDifference(eastWest,1),'與 日野主流 不同')
+assert.equal(positionDifference(eastWest,2),'與 日野主流 不同')
 assert.equal(positionDifference(positionShots('kyrios')[0][3],0),'三家站位各異')
 assert.equal(positionDifference(['同','同','同'],0),'')

@@ -26,6 +26,7 @@ const gameTime=()=>localTime(item.id,t/frame)
 const timestamp=sec=>{const ds=Math.round(sec*10);return stamp(ds/10)+'.'+(ds%10)}
 const frame=6, dur=()=>item.steps.length*frame, pick=o=>Array.isArray(o)?o[method]:o,modal=$('#modal')
 let follow=roles.indexOf(init.get('role'))
+jpMonitorOrder=init.get('priority')==='htdh'?'htdh':'tdh'
 tvMirror=init.get('tv')==='mirror'
 const initialTV=(init.get('marked')||'').split('').map(Number)
 if(/^[0-7]{3}$/.test(init.get('marked')||'')&&new Set(initialTV).size===3)tvOwners=initialTV.sort((a,b)=>a-b)
@@ -122,7 +123,7 @@ function sync(){
   presets.length?'cases='+presets.join('.'):'',
   rotation===-1?'spin=-1':'',weapon?'weapon='+weapon:'',stackCase?'stack='+stackCase:'',
   lbFrom?'':'from=mid',shieldTank?'shield=ST':'',sigmaCross?'legs=cross':'',sigmaOrigin?'origin=far':'',
-  follow>=0?'role='+roles[follow]:'',tvMirror?'tv=mirror':'',
+  follow>=0?'role='+roles[follow]:'',jpMonitorOrder==='htdh'?'priority=htdh':'',tvMirror?'tv=mirror':'',
   tvOwners.join('')!=='024'?'marked='+tvOwners.join(''):'',tvBlue!==3?'blueTV='+tvBlue:'',
   tvLeft!==tvDefault?'shoulders='+tvLeft:'',tvFocus>=0&&tvShows(item.id,step)?'screen='+tvFocus:'',
   omegaCode!==omegaKit.base?'omega='+omegaCode:''
@@ -173,7 +174,10 @@ function stepNote(i){
   return (item.id==='ray'?'':text)+solarAdvice(item.id)
  }
  if(item.id==='limit'&&i===3)return text.replace('圖例為 MT','圖例為 '+roles[shieldTank])
- if(item.id==='tv'&&!i)return text.replace('MT、D1、H1',tvProfile(method,variant).marked.map(n=>roles[n]).join('、'))
+ if(item.id==='tv'&&!i&&method===0){
+  const {order,marked}=tvProfile(method,variant)
+  return jpMonitorOrder.toUpperCase()+' 由北到南排 '+order.map(n=>roles[n]).join(' ＞ ')+'。小電視、無標各自從 1 開始數。本例小電視依序為 '+marked.map(n=>roles[n]).join('、')+'。'
+ }
  if(item.id==='tv'&&method===1&&tvMirror){
   if(i===1)return '鏡像換邊式跟著王的電視對調兩側。小電視 2、3 在安全側，無點名 2、3 在王照側。無點名 1、4 在目標圈上，5 貼場邊，三人都略偏安全側。2 靠場中，3 在最遠近戰距離。'
   if(i===2)return '小電視 1 站安全側北方，往外照小電視 2、3。2 照北，3 照南。王照無點名 2、3。'
@@ -189,6 +193,8 @@ function stepNote(i){
  return text
 }
 function exampleRows(){
+ if(item.id==='tv'&&method===0)return item.rows.map((row,j)=>j?row:
+  [row[0],jpMonitorOrder.toUpperCase()+'　'+tvProfile(0,variant).order.map(i=>roles[i]).join(' ＞ '),...row.slice(2)])
  if(item.id==='tv'&&method===1&&tvMirror)return item.rows.map((row,j)=>{
   if(j!==1&&j!==2)return row
   const copy=row.slice()
@@ -320,7 +326,7 @@ function markPanel(){
 function arrangeCases(){
  const panel=$('#casePanel'),slot=$('#caseRows'),phase=item.p
  const key=[phase,method,jobPair.join(''),rayChoice(),rotation,weapon,stackCase,shieldTank,omegaCode,
-  tvLeft,tvMirror,tvOwners.join(''),tvBlue,sigmaCross,openingChoice,firstMagic,
+  jpMonitorOrder,tvLeft,tvMirror,tvOwners.join(''),tvBlue,sigmaCross,openingChoice,firstMagic,
   ...data.filter(it=>it.p===phase&&it.variants).map(branch)].join('/')
  if(slot.dataset.settings===key)return
  const open=slot.querySelector('.tvPick')?.open
@@ -443,7 +449,7 @@ function populateExample(){
   const {marked,free}=tvProfile(method,variant)
   const note=fixedTV(method)?'<p><b>固定式</b>　小電視 2、3 固定西側，無點名 2、3 固定東側。'+(variant?'王照西側小電視，1 照東側無點名。':'王照東側無點名，1 照西側小電視。')+'</p>':''
   const list=team=>team.map((i,j)=>'<span class="'+(follow===i?'tracked':'')+'">'+(j+1)+' '+roles[i]+'</span>').join('　')
-  p.insertAdjacentHTML('afterbegin','<div class="markPlan">'+note+'<p><b>'+(method===1?'場標 4 往 3 排隊':'照本隊順序排隊')+'</b>　兩組各自從頭數。'+(method===1?'不用手標。':'')+'</p><p><b>小電視</b>　'+list(marked)+'</p><p><b>無點名</b>　'+list(free)+'</p></div>')
+  p.insertAdjacentHTML('afterbegin','<div class="markPlan">'+note+'<p><b>'+(method===0?'アスト式・'+jpMonitorOrder.toUpperCase():method===1?'場標 4 往 3 排隊':'照本隊順序排隊')+'</b>　兩組各自從頭數。'+(method===1?'不用手標。':'')+'</p><p><b>小電視</b>　'+list(marked)+'</p><p><b>無點名</b>　'+list(free)+'</p></div>')
  }
  p.insertAdjacentHTML('afterbegin',(item.id==='sworld'?sigmaChoices():'')+markPanel())
 }
@@ -522,7 +528,8 @@ function renderExample(){
    const ids=[...str].map(c=>team[sign.indexOf(c)])
    return '<div class="'+(ids.includes(follow)?'me':'')+'"><span>'+dir+'</span><b>'+[...str].map(c=>rankIcon(waySrc(c),c)).join('')+'</b>'+ids.map(i=>roles[i]).join('、')+'</div>'
   })
-  el.innerHTML='<p><b>本例落點</b>　依畫面真北讀取，星尖在 A、密側在 C。</p><div class="towerList">'+labels.join('')+'</div>'
+  const rule=method===2?'依畫面真北讀取，星尖在 A、密側在 C。':'順時針移 22.5°，跳過正外側的塔，選最近的一座。等距選雙人塔。'
+  el.innerHTML='<p><b>本例落點</b>　'+rule+'</p><div class="towerList">'+labels.join('')+'</div>'
   return
  }
  if(['dworld','sworld','oworld','olast'].includes(active)){
@@ -590,6 +597,9 @@ function methodGroups(){
 const methodName=ids=>ids.length===3?'三套共通':ids.map(i=>guides[i]).join(' · ')
 const activeGroup=()=>methodGroups().find(ids=>ids.includes(method))
 function renderMethods(){
+ const priorityControl=$('#jpPriority')
+ priorityControl.hidden=item.p!==3||method!==0
+ for(const b of priorityControl.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.priority===jpMonitorOrder)
  const groups=methodGroups()
  const el=$('#methods')
  el.innerHTML=groups.length===1?'<span class="sharedMethod">三套共通</span>':groups.map(ids=>{
@@ -1142,7 +1152,7 @@ function openModal(type,id,phase=item.p){
  }else if(type==='posters'){
  title='一圖流攻略'
  body=`<p>依 P1～P6 排列。點選小圖可以回到對應的動畫，或將整份長圖下載到手機。</p><div class="posterList">
- <a class="posterLink" href="lily.html?${partyQuery().slice(1)}"><b>Lily Doll</b><small>日本　／　繁中整理</small><i>→</i></a>
+ <a class="posterLink" href="lily.html?${partyQuery().slice(1)}"><b>日野主流</b><small>アスト式電視　／　Σ 22.5°</small><i>→</i></a>
  <a class="posterLink" href="moogle.html?${partyQuery().slice(1)}"><b>莫古力</b><small>中國大陸　／　繁中整理</small><i>→</i></a>
  <a class="posterLink" href="tuufless.html?${partyQuery().slice(1)}"><b>Tuufless</b><small>Elemental　／　繁中整理</small><i>→</i></a>
  </div>`
@@ -1151,15 +1161,17 @@ function openModal(type,id,phase=item.p){
  let [part,sec]=direct[item.id]
  body=`<h3>P${item.p}　${item.title}</h3><p>以下比較依各作者公開的攻略版本整理。招募可能採混合解，進場前請核對隊伍巨集。</p>${item.p===2?'<p>P2 查閱位置　Lily Doll、Tuufless 的協作程序段落與莫古力的「索尼連線／射手天箭」。圖中配對、點名和方向為固定教學範例，用來比較同一局的不同處理方式。</p>':''}
  ${item.id==='loop'?'<h3>三份攻略如何描述北側</h3><p>Lily Doll 寫「北（11.5時）」，莫古力寫「從 A 點開始」，Tuufless 寫「CW from NW」。三者都是先看北側，再依東、南、西找塔與空位。莫古力的示範和 Tuufless 第 3 張步驟圖都把 A 偏西的塔分給高順位。</p>'+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=355','莫古力第一輪示範')+link('https://ffxiv.tuufless.com/images/ultimates/top/01/program_loop_03.jpg','Tuufless 第一輪站位'):''}
- ${item.p===2?'<h3>協作程序PT・遠線右列</h3><p>以大眼為北，Lily Doll 與莫古力整列反轉，Tuufless 只對調 ○ 與 □。兩個分攤標記落在同側時，三家都由離眼較遠的人與同圖搭檔換組。</p>'+link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll・【プレステ】')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=466','莫古力・遠線散開 07:46')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=583','莫古力・換組 09:43')+link('https://ffxiv.tuufless.com/elemental/top/02_omega_mf/#party-synergy','Tuufless・步驟 4、5'):''}
+ ${item.p===2?'<h3>協作程序PT・遠線右列</h3><p>以大眼為北，日野主流與莫古力整列反轉，Tuufless 只對調 ○ 與 □。兩個分攤標記落在同側時，三家都由離眼較遠的人與同圖搭檔換組。</p>'+link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll・【プレステ】')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=466','莫古力・遠線散開 07:46')+link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=583','莫古力・換組 09:43')+link('https://ffxiv.tuufless.com/elemental/top/02_omega_mf/#party-synergy','Tuufless・步驟 4、5'):''}
  <h3>站位原圖與分工</h3>
  <p>按原圖核對方位、分組和標點。原文未指定的距離與移動路線用示例呈現。P6 普攻示範 ST 站 2 號稍外，Lily Doll 巨集原文為東外。</p>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p2-12.jpg','日服圖解・盾前左右')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-4-1.jpg','日服圖解・交接位置')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p4.jpg','日服圖解・波動炮')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5Siguma1.jpg','日服圖解・Σ 列隊')}
  ${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=530','莫古力・藍線與紅綠線')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1360','莫古力・P4 場標')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=755','莫古力・世界易傷')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=995','莫古力・最後合斷')}
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/05b/run_dynamis_sigma_01.jpg','Tuufless・Σ 列隊')}${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_am1.jpg','Tuufless・電視照東')}${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_am2.jpg','Tuufless・電視照西')}
- <h3>Lily Doll　日本野團巨集</h3>
- ${link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lodestone 本人巨集')}${link('https://fuucdayo.com/battle/3831/','ふうc 圖解')}
- <p>採主文的 Astoh 電視、ハムカツ Δ、りょんめ與 wingwan Σ、ぬけまる最終階段。頁首預告的十字電視與 22.5° 解法另見原文。</p>
+ <h3>日野主流　日本野團</h3>
+ ${link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll（りりど）原巨集')}${link('https://fuucdayo.com/battle/3831/','ふうc 圖解')}
+ <p>依招募的「りりど／検知アストTDH／デルタハムカツ／シグマ22.5」整理。未另指定的部分沿用原巨集。不同隊伍以當次招募為準。</p>
+ <p>電視預設 TDH，右下可切換 HTDH。HTDH 將 H1 移到最前，兩組重新計算順位，站位和照射規則相同。Δ 採ハムカツ。Σ 採 りょんめ 排圖形，擊退塔改用 22.5° 法。</p>
+ ${link('https://youtu.be/u8WJpR5TIak','Δ・ハムカツ原片')}${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta6.jpg','Δ・內綠順時針移動')}${link('https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/','Σ・Itsumi Whiz 22.5° 法')}${link('https://jp.finalfantasyxiv.com/lodestone/character/28462615/blog/5223173/','Σ・Aikawa Kazuki 站位圖')}
  <h3>莫古力攻略組　中國大陸</h3>
  ${link('https://www.bilibili.com/opus/800287973844189204','修正版一圖流')}${link('https://docs.qq.com/doc/DSlBpR0JqSElVelhH','站位巨集')}${link('https://www.bilibili.com/video/'+(item.p<5?'BV1Fk4y1n7MD':'BV1vz4y1B7xP')+'/?p='+part+'&t='+sec,'相關影片段落')}
  <p>採攻略組公開圖解與站位巨集。全能之主示範導彈在前，電視預設固定式，亦可切換鏡像換邊式。影片連結指向相關章節起點。</p>
@@ -1179,13 +1191,13 @@ function openModal(type,id,phase=item.p){
  ${povCodes.map((c,i)=>link('https://www.youtube.com/live/'+c,roles[i]+' ↗')).join('')}
  <h3>P5 太陽射線與無敵分配</h3><p>六種職業搭配共用同一套排軸資料。切換攻略會保留雙坦職業與無敵輪次。實戰有不同排法，請先核對前段擊殺時間與後續冷卻。</p>${Object.values(raySources).map(([href,s])=>link(href,s)).join('')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','暗槍・忍者視角')}${link('https://www.bilibili.com/video/BV1Yr421g74J/?t=558','暗槍・賢者視角')}${link('https://www.bilibili.com/video/BV15N411z7bf/?t=570','騎暗・騎士視角')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=10','騎暗・第二組換坦')}${link('https://github.com/alkalicell/omega-protocol-atlas/blob/main/POSITIONS.md#p5-四組太陽射線','各組合的實戰核對表')}
  <h3>P2 擊破雙體</h3><p>${p2GuardHint}</p>${link(doc(2,'limit'),'Tuufless・協作程序LB')}${link(nicoUrl+'?from=255','實戰示例・宇宙記憶後轉火')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=242','另一場次・提早轉火')}
- <h3>Δ 一傳・Lily Doll</h3><p>以巨集的「ハロワ散開」為準。圖中依點名安排無世界的藍線兩人接近傳，職位隨點名改變。</p>${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg','ふうc・一傳站位圖')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=605','日服實戰・近世界兩跳')}
+ <h3>Δ 一傳・日野主流</h3><p>以巨集的「ハロワ散開」為準。圖中依點名安排無世界的藍線兩人接近傳，職位隨點名改變。</p>${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg','ふうc・一傳站位圖')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=605','日服實戰・近世界兩跳')}
  <h3>你好，世界・起手八方</h3><p>以下是各圖解的八方示例。先在王圈內散開，再按本輪狀態分路。</p>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg','日服圖解・八方')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','莫古力・起手與分路')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg','Tuufless・八方')}
  <h3>你好，世界・斷線</h3><p>前三輪先遠後近，第四輪先近後遠。圖中以莫古力的實戰節奏示範。斷線時看兩人距離，起步時間以易傷和破滅之印消失為準。</p>
  ${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=552','莫古力・斷線順序')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=727','第四輪・先合近線')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=339','戰士視角・兩層狀態')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=338','日服實戰・第一輪')}
  <h3>判定站位對照</h3>
- ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg','日服圖解・電視 TDH')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/monitors_02b.jpg','Tuufless・電視照東')}
+ ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg','アスト式電視・TDH')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/monitors_02b.jpg','Tuufless・電視照東')}
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg','日服圖解・一傳後等易傷')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997','莫古力・一傳後等易傷')}
  ${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=715','莫古力・三傳')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=843','莫古力・四傳')}
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_08.jpg','Tuufless・線炸')}${link('https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_09.jpg','Tuufless・四傳')}
@@ -1263,6 +1275,16 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
  let x=b.dataset
+ if(x.priority){
+  if(x.priority===jpMonitorOrder)return
+  jpMonitorOrder=x.priority
+  tvFocus=-1
+  const finished=item.id==='tv'&&playSeconds()>=lengthSec()-1e-7
+  if(finished)t=-leadTime(item)
+  refresh()
+  if(finished)setPlaying(true)
+  return
+ }
  if(b.closest('#caseRows')){configureCase(b);return}
  if(x.rayRound!=null){playRound(+x.rayRound);return}
  if(x.tvsnap!=null||x.isolate!=null){adjustTV(b);return}

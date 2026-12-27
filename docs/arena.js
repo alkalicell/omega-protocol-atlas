@@ -244,6 +244,7 @@ function assignment(pic,i){
 const tvDefault=(1<<4)|(1<<3)
 let tvMirror=false
 const fixedTV=k=>k===1&&!tvMirror
+let jpMonitorOrder='tdh'
 let tvLeft=tvDefault,tvFocus=-1,tvOwners=[0,2,4],tvBlue=3
 const tvSide=i=>(tvLeft&(1<<i))?3453:3452
 const turnTV=a=>(a%360+360)%360
@@ -253,7 +254,7 @@ const tvDirection=a=>{
  return tvCardinal(a)+(Math.abs(offset)>.01?'偏'+tvCardinal(90*(n+Math.sign(offset))):'')
 }
 const tvProfile=(k,v)=>{
- const order=[[0,1,4,5,6,7,2,3],high,[2,3,0,1,4,5,6,7]][k]
+ const order=[jpMonitorOrder==='htdh'?high:[0,1,4,5,6,7,2,3],high,[2,3,0,1,4,5,6,7]][k]
  const marked=order.filter(i=>tvOwners.includes(i))
  return {order,marked,free:order.filter(i=>!marked.includes(i)),sign:v?-1:1}
 }
@@ -325,7 +326,7 @@ function positionShots(id){
    ['你好，世界・分攤組路線',57.1,0,['分攤與大圈走王圈外','分攤走王圈，大圈在外','分攤與大圈走王圈外']]
   ],
   tv:[
-   ['探測式波動炮・排隊',162.8,1,['北往南・雙坦、輸出、雙補','4 往 3・H1 排頭、H2 排尾','北往南・雙補、雙坦、輸出']],
+   ['探測式波動炮・排隊',162.8,1,[jpMonitorOrder==='htdh'?'北往南・HTDH':'北往南・TDH','4 往 3・H1 排頭、H2 排尾','北往南・雙補、雙坦、輸出']],
    ['王照西・小電視 2、3',170.8,1,['東側・分照北南',tvMirror?'東側・分照北南':'固定西側・分照北南','東側微斜・無標 2 靠中']]
   ],
   delta:[
@@ -1105,7 +1106,7 @@ function deltaEffects(pic){
 // two sides of the ring. Moogle's recording holds both slightly south.
 // Elemental specifies the debuff timer only. Keep the example's midpoint.
 const deltaWait=[
- [[0,-6.6],[-3.6,6.3],[-1.2,6.1],[1,19.3],[-6.75,0],[6.75,1.15],[1,4.8],[1.6,7.4]],
+ [[0,-6.6],[-3.6,6.3],[-1.2,6.1],[1,19.3],[6.75,1.15],[-6.75,0],[1,4.8],[1.6,7.4]],
  [[-1.25,1.35],[.5,1],[1,3.75],[-1.1,3.7],[-8,2.2],[8.4,4.7],[2.1,4.6],[-2.25,2.55]]
 ]
 function deltaSecond(k){
@@ -2528,7 +2529,7 @@ function picture(id,s,k,v,f){
    on(tv,[[-5.85*unit,-18.3*unit],[-13.2*unit,-5.4*unit],[-13.2*unit,5.4*unit]].map(mirror))
    on(other,[[-pin,-axis],[3.4*unit,0],[15.4*unit,0],[-pin,axis],[-pin,19.58*unit]].map(mirror))
   }else if(k===0){
-   // TDH, with the north/south line just outside the boss monitor.
+   // Both Astoh priority lists use the same eight monitor positions.
    const yards=([a,b])=>mirror([a*unit,b*unit])
    on(tv,[[-9.65,-12.2],[-14,-4.8],[-14,5.9]].map(yards))
    on(other,[[-1.1,-16.6],[4.3,0],[15.8,0],[-1.1,9.9],[-1.1,18.8]].map(yards))
@@ -2692,7 +2693,7 @@ function picture(id,s,k,v,f){
  // Lily's two former far-tether players are staggered across C.
  // The source places the near origin above them, clear of the 8y initial hit.
  P[0]=k===0?[0,68]:[0,7.5*unit];P[1]=k?[0,194]:[-119,135]
- on(far,k===0?[[-186,25],[154,119]]:[[-190,25],[159,115]])
+ on(far,k===0?[[154,119],[-186,25]]:[[-190,25],[159,115]])
  const safe=deltaAnchor(k),edge=pt(225,19*unit),deltaBreak=deltaFirst(k)
  // The outer green pair stays together in Lily. Moogle's runner continues through 3.
  // In the Elemental diagram the original safe-side player takes the edge after contact.
@@ -2706,8 +2707,14 @@ function picture(id,s,k,v,f){
   const [runner,holder]=near
   for(const i of all){
    if(!near.includes(i)){
-    const route=i===far[0]?[pre[i],[-95,-63],P[i]]:[pre[i],P[i]]
-    P[i]=travel(route,now-74.94,6.8)
+    if(k===0&&far.includes(i)){
+     // When the north side is unsafe the inner green pair rotates clockwise.
+     const arc=i===far[0]?seq(13).map(n=>pt(-15+11*n,13*unit)):seq(4).map(n=>pt(218+11*n,18*unit))
+     P[i]=travel([pre[i],...arc,P[i]],now-76.4)
+    }else{
+     const route=i===far[0]?[pre[i],[-95,-63],P[i]]:[pre[i],P[i]]
+     P[i]=travel(route,now-74.94,6.8)
+    }
    }
   }
   // Approach from the dangerous side in one continuous run. Contact, not a
@@ -2768,7 +2775,7 @@ function picture(id,s,k,v,f){
  core=s===2?boss(O,'F',red):''
  fx+=pushCue(now,152.4,153.1)
  if(s>0)mark(assigned,[...placed],gold)
- if(s===1)point(k===0?180:0,k===0?'密側':k===1?'A':'星尖',cyan,217)
+ if(s===1&&k===2)point(0,'星尖',cyan,217)
  const byMark=c=>zones.find(([,id])=>id.includes(c))[0]
  zones.forEach(([a,str])=>{
   const p=pt(a,17*unit)
@@ -2780,7 +2787,7 @@ function picture(id,s,k,v,f){
    const sign=(other-a+360)%360>180?1:-1
    const out=a+(str.length===2&&v?sign*5:0)
    const reach=v?18.95:17
-   P[n]=s===0?pt(angle,v?19*unit:12.5*unit):s===1?pt(k===1?angle+22.5:angle,98):pt(out,(reach-13*(1-elapsed(152.4,153.1)))*unit)
+   P[n]=s===0?pt(angle,v?19*unit:12.5*unit):s===1?pt(k===2?angle:angle+22.5,98):pt(out,(reach-13*(1-elapsed(152.4,153.1)))*unit)
   }
  })
  if(s===3||s===0)for(const [a,b] of [[2,3],[0,1],[4,5],[6,7]])bond(a,b,'party')

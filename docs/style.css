@@ -1229,3 +1229,33 @@ main.wrap{overflow-anchor:none}
  #board.big #chapters{height:25px}
  #board.big #chapters button{line-height:25px}
 }
+
+/* Fixed-size control, outside the arena and opposite the play button. */
+#jpPriority[hidden]{display:none}
+#jpPriority{
+ position:absolute;right:14px;bottom:12px;z-index:4;display:flex;align-items:center;
+ padding:3px;gap:3px;border:1px solid #354760;border-radius:10px;
+ background:#0c1728;color:#bccde2;font-size:.81rem
+}
+#jpPriority span{margin:0 6px;font-weight:500}
+#jpPriority button{
+ min-height:36px;padding:4px 10px;font:650 .83rem/1.2 system-ui,sans-serif;
+ color:#c4d6ed;border-radius:7px;letter-spacing:.015em
+}
+#jpPriority button[aria-pressed=true]{background:#163b50;color:var(--cyan);box-shadow:inset 0 0 0 1px #287288}
+#jpPriority button:hover{color:white}
+#board.big #stage:has(#jpPriority:not([hidden])) #caption{display:none}
+@container (max-width:650px){
+ #jpPriority{right:9px;bottom:8px}
+ #jpPriority button{padding-inline:8px}
+ #jpPriority span{margin-inline:4px}
+}
+@media (orientation:portrait),(min-height:551px){
+ #board:not(.big) #stage:has(#jpPriority:not([hidden])):not([data-group="all"]){--below:49px}
+ #board #stage[data-group="all"] #jpPriority span{display:none}
+ #board #stage[data-group="all"] #jpPriority{bottom:4px;right:5px;padding:2px}
+}
+@media (orientation:landscape) and (max-height:550px){
+ #board.big #stage:has(#jpPriority:not([hidden])) #hud{max-height:calc(100% - 64px)}
+ #board.big #jpPriority span{display:none}
+}

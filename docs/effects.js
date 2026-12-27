@@ -82,7 +82,7 @@ function floorDetails(){
  const phase=item.p
  return `<div class="mapLayout"><svg viewBox="-245 -245 490 490" aria-label="地標位置與空場圖"><use href="#floor"/></svg><div class="coords"><div>標點</div><div>X</div><div>Z</div>${marks.map(([m,x,z],i)=>`<b style="color:${wayColors[i>>1]}"><img src="${fileAt(waySrc(m))}" width="24" height="24" alt="">${m}</b><div>${x}</div><div>${z}</div>`).join('')}</div></div>
  <p>場心 X 100、Z 100，半徑 20。北方 Z 較小。A 至 D 距場心 13，斜角採用預設座標的小數三位。所有標點的 Y 均為 0，MapID 908。</p>
- <p>三欄共用 Tuufless 的座標。Lily Doll、莫古力圖解可核對八方排列，兩者的獨立座標檔尚未核實。</p>
+ <p>三欄共用 Tuufless 的座標。日野主流與莫古力圖解可核對八方排列，兩者的獨立座標檔尚未核實。</p>
  <h3>實戰場標 · P1</h3>
  <a href="${fileAt('reference/waymarks.jpg')}" target="_blank" rel="noopener" class="referencePhoto"><img src="${fileAt('reference/waymarks.jpg')}" alt="Tuufless 實戰場標，近側為 C，遠側為 A"></a>
  <p>點照片可放大。遊戲內英文字母為圓形底座，數字為方形底座。俯視圖只顯示底座與字形。</p>
@@ -178,6 +178,7 @@ function drawStatus(id,s,k,v,f,pic){
   if(id==='sigma'&&now<124.8)show('找兩隻手臂',0,'yellow')
   else{
    show(distance===3427?'故障：中':'故障：遠',distance,'silver')
+   if(id==='stower'&&s===1&&k!==2)show('順時針 22.5°・兩標之間',0,'yellow')
    if(id==='sigma')show(now<sigmaCall?'手臂為南・先排圖形':now<136.5?'六人鋼鐵點名':'依順位散開',0,'yellow')
   }
  }else if(id==='limit'){

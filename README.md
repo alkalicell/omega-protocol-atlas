@@ -1,8 +1,10 @@
 # 歐米茄絕境驗證戰
 
-[開啟攻略網站](https://alkalicell.github.io/omega-protocol-atlas/) · [Lily Doll](https://alkalicell.github.io/omega-protocol-atlas/lily.html) · [莫古力](https://alkalicell.github.io/omega-protocol-atlas/moogle.html) · [Tuufless](https://alkalicell.github.io/omega-protocol-atlas/tuufless.html)
+[開啟攻略網站](https://alkalicell.github.io/omega-protocol-atlas/) · [日野主流](https://alkalicell.github.io/omega-protocol-atlas/lily.html) · [莫古力](https://alkalicell.github.io/omega-protocol-atlas/moogle.html) · [Tuufless](https://alkalicell.github.io/omega-protocol-atlas/tuufless.html)
 
-P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。預設以 1.5× 播放，時間軸使用遊戲時間。點段落、選判定或拖曳時間軸會停在選定位置。各階段的機制變化可預先調整。可切換中、英、日招式名稱。
+P1 至 P6 八人走位、日野主流／莫古力／Tuufless 對照與一圖流。預設以 1.5× 播放，時間軸使用遊戲時間。點段落、選判定或拖曳時間軸會停在選定位置。各階段的機制變化可預先調整。可切換中、英、日招式名稱。
+
+日野主流依「りりど／検知アストTDH／デルタハムカツ／シグマ22.5」整理。P3 戰術圖右下可切換 [TDH](https://alkalicell.github.io/omega-protocol-atlas/#m=tv&g=0) 和 [HTDH](https://alkalicell.github.io/omega-protocol-atlas/#m=tv&g=0&priority=htdh)。P5 的 [Σ 擊退塔](https://alkalicell.github.io/omega-protocol-atlas/#m=stower&g=0) 採 22.5° 法。舊連結 `lily.html` 及 `g=0` 仍可使用。[站位與來源](POSITIONS.md) 列出實際調整。
 
 播放與暫停在戰術圖左下。招式名下方會顯示承傷對象。判定前一秒以虛線預告，命中時亮起一次，再逐漸淡出。「顯示傷害」預設關閉，開啟後可展開播放列下方的減傷表，自訂坦克血量、非坦血量與可用盾值。地標、圖例說明與攻略來源在頁尾。
 

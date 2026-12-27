@@ -12,6 +12,12 @@
 - P5 Δ 的[ハムカツ式](https://youtu.be/u8WJpR5TIak)已列在原巨集。本次修正[內側綠線的順時針走位](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta6.jpg)。以蟲在西、北側危險為例，北側玩家繞到東南，南側玩家往西到蟲腳下。
 - P5 Σ 保留 りょんめ 圖形散開，擊退塔從 wingwan 查表改為 [22.5° 法](https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/)。從自己的標點順時針移到兩標之間，跳過正外側的塔，找最近的一座，等距選雙人塔。另見[塔位圖解](https://jp.finalfantasyxiv.com/lodestone/character/28462615/blog/5223173/)。同一標點對應的塔與莫古力相同，前段圖形分配仍分開比較。
 
+## 可切換的走位
+
+- [全能之主](https://ffxiv.tuufless.com/elemental/top/01_omega/) 按王朝 A 演示。每扇寬 60°，首扇中心以 30° 為單位，對面的火扇相差 180°，共六種起始軸。只有中心正對 A、C 才分正東西。其餘五種各自看安全區的中央。參照[相對王面向的角度判斷](https://github.com/awgil/ffxiv_bossmod/blob/f078ceb299fa9513e9fea13dd7e705fbdd81cbe6/BossMod.Ultimate/Endwalker/Ultimate/TOP/P1Pantokrator.cs#L28-L46)。
+- [Σ 擊退塔第 5 步](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_sigma/)及 [Icy Veins](https://www.icy-veins.com/ffxiv/the-omega-protocol-ultimate-phase-5-guide-sigma) 指出塔尖朝 M 或正對面。八方各配兩種朝向，再分中線和遠線，共 32 種前後段組合。散開記實際地標，日野及莫古力移半格後，中線看左右各 45°，遠線看左右各 22.5°。Tuufless 保留地標編號，將塔表轉向塔尖。
+- [莫古力 19:13](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=1153) 的 M 在 1，遠線塔尖在 3。[日服忍者 02:04](https://www.bilibili.com/video/BV1bm4y117cr/?p=1&t=124) 的 M 和中線塔尖同在 3。其他方位由同一規則旋轉驗算。
+
 ## P1 至 P4
 
 | 判定 | 核對結果 |

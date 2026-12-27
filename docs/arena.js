@@ -304,6 +304,7 @@ function positionDifference(captions,k){
 }
 function positionShots(id){
  const sides=guides.map((_,k)=>sigmaSpots(k))
+ const baitSide=delta=>(sigmaM+delta+8)%8
  // Compare symbol slots, not the roles dealt to them by the earlier split.
  // A change of starting side by itself is already covered by 圖形分組.
  const plans=guides.map((_,k)=>partyPlan(k,true))
@@ -339,8 +340,8 @@ function positionShots(id){
    '內綠先斷，站 3 號與場邊接近傳，外綠接遠傳'
   ]]],
   sigma:[
-   ['Σ・圖形排隊',130.55,0,['北側 M 前兩列','北側兩橫排','兩臂之間兩列']],
-   ['Σ・引手八方',142.82,0,sides.map(s=>'西北 '+roles[s[7]]+'・東北 '+roles[s[1]])]
+   ['Σ・圖形排隊',130.55,0,sigmaM?['M 前兩列','M 前兩橫排','兩臂之間兩列']:['北側 M 前兩列','北側兩橫排','兩臂之間兩列']],
+   ['Σ・引手八方',142.82,0,sides.map(s=>[-1,1].map(d=>sigmaDir(baitSide(d))+' '+roles[s[baitSide(d)]]).join('・'))]
   ],
   stower:[['Σ・中線六塔',155.78,0,towerLists(false)],['Σ・遠線五塔',155.78,1,towerLists(true)]],
   sworld:[
@@ -914,7 +915,12 @@ function sigmaSpots(k){
   slots[arm]=pair.find(i=>!sigmaTargets.includes(i))
   slots[(arm+4)%8]=pair.find(i=>sigmaTargets.includes(i))
  })
- return slots
+ return slots.map((_,i)=>slots[(i+8-sigmaM)%8])
+}
+function sigmaPoint([x,y]){
+ if(!sigmaM)return [x,y]
+ const heading=sigmaM*45
+ return offset(pt(heading+90,x),...pt(heading+180,y))
 }
 const sigmaCall=135.1
 // Each cardinal sector has two possible tower positions. Rank sectors before
@@ -1159,7 +1165,7 @@ const pantoLast=8
 function pantoCones(now,v,spin){
  if(!pantoStage(now))return ''
  const t=now-pantoTurn,n=Math.floor((t+1e-6)/2)+1
- const axis=i=>(v?0:-90)+spin*i*30
+ const axis=i=>fanAxes[v]+spin*i*30
  const band=(i,colour,opacity,attr)=>{
   const path=[0,180].map(a=>sector(axis(i)+a,60,205,colour).replace('fill-opacity=".19"','fill-opacity="'+opacity+'"')).join('')
   return '<g data-'+attr+'="'+i+'">'+path+'</g>'
@@ -1181,7 +1187,7 @@ function pantoCones(now,v,spin){
 // implied by the waiting positions. All variants have the same entrance.
 const pantoHome=[[-6,-59],[14,52],[-59,-7],[59,7],[-34,35],[42,-36],[-46,-47],[53,48]]
 function pantoPositions(now,k,v,spin){
- const initial=v?(k===0?90:-90):0
+ const initial=fanSafe(v,k)
  const P=[]
  pantoTeams.forEach((team,j)=>{
   const north=initial+180*j
@@ -1237,8 +1243,8 @@ function pantoFrame(s,f,k,v,spin){
   drops.push({n:m,pts,lock,burst:age>=3-1e-6,age,visible:age<2.66})
  }
  const flame=Math.max(-3,Math.min(10,Math.ceil(time-1e-7)))
- const initial=v?(k===0?90:-90):0
- return {P,drops,hit,round,stage,flame:stage<2?(v?0:-90):initial+spin*flame*30,time}
+ const initial=fanSafe(v,k)
+ return {P,drops,hit,round,stage,flame:stage<2?fanAxes[v]:initial+spin*flame*30,time}
 }
 let rotation=1
 
@@ -2748,9 +2754,9 @@ function picture(id,s,k,v,f){
  const line=all.map(()=>O)
  const queue=[],d=(v?19:12.5)*unit
  const ready=now>=124.8-1e-6,called=now>=sigmaCall-1e-6
- core=now>=126?boss([0,-211],'M',cyan):''
- for(const angle of [135,225]){
-  const arm=pt(angle,10*unit)
+ core=now>=126?boss(sigmaPoint([0,-211]),'M',cyan):''
+ for(const local of [135,225]){
+  const angle=(local+45*sigmaM)%360,arm=pt(angle,10*unit)
   if(now>=124.77&&now<144.66)core+='<g data-sigma-arm="'+angle+'">'+tag(arm,'手',gold)+'</g>'
   if(pulse(143.8,.6))fx+=g(arm,rect(-3*unit,-410,6*unit,410,cyan,.29),angle-180)
  }
@@ -2760,6 +2766,7 @@ function picture(id,s,k,v,f){
    if(now<131.7)mark(pair,psSymbols[n])
    bond(...pair,'party')
   })
+  for(const i of all)queue[i]=sigmaPoint(queue[i])
   P=all.map(i=>walk(line[i],queue[i],now,125.02))
  }else P=line
  if(called){
@@ -2771,11 +2778,11 @@ function picture(id,s,k,v,f){
  break}
  case 'stower':{
  const assigned=sigmaSpots(k),zones=sigmaTowers(k,v)
- const placed='A1B2C3D4'
+ const placed=sigmaMarks
  core=s===2?boss(O,'F',red):''
  fx+=pushCue(now,152.4,153.1)
  if(s>0)mark(assigned,[...placed],gold)
- if(s===1&&k===2)point(0,'星尖',cyan,217)
+ if(s===1&&k===2)point(sigmaTip*45,'星尖',cyan,217)
  const byMark=c=>zones.find(([,id])=>id.includes(c))[0]
  zones.forEach(([a,str])=>{
   const p=pt(a,17*unit)

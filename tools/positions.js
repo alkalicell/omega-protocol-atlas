@@ -48,7 +48,7 @@
     assert.deepEqual(nearby(P,i,15),[])
    }
   }
-  for(const v of [0,1])for(rotation of [1,-1]){
+  for(const v of fanAxes.keys())for(rotation of [1,-1]){
    for(const [j,t] of [81.3,87.3,93.3,99.3].entries()){
     const P=at('panto',t,k,v)
     for(const team of [[1,0,6,2],[3,5,7,4]]){
@@ -375,4 +375,74 @@ for(const v of [0,1]){
  }
  assert(prev[4][0]>0&&prev[4][1]>0&&prev[5][0]<0)
  console.log('OK clockwise green tether, both 22.5 degree tower patterns and 16 landings per guide')
+}
+
+// Check the full spread-to-towers motion for both ends of each M axis.
+{
+ const heading=(a,b)=>Math.abs((a-b+540)%360-180)
+ const close=(a,b)=>assert(spanOf(a,b)<.01,JSON.stringify([a,b]))
+ const marks='A1B2C3D4'
+ let resolutions=0
+ for(let k=0;k<3;k++){
+  sigmaM=sigmaTip=0
+  const north=sigmaSpots(k)
+  for(const m of all)for(const flip of [0,4])for(const far of [0,1]){
+   sigmaM=m;sigmaTip=(m+flip)%8;sigmaOrigin=far
+   const spread=sigmaSpots(k),zones=sigmaTowers(k,far)
+   const positions=(id,at)=>fightScripts[id].at(at,k,far).P
+   const arms=fightScripts.sigma.at(130,k,far).art
+   for(const n of [3,5])assert(arms.includes('data-sigma-arm="'+((n+m)%8)*45+'"'))
+   const first=positions('sigma',144.88),start=positions('stower',144.9)
+   const middle=positions('stower',149.29),before=positions('stower',152.399),land=positions('stower',156.4)
+   const next=positions('sworld',157.1)
+   assert.deepEqual(zones.map(([a,str])=>[(a-sigmaTip*45+360)%360,str.length]),far?
+     [[0,2],[90,1],[135,2],[225,2],[270,1]]:[[337.5,1],[22.5,1],[112.5,2],[157.5,1],[202.5,1],[247.5,2]])
+   assert.equal([...zones.map(z=>z[1]).join('')].sort().join(''),'1234ABCD')
+   const ids=k===2?(far?['21','D','C4','3B','A']:['1','2','D4','C','B','A3']):
+     (far?['4A','1','B2','C3','D']:['A','4','12','B','3','CD']).map(s=>[...s].map(c=>marks[(marks.indexOf(c)+sigmaTip)%8]).join(''))
+   assert.deepEqual(zones.map(z=>z[1]),ids)
+   for(const [a,str] of zones)assert.equal(land.filter(p=>spanOf(p,pt(a,17*unit))<3*unit).length,str.length)
+   for(const [j,i] of spread.entries()){
+    assert.equal(i,north[(j-m+8)%8])
+    close(first[i],start[i]);close(land[i],next[i])
+    assert(heading(angleOf(start[i]),j*45)<1e-6)
+    assert(heading(angleOf(middle[i]),j*45+(k===2?0:22.5))<1e-6)
+    const tower=zones.find(z=>z[1].includes(marks[j]))
+    assert(spanOf(land[i],pt(tower[0],17*unit))<3*unit)
+    assert(heading(angleOf(before[i]),angleOf(land[i]))<1e-6)
+    assert(Math.abs(spanOf(before[i],land[i])/unit-13)<1e-6)
+    resolutions++
+   }
+   for(const [i,j] of sigmaPairs){
+    const distance=spanOf(land[i],land[j])/unit
+    assert(far?distance>=35:distance>=20&&distance<=26)
+   }
+  }
+ }
+ sigmaM=sigmaTip=sigmaOrigin=0
+ assert.equal(resolutions,768)
+ console.log('OK 8 M bearings × 2 apex orientations × 2 tower types × 3 guides, 768 player landings')
+ const expected=[0,90,300,330,30,60]
+ for(const v of fanAxes.keys())for(const k of [0,1,2]){
+  const initial=v===1&&k!==0?270:expected[v]
+  const at=sec=>fightScripts.panto.at(sec,k,v)
+  rotation=1
+  const split=at(74.7)
+  rotation=-1
+  assert.deepEqual(at(74.7).P,split.P)
+  assert.deepEqual(at(71.299).P,pantoHome)
+  assert.equal(split.art,at(74.7).art)
+  for(const [j,team] of pantoTeams.entries())for(const i of team)
+   assert(heading(angleOf(split.P[i]),initial+180*j)<1e-6)
+  assert.notEqual(pantoCones(75.5,v,-1),pantoCones(75.5,v,1))
+  for(rotation of [1,-1]){
+   pantoStart=v
+   const last=at(102.78).P
+   fightScripts.kyrios.at(102.8,k).P.forEach((p,i)=>close(p,last[i]))
+   for(const time of [71.35,75.4,79.6,85.9,95.7])assert.equal((at(time).art.match(/data-fan="/g)||[]).length,1)
+  }
+ }
+ assert.equal(new Set(fanAxes.map((_,v)=>pantoCones(72,v,1))).size,6)
+ pantoStart=0;rotation=1
+ console.log('OK six first fan axes, both turn directions, all missile/stack rounds and transition')
 }

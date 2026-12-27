@@ -20,8 +20,14 @@ const icon=n=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentC
 const pad=n=>String(n).padStart(2,'0'),stamp=n=>pad(Math.floor(n/60))+':'+pad(Math.floor(n%60))
 const init=new URLSearchParams(location.hash.slice(1))
 omegaCode=omegaKit.normal(init.get('omega'))
-let item=data.find(a=>a.id===init.get('m'))||data[0],mode=Number(init.get('mode'))===1?1:0,method=[1,2].includes(+init.get('g'))?+init.get('g'):0
-let variant=init.get('v')==='1'&&item.variants?1:0,step=0,t=0,playing=false,speed=1.5,repeat=false,last=0,raf,full=false
+const guideKey='omega-default-guide'
+const guideIndex=v=>/^[012]$/.test(v)?Number(v):null
+let preferredGuide=null
+try{preferredGuide=guideIndex(localStorage.getItem(guideKey))}catch{}
+const initialGuide=guideIndex(init.get('g'))??preferredGuide??0
+let item=data.find(a=>a.id===init.get('m'))||data[0],mode=Number(init.get('mode'))===1?1:0,method=initialGuide
+const validVariant=(it,v)=>/^[0-9]$/.test(v)&&it.variants?.[+v]!=null
+let variant=validVariant(item,init.get('v'))?+init.get('v'):0,step=0,t=0,playing=false,speed=1.5,repeat=false,last=0,raf,full=false
 const gameTime=()=>localTime(item.id,t/frame)
 const timestamp=sec=>{const ds=Math.round(sec*10);return stamp(ds/10)+'.'+(ds%10)}
 const frame=6, dur=()=>item.steps.length*frame, pick=o=>Array.isArray(o)?o[method]:o,modal=$('#modal')
@@ -33,12 +39,15 @@ if(/^[0-7]{3}$/.test(init.get('marked')||'')&&new Set(initialTV).size===3)tvOwne
 if(/^[0-3]$/.test(init.get('blueTV')||''))tvBlue=+init.get('blueTV')
 if(init.has('shoulders')&&/^[0-9]{1,3}$/.test(init.get('shoulders')))tvLeft=Number(init.get('shoulders'))&255
 if(init.has('screen')&&/^[0-3]$/.test(init.get('screen'))&&+init.get('screen')<tvPlan(item.id,method,variant).length)tvFocus=+init.get('screen')
-stackCase=[1,2,3].includes(+init.get('stack'))?+init.get('stack'):0
+stackCase=init.get('stack')==='2'?2:0
 weapon=[1,2,3].includes(+init.get('weapon'))?+init.get('weapon'):0
 t=Math.min(item.steps.length-1,Math.max(0,(+init.get('step')||1)-1))*frame
-shieldTank=init.get('shield')==='ST'?1:0
 sigmaCross=init.get('legs')==='cross'?1:0
 sigmaOrigin=init.get('origin')==='far'?1:0
+const readMark=key=>[...sigmaMarks].indexOf(init.get(key))
+sigmaM=Math.max(0,readMark('male'))
+sigmaTip=readMark('tip')<0?sigmaM:readMark('tip')
+if(sigmaTip%4!==sigmaM%4)sigmaM=sigmaTip
 rotation=init.get('spin')==='-1'?-1:1
 t+=frame*Math.min(.999,Math.max(0,Number(init.get('at'))||0))
 if(/^[01]$/.test(init.get('tlb')))openingChoice=+init.get('tlb')
@@ -66,13 +75,15 @@ function partyQuery(){return '&jobs='+jobPair.join('')+'&rays='+rayChoice()}
 function tankPanel(late){
  const src=link(['https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','https://www.bilibili.com/video/BV1vz4y1B7xP/?p=4&t='+(late?1017:28),'https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/'][method],['Lily Doll 巨集','莫古力 P6 解說','Tuufless P6'][method]+' ↗')
  const first=tankCast(method,true)
+ const assignment=method?'<div class="caseBtns casters" data-case="'+(late?'magic':'memory')+'" role="group" aria-label="坦克極限技分工">'+
+  [method===1?'雙坦議定':'依職業順位','MT 先開','ST 先開'].map((label,j)=>'<button data-caster="'+(j-1)+'" aria-pressed="'+(j-1===tankCast(method,late))+'">'+label+'</button>').join('')+'</div>':''
  const desc=late?item.rows[1][method+1]:item.rows[0][method+1]
  const order=first<0?['首坦','H1','次坦','H2']:[roles[first],'H1',roles[1-first],'H2']
  const path=order.map(name=>'<b>'+name+'</b>').join('<i aria-hidden="true">→</i>')
  return '<section class="lbSchedule"><div class="tankTitle"><strong>三級極限技</strong>'+src+'</div>'+
   '<div class="lbPair"><div class="'+(late?'':'lbHere')+'"><span>開場</span><b>'+tankLabel(method)+'</b></div>'+
   '<div class="'+(late?'lbHere':'')+'"><span>魔數</span><div class="lbPath">'+path+'</div></div></div>'+
-  '<p>'+desc+'</p><p class="tankMuted">開場在潛能量轉換前施放，不影響魔數分工。</p></section>'
+  assignment+'<p>'+desc+'</p><p class="tankMuted">開場在潛能量轉換前施放，不影響魔數分工。</p></section>'
 }
 // The P5 selection travels with the player and links straight to each cast.
 const raySources={
@@ -101,7 +112,7 @@ function rayPanel(id){
  const jobs=jobPair.map((j,i)=>'<span><b>'+roles[i]+'</b> '+tankNames[j]+'</span>').join('')
  return '<section class="rayPanel">'+
   '<div class="tankTitle"><strong>太陽射線</strong><span>點選各組播放</span></div>'+
-  '<div class="tankCrew">'+jobs+'</div>'+
+  '<div class="tankCrew">'+jobs+'</div>'+rayConfig()+
   '<div class="rayRounds" role="group" aria-label="播放各組太陽射線">'+buttons+'</div>'+
   '<div class="tankDetails"><b>'+rayWhen[q.n]+'　'+q.label+'</b><p>'+targets+'</p></div>'+note+
   '<div class="raySource">'+rayNote()+' '+link(url,name+' ↗')+'</div></section>'
@@ -114,15 +125,17 @@ function playRound(n){
 }
 function sync(){
  if(scrubbing)return
- const presets=data.filter(it=>it.variants&&!['party','knock','sigma','stower'].includes(it.id)&&branch(it)).map(it=>it.id)
+ const presets=data.filter(it=>it.variants&&!['party','knock','sigma','stower','panto'].includes(it.id)&&branch(it)).map(it=>it.id)
  const query=[
   'm='+item.id,'g='+method,'v='+variant,'mode='+mode,'step='+(step+1),
   marathon?'play=all':autoNext?'play=next':'',
   t<0?'pre='+(-t).toFixed(4):'',
   t-step*frame>.001&&t-step*frame<frame?'at='+Number((t/frame-step).toFixed(7)):'',
   presets.length?'cases='+presets.join('.'):'',
+  sigmaM?'male='+sigmaMarks[sigmaM]:'',sigmaTip!==sigmaM?'tip='+sigmaMarks[sigmaTip]:'',
+  pantoStart&&item.id!=='panto'?'fan='+pantoStart:'',
   rotation===-1?'spin=-1':'',weapon?'weapon='+weapon:'',stackCase?'stack='+stackCase:'',
-  lbFrom?'':'from=mid',shieldTank?'shield=ST':'',sigmaCross?'legs=cross':'',sigmaOrigin?'origin=far':'',
+  lbFrom?'':'from=mid',sigmaCross?'legs=cross':'',sigmaOrigin?'origin=far':'',
   follow>=0?'role='+roles[follow]:'',jpMonitorOrder==='htdh'?'priority=htdh':'',tvMirror?'tv=mirror':'',
   tvOwners.join('')!=='024'?'marked='+tvOwners.join(''):'',tvBlue!==3?'blueTV='+tvBlue:'',
   tvLeft!==tvDefault?'shoulders='+tvLeft:'',tvFocus>=0&&tvShows(item.id,step)?'screen='+tvFocus:'',
@@ -132,6 +145,10 @@ function sync(){
  if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
 }
 function initUI(){
+ const fill=(id,options)=>$(id).innerHTML=options.map((text,i)=>'<option value="'+i+'">'+text+'</option>').join('')
+ fill('#sigmaMale',[...sigmaMarks].map((m,i)=>'M '+m+' '+sigmaDir(i)))
+ fill('#towerTip',[...sigmaMarks].map((m,i)=>'塔尖 '+m+' '+sigmaDir(i)))
+ fill('#fanStart',fanLabels.map(label=>'首扇 '+label))
 
  $$('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
  $('#phases').innerHTML=phases.map((p,i)=>`<button class="phase" aria-label="P${i+1} ${p}" data-p="${i+1}"><b>P${i+1}</b><span>${p}</span></button>`).join('')
@@ -174,6 +191,8 @@ function stepNote(i){
   return (item.id==='ray'?'':text)+solarAdvice(item.id)
  }
  if(item.id==='limit'&&i===3)return text.replace('圖例為 MT','圖例為 '+roles[shieldTank])
+ if(item.id==='sigma')return (i===0?'以 M 為相對北方，畫面上方固定是 A。':'')+text
+ if(item.id==='panto'&&!i)return text+' 斜向時，兩組各站在安區中央。'
  if(item.id==='tv'&&!i&&method===0){
   const {order,marked}=tvProfile(method,variant)
   return jpMonitorOrder.toUpperCase()+' 由北到南排 '+order.map(n=>roles[n]).join(' ＞ ')+'。小電視、無標各自從 1 開始數。本例小電視依序為 '+marked.map(n=>roles[n]).join('、')+'。'
@@ -193,6 +212,9 @@ function stepNote(i){
  return text
 }
 function exampleRows(){
+ if(item.id==='stower')return item.rows.map((row,i)=>i===1||i===2?[row[0],...towerLists(i===2)]:row)
+ if(item.id==='panto'&&variant>1)return item.rows.map((row,i)=>i!==1?row:
+  ['斜向火扇','高順位'+fanTeamSide(variant,method,0)+'，低順位'+fanTeamSide(variant,method,1)+'。'])
  if(item.id==='tv'&&method===0)return item.rows.map((row,j)=>j?row:
   [row[0],jpMonitorOrder.toUpperCase()+'　'+tvProfile(0,variant).order.map(i=>roles[i]).join(' ＞ '),...row.slice(2)])
  if(item.id==='tv'&&method===1&&tvMirror)return item.rows.map((row,j)=>{
@@ -206,11 +228,12 @@ function exampleRows(){
 const tvShows=(id,s)=>id==='tv'||(id==='dworld'||id==='oworld')&&s<2
 function tvPicker(delta){
  const ids=delta?[tvBlue]:tvOwners
+ const sides=ids.map(who=>'<button type="button" data-shoulder="'+who+'">'+roles[who]+' '+(tvSide(who)===3453?'左':'右')+'側 ⇄</button>').join('')
  const options=ids.map(who=>{
   const list=all.filter(i=>(!delta||i<4)&&(who===i||!ids.includes(i)))
   return `<label><span>${roles[who]}</span><select data-replace-tv="${who}" aria-label="將 ${roles[who]} 的小電視交給">${list.map(i=>`<option value="${i}"${who===i?' selected':''}>${roles[i]}</option>`).join('')}</select></label>`
  }).join('')
- return `<details class="tvPick"><summary>更換小電視人選</summary><div>${options}<button data-reset-tv>重設</button></div></details>`
+ return `<details class="tvPick"><summary>小電視點名與左右側</summary><div>${options}<button data-reset-tv>重設</button></div><div>${sides}</div></details>`
 }
 function changeTVs(button){
  const reset=button.dataset.resetTv!=null,delta=item.p===5
@@ -224,7 +247,7 @@ function changeTVs(button){
  else tvOwners=tvOwners.map(i=>i===index?next:i).sort((a,b)=>a-b)
  tvFocus=-1
  refresh()
- const picker=$('#casePanel .tvPick')
+ const picker=$('#p2panel .tvPick')
  if(picker){
   picker.open=true
   picker.querySelector(reset?'[data-reset-tv]':'[data-replace-tv="'+next+'"]')?.focus({preventScroll:true})
@@ -247,7 +270,7 @@ function tvPanel(id){
  return `<div class="tvControl"><div class="tvTitle"><b>定位後的照向</b><button data-tvsnap>看判定</button><button data-isolate="-1" aria-pressed="${tvFocus<0}">全部</button></div>
  <div class="tvHead"><span>${omega?'來源':'小電視'}</span><div><span>角色</span><span>面向</span><span>照向</span><span>命中兩人</span></div></div>${body}
  <p>${omega?'':`<strong>白箭頭</strong>指角色正面，`}<strong class="aqua">藍箭頭</strong>指照射方向。${manual}</p>
- ${!omega?'<p class="tvTip">點表中角色查看單面範圍。在「機制變化」切換小電視側別。</p>':' '}</div>`
+ ${!omega?'<p class="tvTip">點表中角色查看單面範圍。</p>'+tvPicker(delta):' '}</div>`
 }
 function adjustTV(button){
  const x=button.dataset,id=item.id
@@ -325,11 +348,9 @@ function markPanel(){
 // Preserve the picker, focus and disclosure state while the clock changes.
 function arrangeCases(){
  const panel=$('#casePanel'),slot=$('#caseRows'),phase=item.p
- const key=[phase,method,jobPair.join(''),rayChoice(),rotation,weapon,stackCase,shieldTank,omegaCode,
-  jpMonitorOrder,tvLeft,tvMirror,tvOwners.join(''),tvBlue,sigmaCross,openingChoice,firstMagic,
+ const key=[phase,method,rotation,weapon,stackCase,omegaCode,tvMirror,sigmaCross,
   ...data.filter(it=>it.p===phase&&it.variants).map(branch)].join('/')
  if(slot.dataset.settings===key)return
- const open=slot.querySelector('.tvPick')?.open
  const row=(name,html)=>'<div class="caseRow"><div class="caseLead">'+name+'</div>'+html+'</div>'
  const options=(name,attr,labels,current,values=labels.map((_,i)=>i),extra='')=>row(name,
   '<div class="caseBtns '+extra+'" role="group" aria-label="'+name+'">'+labels.map((label,i)=>
@@ -339,15 +360,6 @@ function arrangeCases(){
   return '<div data-case="'+id+'">'+options(label,'v',it.variants,branch(it))+'</div>'
  }
  const group=(name,html)=>'<section class="caseGroup"><h3>'+name+'</h3>'+html+'</section>'
- const monitors=delta=>{
-  const list=tvPlan(delta?'dworld':'tv',method,branch(data.find(a=>a.id==='tv'))).filter(x=>x.owner>=0)
-  const buttons=list.map(({owner,status})=>{
-   const side=status===3452?'右':'左'
-   return '<button type="button" data-shoulder="'+owner+'" aria-label="'+roles[owner]+' 小電視在'+side+'側，切換左右">'+roles[owner]+' '+side+'側 ⇄</button>'
-  })
-  return row('小電視側別','<div class="caseBtns hands">'+buttons.join('')+'</div>')+tvPicker(delta)
- }
- const caster=(label,late)=>options(label,'caster',[method===1?'雙坦議定':'依職業順位','MT 先開','ST 先開'],tankCast(method,late),[-1,0,1],'casters')
  let html=''
  switch(phase){
  case 1:
@@ -355,35 +367,28 @@ function arrangeCases(){
   break
  case 2:
   html=group('協作程序PT',variantRow('party','線距')+row('武器組合',weaponViews())+
-   options('分攤標記','stack',['右雙標','左雙標','各一標','ST＋D4'],stackCase))+
-   group('協作程序LB',variantRow('limit','連線方向')+options('盾擊對象','shield',['MT','ST'],shieldTank))
+   options('分攤標記','stack',['同側雙標','左右各一標'],stackCase,[0,2]))+
+   group('協作程序LB',variantRow('limit','連線方向'))
   break
  case 3:
-  html=group('你好，世界',variantRow('hw','大圈顏色'))+
-   group('探測式波動炮',variantRow('tv','王電視')+
-    (method===1?options('站法','tv-layout',['固定式','鏡像換邊式'],+tvMirror):'')+monitors(false))
+  html=group('探測式波動炮',variantRow('tv','王電視')+
+    (method===1?options('站法','tv-layout',['固定式','鏡像換邊式'],+tvMirror):''))
   break
  case 4:
-  html='<p class="noCases">此階段沒有可調整的項目。</p>'
   break
  case 5:{
-  const choices=rayConfig()
-  html=(choices?group('太陽射線',row('無敵輪次',choices)):'')+
-   group('Δ',monitors(true))+
-   group('Σ',variantRow('stower','線距與塔')+variantRow('sworld','旋轉方向')+options('女體招式','legs',['刀腳','普通腿・十字'],sigmaCross))+
+  html=group('Σ',variantRow('stower','線距與塔')+variantRow('sworld','旋轉方向')+options('女體招式','legs',['刀腳','普通腿・十字'],sigmaCross))+
    group('Ω','<div class="omegaSettings">'+['omega','oworld','olast'].map(id=>omegaKit.controls(omegaCode,id)).join('')+'</div>')
   break
  }
  case 6:
-  html=(method?group('坦克三級極限技','<div data-case="memory">'+caster('宇宙記憶',false)+'</div><div data-case="magic">'+caster('魔數',true)+'</div>'):'')+
-   group('宇宙天箭',variantRow('arrow','第一輪')+variantRow('agun','第二輪'))+
+  html=group('宇宙天箭',variantRow('arrow','第一輪')+variantRow('agun','第二輪'))+
    group('宇宙流星',variantRow('meteor','核爆點名'))
  }
+ panel.hidden=!html
  slot.innerHTML=html
  slot.dataset.settings=key
  panel.querySelector('summary b').textContent='P'+phase
- const picker=slot.querySelector('.tvPick')
- if(picker&&open)picker.open=true
 }
 function setVariant(id,value){
  branches.set(id,value)
@@ -394,6 +399,7 @@ function setVariant(id,value){
  }
  if(id==='sigma'||id==='stower'){
   sigmaOrigin=value
+  selectedShot.set('stower',value)
   branches.set('sigma',value)
   branches.set('stower',value)
  }
@@ -407,7 +413,6 @@ function configureCase(b){
  else if(x.spin!=null)rotation=+x.spin
  else if(x.weapon!=null)weapon=+x.weapon
  else if(x.stack!=null)stackCase=+x.stack
- else if(x.shield!=null)shieldTank=+x.shield
  else if(x.legs!=null)sigmaCross=+x.legs
  else if(x.tvLayout!=null)tvMirror=!!+x.tvLayout
  else if(x.shoulder!=null)tvLeft^=1<<Number(x.shoulder)
@@ -419,11 +424,12 @@ function configureCase(b){
   saveParty()
  }else if(x.resetTv!=null){changeTVs(b);return}
  else return
- const index=$$('#caseRows button').indexOf(b)
+ const region=b.closest('#caseRows')?'#caseRows button':'#p2panel button'
+ const index=$(region).indexOf(b)
  variant=branch(item)
  tvFocus=-1
  refresh()
- $$('#caseRows button')[index]?.focus({preventScroll:true})
+ $(region)[index]?.focus({preventScroll:true})
 }
 function placeCases(){
  const panel=$('#casePanel')
@@ -437,7 +443,9 @@ function placeCases(){
  }
 }
 function writeExample(){
+ const wasOpen=$('#p2panel .tvPick')?.open
  populateExample()
+ if(wasOpen&&$('#p2panel .tvPick'))$('#p2panel .tvPick').open=true
  arrangeCases()
 }
 
@@ -500,16 +508,16 @@ function renderExample(){
  }
  if(active==='panto'){
   if(cue<2){
-   el.innerHTML=!cue?'<p><b>先確認自己的號碼</b>　等待第一對火扇，現在還看不出轉向。</p>':'<p><b>第一對火扇</b>　先找安全區，等第二對出現再跟著移動。</p>'
+   el.innerHTML=!cue?'<p><b>先確認自己的號碼</b>　等待第一對火扇，現在還看不出轉向。</p>':'<p><b>第一對火扇</b>　高順位往'+fanTeamSide(variant,method,0)+'，低順位往'+fanTeamSide(variant,method,1)+'。等第二對出現再跟著轉。</p>'
    return
   }
-  const row=(team,j)=>'<p><b>'+((variant?(method===0?['東','西']:['西','東']):['北','南'])[j])+'組</b>　'+team.map((i,n)=>'<span class="'+(follow===i?'tracked':'')+'">'+(n+1)+' '+roles[i]+'</span>').join('　')+'</p>'
+  const row=(team,j)=>'<p><b>'+fanTeamSide(variant,method,j)+'組</b>　'+team.map((i,n)=>'<span class="'+(follow===i?'tracked':'')+'">'+(n+1)+' '+roles[i]+'</span>').join('　')+'</p>'
   el.innerHTML=pantoTeams.map(row).join('')+'<p>黃圈鎖定腳下，退色後在原地爆炸。紅圈是導彈，藍色直線由後方三人分攤。</p>'
   return
  }
  if(active==='sigma'){
   if(step===0){
-   el.innerHTML='<p><b>雙手為南</b>　'+(method===1?'全員先去北側，面朝北排成兩橫排，同圖形前後對齊。':method===0?'到北側 M 面前排兩列，同圖形左右對齊。':'留在兩臂之間，面北排兩列，同圖形左右對齊。')+'</p><p><b>'+(method===1?'左 → 右':'上 → 下')+'</b>　○　×　△　□</p><p>等鋼鐵點名，再和同圖搭檔確認單標或雙標。</p>'
+   el.innerHTML='<p><b>雙手為南，M 為北</b>　'+(method===1?'全員先去北側，面朝北排成兩橫排，同圖形前後對齊。':method===0?'到北側 M 面前排兩列，同圖形左右對齊。':'留在兩臂之間，面北排兩列，同圖形左右對齊。')+'</p><p><b>'+(method===1?'左 → 右':'上 → 下')+'</b>　○　×　△　□</p><p>等鋼鐵點名，再和同圖搭檔確認單標或雙標。</p>'
    return
   }
   const team=sigmaSpots(method),origin='A1B2C3D4'
@@ -517,19 +525,19 @@ function renderExample(){
    const to=i=>'<span class="'+(i===follow?'tracked':'')+'">'+roles[i]+' '+rankIcon(waySrc(origin[team.indexOf(i)]),origin[team.indexOf(i)])+'</span>'
    return '<div><b style="color:'+symbolColor[psSymbols[j]]+'">'+psSymbols[j]+'</b> '+(j%2?'單標':'雙標')+to(a)+to(b)+'</div>'
   }).join('')
-  el.innerHTML='<p><b>面向 M 數對數</b>　'+(method===1?'從左往右':'從上往下')+'看 ○ × △ □。雙標單獨數，單標也單獨數。頭頂紅色倒錐是炮標。</p><div class="markPairList">'+list+'</div><p>本例 ○ 是第一對雙標，△ 是第二對。× 是第一對單標，□ 是第二對。記自己腳下的地標，下一步用來找塔。</p>'
+  el.innerHTML='<p><b>以 '+sigmaSpot(sigmaM)+' 的 M 為北</b>　'+(method===1?'從左往右':'從上往下')+'看 ○ × △ □。雙標單獨數，單標也單獨數。頭頂紅色倒錐是炮標。</p><div class="markPairList">'+list+'</div><p>本例 ○ 是第一對雙標，△ 是第二對。× 是第一對單標，□ 是第二對。記自己腳下的地標，下一步用來找塔。</p>'
   return
  }
  if(active==='stower'){
   if(!step){el.innerHTML='<p><b>先記腳下地標</b>　等塔出現，再確認塔型和落點。</p>';return}
   const sign='A1B2C3D4',team=sigmaSpots(method)
   const labels=sigmaTowers(method,variant).map(([a,str])=>{
-   const dir=({0:'北',22.5:'北偏東',90:'東',112.5:'東偏南',135:'東南',157.5:'南偏東',202.5:'南偏西',225:'西南',247.5:'西偏南',270:'西',337.5:'北偏西'})[a]
+   const dir=sigmaDirs[a/22.5]
    const ids=[...str].map(c=>team[sign.indexOf(c)])
    return '<div class="'+(ids.includes(follow)?'me':'')+'"><span>'+dir+'</span><b>'+[...str].map(c=>rankIcon(waySrc(c),c)).join('')+'</b>'+ids.map(i=>roles[i]).join('、')+'</div>'
   })
-  const rule=method===2?'依畫面真北讀取，星尖在 A、密側在 C。':'順時針移 22.5°，跳過正外側的塔，選最近的一座。等距選雙人塔。'
-  el.innerHTML='<p><b>本例落點</b>　'+rule+'</p><div class="towerList">'+labels.join('')+'</div>'
+  const rule=method===2?'以塔尖為北，用散開時實際站的地標認塔。':'順時針移 22.5°，跳過正外側的塔，選最近的一座。等距選雙人塔。'
+  el.innerHTML='<p><b>塔尖 '+sigmaSpot(sigmaTip)+'・'+(sigmaM===sigmaTip?'朝 M':'背向 M')+'</b>　'+rule+'</p><div class="towerList">'+labels.join('')+'</div>'
   return
  }
  if(['dworld','sworld','oworld','olast'].includes(active)){
@@ -578,10 +586,10 @@ function renderExample(){
 
 function briefPanel(){
  if(item.id==='ray')return '<dl class="briefList"><div><dt>四組順序</dt><dd>'+raySummary()+'</dd></div><div><dt>無敵</dt><dd>一仇連吃。無敵覆蓋兩擊。</dd></div><div><dt>換坦</dt><dd>讀條中挑釁，兩坦各接一擊。</dd></div></dl>'
- const selected={loop:[0,1,2,3],panto:[0,variant?2:1,3,4],party:[0,1,variant===0?6:5,...(variant===0?[7]:[])],knock:[0,variant===1?5:4],limit:variant?[0,1,4]:[0,2,3,4],tv:[0,1,2,3],sigma:[0,1,2],stower:[0,variant===1?2:1,3],sworld:[5,1,2,3],agun:[1,2],exa:[1,2],meteor:[0,1,3],hw:[0,2,3,4],omega:[0,1,2,3],dworld:[0,1,2,3,4,5],oworld:[0,1,2,3,4],olast:[0,1,2,3,4]}
+ const selected={loop:[0,1,2,3],panto:[0,variant===1?2:1,3,4],party:[0,1,variant===0?6:5,...(variant===0?[7]:[])],knock:[0,variant===1?5:4],limit:variant?[0,1,4]:[0,2,3,4],tv:[0,1,2,3],sigma:[0,1,2],stower:[0,variant===1?2:1,3],sworld:[5,1,2,3],agun:[1,2],exa:[1,2],meteor:[0,1,3],hw:[0,2,3,4],omega:[0,1,2,3],dworld:[0,1,2,3,4,5],oworld:[0,1,2,3,4],olast:[0,1,2,3,4]}
  const indexes=selected[item.id]||seq(Math.min(3,item.rows.length))
  return '<dl class="briefList">'+indexes.map(i=>{
-  const [label,...values]=(item.id==='tv'?exampleRows():item.rows)[i]
+  const [label,...values]=exampleRows()[i]
   return '<div><dt>'+label+'</dt><dd>'+(values.length===1?values[0]:values[method])+'</dd></div>'
  }).join('')+'</dl>'
 }
@@ -589,7 +597,7 @@ function briefPanel(){
 // Keep the source preference for the next mechanic and for recording links.
 function methodGroups(){
  const id=item.id
- if(rayAtStep(id,step)||item.rows.every(r=>r.length===2)||id==='panto'&&!variant)return [[0,1,2]]
+ if(rayAtStep(id,step)||item.rows.every(r=>r.length===2)||id==='panto'&&variant!==1)return [[0,1,2]]
  if(id==='panto')return [[0],[1,2]]
  if(['arms','meteor'].includes(id)||['party','knock'].includes(id)&&!psDistance()||id==='limit'&&variant)return [[0,2],[1]]
  return [[0],[1],[2]]
@@ -597,6 +605,13 @@ function methodGroups(){
 const methodName=ids=>ids.length===3?'三套共通':ids.map(i=>guides[i]).join(' · ')
 const activeGroup=()=>methodGroups().find(ids=>ids.includes(method))
 function renderMethods(){
+ $('#sigmaPicker').hidden=section().id!=='sigma'
+ $('#towerDistance').value=sigmaOrigin
+ $('#sigmaMale').value=sigmaM
+ $('#towerTip').value=sigmaTip
+ $('#fanPicker').hidden=item.id!=='panto'
+ $('#fanStart').value=pantoStart
+ $('#fanSpin').value=rotation
  const priorityControl=$('#jpPriority')
  priorityControl.hidden=item.p!==3||method!==0
  for(const b of priorityControl.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.priority===jpMonitorOrder)
@@ -611,8 +626,8 @@ function revealField(){
  // A choice below the player can otherwise restart the animation off screen.
  if(!full&&$('#field').getBoundingClientRect().top<0)$('#workspace').scrollIntoView({block:'start'})
 }
-function changeMethod(k){
- if(activeGroup().includes(k))return
+function changeMethod(k,force=false){
+ if(method===k||!force&&activeGroup().includes(k))return
  setPlaying(false)
  method=k;tvFocus=-1;t=rayAtStep(item.id,step)?frame*timeMap(item.id,solarHits[item.id][0]-5,true):-leadTime(item)
  runHeader();refresh()
@@ -658,7 +673,7 @@ function comparisonShots(){
 }
 function sideviews(){
  const shots=comparisonShots(),{id}=item
- const index=Math.min(shots.length-1,selectedShot.get(id)??0)
+ const index=Math.min(shots.length-1,selectedShot.get(id)??(id==='stower'?variant:0))
  const title='<div class="ctop"><h2>'+icon('table')+'攻略比較表</h2><span>P'+item.p+'　/　'+item.title+'</span></div>'
  const el=$('#compare')
  if(index<0){
@@ -987,7 +1002,8 @@ const branches=new Map([['knock',lbFrom],['party',1-lbFrom],['sigma',sigmaOrigin
 for(const id of (init.get('cases')||'').split('.')){
  if(data.some(it=>it.id===id&&it.variants))setVariant(id,1)
 }
-if(!init.has('v')&&item.variants)variant=branches.get(item.id)??variant
+if(/^[0-5]$/.test(init.get('fan')))setVariant('panto',+init.get('fan'))
+if(!validVariant(item,init.get('v'))&&item.variants)variant=branches.get(item.id)??variant
 function preserveBranch(){setVariant(item.id,variant)}
 const branch=it=>branches.get(it.id)??(it.id==='knock'?1:['sigma','stower'].includes(it.id)?sigmaOrigin:0)
 const section=()=>sectionOf.get(item.id)
@@ -1004,6 +1020,7 @@ function continueToNext(){
  const next=followingGroup()
  if(!autoNext||!next)return false
  preserveBranch()
+ method=preferredGuide??method
  item=next.parts[0];variant=branch(item);tvFocus=-1
  entryTrack=withEntrance(next)
  t=-segment().prep
@@ -1053,16 +1070,17 @@ function runHeader(){
  damageControls()
  if(!followingGroup())autoNext=false
  continuationState()
- $('#runMethod').value=method
+ $('#runMethod').value=preferredGuide??method
  $('#runAll').setAttribute('aria-pressed',marathon)
  $('#runAll').title=marathon?'結束連播並保留目前段落':'從 P1 播放至 P6 結束'
  $('#runAll').innerHTML=icon(marathon?'close':'play')+(marathon?'結束連播':'P1–P6 連播')
- $('#runMethod').hidden=!marathon
+
 
 }
 function beginRun(){
  setPlaying(false);preserveBranch();marathon=true
  autoNext=false;entryTrack=null;repeat=false;$('#repeat').setAttribute('aria-pressed','false')
+ method=preferredGuide??method
  item=data[0];variant=branch(item);tvFocus=-1;t=0
  rebuild();setPlaying(true)
 }
@@ -1129,6 +1147,7 @@ function seekStep(n){
 }
 function choose(next){
  setPlaying(false);preserveBranch()
+ if(sectionOf.get(next.id)!==section())method=preferredGuide??method
  entryTrack=null;item=next;variant=branch(next);tvFocus=-1;t=-leadTime(next)
  rebuild();setPlaying(true)
 }
@@ -1178,7 +1197,8 @@ function openModal(type,id,phase=item.p){
  <h3>Tuufless　日服 Elemental 英語圈</h3>
  ${link(doc(item.p,item.id),'本階段逐步圖解')}${link('https://ffxiv.tuufless.com/elemental/top/','完整巨集與地標')}${link('https://ffxiv.tuufless.com/elemental/top/mitigation/','減傷範例')}
  <p>以 Elemental 公開解法為準。共通機制、時間限制與技能判定參照分段說明。未指定的職業與標記分配以示例呈現。</p>
- ${item.id==='panto'?'<h3>全能之主的判定</h3><p>圖解採前導彈、後分攤。導彈與光束同時結算，戰鬥時間軸約為 81.3、87.3、93.3、99.3 秒。腳下圈各自鎖定，約 3 秒後在原地爆炸。動畫將轉向與交接分段示範。</p>'+link('https://ffxiv.tuufless.com/images/ultimates/top/01/pantokrator.gif','分步動圖')+link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','戰鬥時間軸'):''}
+ ${section().id==='sigma'?'<h3>Σ 塔尖與 M</h3><p>塔尖朝 M 或正對面。右下角可直接選中線、遠線、M 與塔尖。切換到不同軸線時，前段的手臂與散開也一起旋轉，地標維持原位。</p>'+link(doc(5,'sigma'),'Tuufless・擊退塔第 5 步')+link('https://www.icy-veins.com/ffxiv/the-omega-protocol-ultimate-phase-5-guide-sigma','Icy Veins・塔尖方向')+link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=1153','莫古力・M 在 1，遠線塔尖在 3')+link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1&t=124','日服忍者・M 與中線塔尖同在 3'):''}
+ ${item.id==='panto'?'<h3>全能之主的判定</h3><p>王面向 A 時，兩個扇形中心相隔 180°，起始軸每 30° 一種。先分組，第二對出現才判斷轉向。圖解採前導彈、後分攤。導彈與光束同時結算，戰鬥時間軸約為 81.3、87.3、93.3、99.3 秒。腳下圈各自鎖定，約 3 秒後在原地爆炸。動畫將轉向與交接分段示範。</p>'+link('https://ffxiv.tuufless.com/images/ultimates/top/01/pantokrator.gif','分步動圖')+link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','戰鬥時間軸'):''}
  <h3>日服野團影片能確認哪些做法</h3>
  <p>日服合集作者只錄到 P5，說明 Σ 除塔外採りょんめ，沒有交代塔的排法。P2 在南引弓符合主文。另一支忍者通關片在兩次波動炮往南 C 集合。這些做法相符，影片沒有附同場招募或完整巨集，無法認定整場都採 Lily Doll。</p>
  ${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=222','合集 03:42　南引弓')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1&t=431','忍者 07:11　第一次分攤')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1&t=466','忍者 07:46　第二次分攤')}
@@ -1223,8 +1243,8 @@ function openModal(type,id,phase=item.p){
  <h3>場地與圖示</h3><p>P3、P4 使用 Tuufless 相同場地的三張攻略圖，對齊未被隊員擋住的地板。</p>${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_01.jpg','Tuufless・轉場 1')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_03.jpg','Tuufless・轉場 3')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_0a.jpg','Tuufless・你好世界')}<p>場標取自遊戲圖示 061241～061248，隊員使用 062571～062574 方框。站位仍以隊內代號為準。</p>${link('https://v2.xivapi.com/api/asset?path=ui/icon/061000/061241_hr1.tex&format=png','場標 A')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/062000/062571_hr1.tex&format=png','職能圖示')}<p>點戰術圖右上角「地標」可查空場圖、座標與實戰截圖。場底參照莫古力一圖流。紅綠線與藍線按實戰和攻略圖重繪。遮擋區以其他紋路拼接，角色移動與技能範圍為教學示例。狀態表按 XIVAPI 的狀態編號顯示圖示。實戰截圖與參照圖出自 Tuufless。</p><p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 莫古力攻略組、Nanjolno灰。</p>`
  }else{
  title='圖例與操作說明'
- body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」調整武器、場地與點名組合。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
- <p>開啟「繼續進行下一個機制」會接著目前的進度往下播，再按一次就會在本機制結束時停止。點「P1–P6 連播」從頭播放全戰，可切換攻略或跳到指定階段。結束連播後保留當前進度。單段的分隔線標示步驟，連播時則標出各機制與階段。拖曳時間軸或點選段落會停在選定位置。點時間旁的判定名稱，可從清單直接跳到截線、地火、導彈與傳遞的時點。點名、轉向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
+ body=`<h3>怎麼使用這張圖</h3><p>先挑階段和機制。在「機制變化」選擇會改變走位的情境。小電視點名、無敵輪次與極限技分工可在各招式說明內調整。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
+ <p>「預設攻略」會儲存在此瀏覽器，開新機制時自動套用。分享連結優先顯示指定攻略。</p><p>開啟「自動播放下一個機制」會接著目前的進度往下播，再按一次就會在本機制結束時停止。點「P1–P6 連播」從頭播放全戰，可切換攻略或跳到指定階段。結束連播後保留當前進度。單段的分隔線標示步驟，連播時則標出各機制與階段。拖曳時間軸或點選段落會停在選定位置。點時間旁的判定名稱，可從清單直接跳到截線、地火、導彈與傳遞的時點。點名、轉向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
  <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。戰術圖右上角列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
  <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
@@ -1285,7 +1305,7 @@ document.addEventListener('click',e=>{
   if(finished)setPlaying(true)
   return
  }
- if(b.closest('#caseRows')){configureCase(b);return}
+ if(b.closest('#caseRows')||b.matches('[data-rounds],[data-caster],[data-shoulder],[data-reset-tv]')){configureCase(b);return}
  if(x.rayRound!=null){playRound(+x.rayRound);return}
  if(x.tvsnap!=null||x.isolate!=null){adjustTV(b);return}
  if(x.seek!=null){
@@ -1414,9 +1434,34 @@ if(Number(init.get('pre'))>0)t=-Math.min(segment().prep,Number(init.get('pre')))
 else if(!init.has('step')&&!init.has('at'))t=-leadTime(item)
 $('#runAll').onclick=()=>{if(marathon)endRun();else beginRun()}
 $('#runMethod').onchange=e=>{
- const k=Number(e.target.value)
- if(k!==method){setPlaying(false);method=k;choose(section().parts[0])}
+ preferredGuide=Number(e.target.value)
+ try{localStorage.setItem(guideKey,String(preferredGuide))}catch{}
+ changeMethod(preferredGuide,true)
 }
+// A 180° flip keeps the other end of the axis fixed. Changing axes
+// rotates the whole setup, preserving whether the apex faces M.
+function changePattern(e){
+ const {id,value}=e.target,n=Number(value)
+ if(id==='towerDistance')setVariant('stower',n)
+ else if(id==='towerTip'){
+  if(n%4!==sigmaM%4)sigmaM=(n+(sigmaM===sigmaTip?0:4))%8
+  sigmaTip=n
+ }else if(id==='sigmaMale'){
+  if(n%4!==sigmaTip%4)sigmaTip=(n+(sigmaM===sigmaTip?0:4))%8
+  sigmaM=n
+ }else if(id==='fanStart')setVariant('panto',n)
+ else if(id==='fanSpin')rotation=n
+ else return
+ variant=branch(item)
+ if(item.id==='sworld'){
+  const seg=playTrack().segments.find(s=>s.it.id==='stower')
+  positionAt(seg.at+localTime('stower',playing?0:3.42))
+ }else if(item.id==='panto'&&playSeconds()>=lengthSec()-1e-7){
+  t=0;refresh();setPlaying(true)
+ }else refresh()
+}
+$('#sigmaPicker').onchange=changePattern
+$('#fanPicker').onchange=changePattern
 initUI();setPlaying(true)
 
 // The sheet edits a draft. Closing it with Esc, the close button, or a backdrop click discards it.

@@ -25,8 +25,8 @@
 <div id="workspace">
 <section id="board" class="card" aria-label="跑位動畫">
 <div id="runBar">
-  <button type="button" id="autoNext" aria-pressed="false"><i aria-hidden="true"></i>繼續進行下一個機制</button>
-  <select id="runMethod" aria-label="連播攻略" hidden><option value="0">日野主流</option><option value="1">莫古力</option><option value="2">Tuufless</option></select>
+  <button type="button" id="autoNext" aria-pressed="false"><i aria-hidden="true"></i>自動播放下一個機制</button>
+  <label id="guideDefault"><span>預設攻略</span><select id="runMethod" aria-label="預設攻略"><option value="0">日野主流</option><option value="1">莫古力</option><option value="2">Tuufless</option></select></label>
   <button type="button" id="damageToggle" aria-pressed="false" aria-controls="damagePanel autoTarget"><i aria-hidden="true"></i>顯示傷害</button>
 </div>
 <div id="stage">
@@ -37,6 +37,15 @@
 
 <div id="drawing"><svg id="field" role="img" aria-label="八人戰術站位" viewBox="-245 -245 490 490"><defs id="defs"></defs><g id="floor"></g><g id="art"></g><g id="team"></g></svg></div>
 <button data-act="play" id="play" title="播放或暫停（空白鍵）" aria-label="播放"></button>
+<div id="sigmaPicker" class="stagePicker" role="group" aria-label="Σ 塔位" hidden>
+ <select id="towerDistance" aria-label="Σ 線距與塔數"><option value="0">中線六塔</option><option value="1">遠線五塔</option></select>
+ <select id="sigmaMale" aria-label="前段 M 方位"></select>
+ <select id="towerTip" aria-label="塔尖方位"></select>
+</div>
+<div id="fanPicker" class="stagePicker" role="group" aria-label="全能之主火扇" hidden>
+ <select id="fanStart" aria-label="第一對火扇"></select>
+ <select id="fanSpin" aria-label="火扇旋轉方向"><option value="1">順時針</option><option value="-1">逆時針</option></select>
+</div>
 <div id="jpPriority" role="group" aria-label="日野主流電視順位" hidden>
  <span>電視</span>
  <button type="button" data-priority="tdh" aria-pressed="true" title="MT ＞ ST ＞ D1 ＞ D2 ＞ D3 ＞ D4 ＞ H1 ＞ H2">TDH</button>

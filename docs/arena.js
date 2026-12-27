@@ -1,0 +1,2739 @@
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)]
+const roles=['MT','ST','H1','H2','D1','D2','D3','D4'], high=[2,0,1,4,5,6,7,3]
+const blue='#568eff',green='#2cd998',red='#ff626f',gold='#ffd065',purple='#c47afa',cyan='#5ce8ff'
+const cols=[blue,blue,green,green,red,red,red,red],O=[0,0],seq=n=>Array.from({length:n},(_,i)=>i)
+const pt=(deg,r=150)=>[r*Math.sin(deg*Math.PI/180),-r*Math.cos(deg*Math.PI/180)]
+const offset=(p,x,y)=>[p[0]+x,p[1]+y]
+const between=(a,b,u)=>[a[0]*(1-u)+b[0]*u,a[1]*(1-u)+b[1]*u]
+const g=(p,s,angle=0)=>`<g transform="translate(${p}) rotate(${angle})">${s}</g>`
+const circle=([x,y],r,c,w=1,f='none',op=1,ext='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${c}" stroke-width="${w}" opacity="${op}" ${ext}/>`
+const line=(a,b,c,w=2,op=1,dash='')=>`<path d="M${a} L${b}" stroke="${c}" stroke-width="${w}" stroke-opacity="${op}" stroke-dasharray="${dash||'none'}" fill="none" stroke-linecap="round"/>`
+const txt=(p,s,c='#fff',n=15)=>`<text x="${p[0]}" y="${p[1]+n*.345}" font-size="${n}" font-family="Arial, Noto Sans CJK TC, sans-serif" font-weight="700" fill="${c}" text-anchor="middle">${s}</text>`
+const rect=(x,y,w,h,c,op=.18,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" stroke="${c}" stroke-width="1.2" fill="${c}" fill-opacity="${op}" rx="${r}"/>`
+const tag=(p,s,c=cyan)=>g(p,`<rect x="${-s.length*7.2-8}" y="-13" width="${s.length*14.4+16}" height="26" rx="5" stroke="${c}" stroke-opacity=".7" fill="#0b1728"/>`+txt(O,s,c,14))
+const mechanicArrow=(a,b,c)=>line(a,b,c,2.6,.92)+g(b,`<path d="M-6 3 0 -8 6 3 0 0Z" fill="${c}"/>`,Math.atan2(b[0]-a[0],a[1]-b[1])*180/Math.PI)
+const halo=(p,r,c,op=.17)=>circle(p,r,c,1.6,c+'30',.95)+circle(p,r-3,c,1.8,'none',op)
+const sector=(a,w,r=205,c=red)=>`<path d="M0 0 L${pt(a-w/2,r)} A${r} ${r} 0 ${w>180?1:0} 1 ${pt(a+w/2,r)}Z" fill="${c}" fill-opacity=".19" stroke="${c}" stroke-opacity=".74"/>`
+const tower=(p,c=gold,r=38)=>g(p,circle(O,r,c,6,c+'31',.5,'filter="url(#glow)"')+circle(O,r,c,2,c+'27')+circle(O,r-4,c,1.3,'none',.86)+circle(O,r-9,c,1.8,'none',.88,'stroke-dasharray="4 6"')+seq(4).map(i=>g(O,`<path d="M-6 -${r+5} L0 -${r-2} L6 -${r+5} Z" fill="${c}"/>`,i*90)).join(''))
+const tether=(p,q,c=purple)=>line(p,q,c,9,.27)+line(p,q,c,3.4)+line(p,q,'#ffffff',1.3,.9,'5 7')
+const boss=(p=O,label='Ω',c='#ff7283')=>g(p,'<g data-enemy="true">'+circle(O,22,'#0a1421',2,'#371726')+circle(O,20,c,1.8,'url(#enemy)')+circle(O,17.5,'#ffb4bf',.75,'none',.42)+txt(O,label,'#ffeced',label.length===1?20:label.length>3?10:13.5)+'</g>')
+const symbolColor={'○':'#ff514d','×':'#32e6ff','△':'#8aff4e','□':'#d95bff'}
+const badge=(s,c='#e3efff',anchor=[14,-14])=>{
+ if(s&&s.way)return g([13,-17],'<title>'+s.label+'</title>'+sprite(s.src,-13,-13,26,26))
+ if(typeof s==='object')return g(s.anchor||[14,-16],'<title>'+s.label+'</title>'+sprite(s.src,-10.5,-14,21,28))
+ if(symbolColor[s]){
+  const glyph={'○':'M 0 -8 A8 8 0 1 1 -.01 -8Z','×':'M-7 -7 7 7M-7 7 7 -7','△':'M-9 -7 0 8 9 -7Z','□':'M-7.6 -7.6H7.6V7.6H-7.6Z'}[s]
+  return g(anchor[1]===0?anchor:[11,-18],`<g fill="none"><path d="${glyph}" stroke="#050910" stroke-width="5.8"/><path d="${glyph}" stroke="${symbolColor[s]}" stroke-width="3"/></g>`)
+ }
+ return g(anchor,circle(O,s.length>1?12:10,'#0b1322',1.8,c)+txt(O,s,'#07101c',s.length>1?10.5:13.5))
+}
+function patchLine(p,q,kind,f,live=true){
+ const dx=q[0]-p[0],dy=q[1]-p[1],length=Math.hypot(dx,dy)
+ if(length<1)return ''
+ const angle=180*Math.atan2(dy,dx)/Math.PI
+ const count=Math.max(1,Math.round(length/59)),span=length/count
+ const h=live?12.6:9.6
+ // Keep a whole number of strand crossings between the two endpoints.
+ const pieces=seq(count).map(i=>sprite('assets/'+kind+'.png',i*span,-h/2,span+.35,h)).join('')
+ return g(p,'<g opacity="'+(live?1:.78)+'">'+pieces+'</g>',angle)
+}
+function linkedPlayers(pic,positions,f){
+ return pic.bonds.map(([a,b,kind,live])=>{
+ const p=typeof a==='number'?positions[a]:a,q=positions[b]
+ if(kind==='party')return line(p,q,'#ccf4ff',5,.17)+line(p,q,'#effaff',2.25,.74)
+ if(kind==='blade')return tether(p,q,'#ffad52')
+ if(kind==='blast')return tether(p===O?between(p,q,Math.min(1,37/Math.max(1,Math.hypot(...q)))):p,q)
+ return patchLine(p,q,kind,f,live)
+ }).join('')
+}
+function bluePattern(now){
+ const L=[0,6,2,4],R=[1,7,3,5],wave=now<29?0:now<39?1:2
+ const [shot,repeat,share,targets]=[[22.1,26.8,27,[0,2]],[32.3,37.1,37.3,[4,7]],[42.6,47.4,47.6,[7,5]]][wave]
+ const home=[L,R].find(side=>targets.every(i=>side.includes(i)))
+ const swap=home?[home.filter(i=>targets.includes(i)).at(-1),(home===L?R:L).at(-1)]:[]
+ const exchange=i=>swap.includes(i)?swap[1-swap.indexOf(i)]:i
+ return {L,R,wave,shot,repeat,share,targets,left:L.map(exchange),right:R.map(exchange),swap}
+}
+function blueChange(pic){
+ if(!['blue','rings'].includes(pic.mechanic))return []
+ const {shot,share,swap}=bluePattern(pic.now)
+ if(pic.now>=share||pic.now<shot-3.05)return []
+ return swap.filter(i=>!pic.groups.some(([ids])=>ids.includes(i)))
+}
+const partyIcon=i=>'assets/frame-'+(i>3?4:i)+'.png'
+const memberIcon=i=>partyIcon(i<2?1:i<4?2:3)
+function roleBadge(src,text,color='#e8bf67',size=33){
+ const twoHan=/^[\u3400-\u9fff]{2}$/.test(text)
+ const font=size*(twoHan?.35:text.length>2?.345:.456)
+ const top=font*.352
+ return sprite(src,-size/2,-size/2,size,size)+`<text text-anchor="middle" x="0" y="${top}" font-size="${font}" font-family="Arial, sans-serif" font-weight="bold" stroke="#39271e" stroke-width="${size*.066}" stroke-linejoin="round" paint-order="stroke fill" fill="${color}">${text}</text>`
+}
+const player=(idx,pos,b='',color,anchor)=>g(pos,'<title>'+roles[idx]+'</title>'+(follow===idx?circle(O,21,'white',2.2,'none'):'')+roleBadge(memberIcon(idx),roles[idx])+(b?badge(b,color,anchor):''))
+const arc=(n,a,step,r)=>seq(n).map(i=>pt(a+step*i,r))
+const clockOrders=[[0,7,3,5,1,4,2,6],[0,7,1,5,3,4,2,6],[6,7,3,5,1,4,2,0]]
+const twoCols=(x=92,dy=68)=>[-x,x].flatMap(a=>seq(4).map(i=>[a,(i-1.5)*dy]))
+const all=seq(8)
+const weaponTypes=['男盾・女刀腳','男盾・女杖','男劍・女杖','男劍・女刀腳']
+const weaponAdvice=['進男盾圓內，留在女分身正前方的狹長通道。','進男盾圈，避開女方的十字。男分身左右兩側各有一塊安全區。','離開男劍圈並避開交叉直線，在側面大空區集合。','離開男劍圈，沿著兩分身之間的窄通道往女方靠。']
+const tankNames=['戰士','騎士','暗黑騎士','絕槍戰士']
+let openingChoice=-1,firstMagic=-1,jobPair=[1,3]
+function tankCast(k,late=false){
+ if(!k)return late?0:1
+ if(k===1)return late?firstMagic:openingChoice
+ const [a,b]=jobPair
+ if(a===b||a<0||b<0)return -1
+ return late?Number(b===2):Number(b<a)
+}
+const tankLabel=k=>tankCast(k)<0?(k===1?'雙坦議定':'依職業') : roles[tankCast(k)]
+let weapon=0,shieldTank=0
+function weapons(which,mini=false){
+ const shield=which<2,staff=which===1||which===2
+ const angle=-22.5,axis=10*unit
+ const rot=([x,y])=>offset(pt(angle+90,x),...pt(angle+180,y))
+ const samples=[[0,-47],[72,-102.5],[115,-12],[0,51]]
+ const mech=shield?circle([0,-axis],25*unit,red,30*unit,'none',.21)+circle([0,-axis],axis,red,1.5):halo([0,-axis],axis,red)
+ const lanes=staff?rect(-5*unit,-220,10*unit,440,red,.22)+rect(-220,5*unit,440,10*unit,red,.22):rect(-220,-220,220-5*unit,440,red,.25)+rect(5*unit,-220,220-5*unit,440,red,.25)
+ const spot=samples[which]
+ const points=all.map(()=>rot(spot))
+ const captions=boss(rot([0,-axis]),shield?'盾':'劍',gold)+boss(rot([0,axis]),staff?'杖':'刃',gold)
+ const labels=[[-69,-axis],[68,axis]].map((p,j)=>{
+  const at=rot(p),from=rot([0,j?axis:-axis])
+  return boss(from,j?'F':'M',gold)+line(from,at,gold)+tag(at,j?(staff?'F 杖':'F 刀腳'):(shield?'M 盾':'M 劍'),gold)
+ }).join('')
+ return {fx:g(O,mech+lanes,angle),labels,core:mini?captions+halo(rot(spot),20,green):'',points}
+}
+function worldHops(P,start,far){
+ const chain=[start]
+ for(let j=0;j<2;j++){
+  const origin=P[chain[j]],distance=i=>Math.hypot(P[i][0]-origin[0],P[i][1]-origin[1])
+  const candidates=all.filter(i=>i!==chain[j]).sort((a,b)=>distance(a)-distance(b))
+  chain.push(candidates.at(far?-1:0))
+ }
+ return chain
+}
+function worldPaths(P,near,far,f){
+ const chain=(start,color,distant)=>{
+  const path=worldHops(P,start,distant)
+  const n=f<.46?0:f<.74?1:2
+  const at=P[path[n]]
+  const trail=n?mechanicArrow(P[path[n-1]],at,color):''
+  const flight=n<2?ramp(f,n?.55:.19,n?.74:.46):0
+  return trail+halo(at,(n?4:8)*unit,color)+(flight?circle(between(at,P[path[n+1]],flight),7,'white',1.8,color):'')
+ }
+ return chain(near,green,false)+chain(far,gold,true)
+}
+// One example pull shared by all guides. Role slots follow the roles array, not the formation.
+const psSymbols=['○','×','△','□'], psDeal=[0,3,0,1,1,3,2,2]
+const psColumns=[[2,0,4,6],[3,1,5,7]]
+const psStacks=[[3,7],[4,6],[4,7],[1,7]]
+let stackCase=0
+function partyPlan(k,far,scenario=stackCase){
+ const assigned=[[],[]],movers=[]
+ if(k===1){
+  // Compare only the two holders of each symbol in the A-facing priority line.
+  psSymbols.forEach((_,n)=>high.filter(i=>psDeal[i]===n).forEach((i,side)=>assigned[side][n]=i))
+ }else{
+  psColumns.forEach((col,side)=>col.forEach((i,j)=>{
+   const n=psDeal[i],move=col.slice(0,j).some(other=>psDeal[other]===n)
+   if(move)movers.push(i)
+   assigned[move?1-side:side][n]=i
+  }))
+ }
+ const [left,right]=assigned
+ const rightOrder=far?(k===2?[3,1,2,0]:[3,2,1,0]):[0,1,2,3]
+ const rows=[left.slice(),rightOrder.map(n=>right[n])]
+ const targets=psStacks[scenario]
+ const side=rows.findIndex(col=>targets.every(i=>col.includes(i)))
+ const post=assigned.map(col=>col.slice())
+ let swap=[]
+ if(side!==-1){
+  // Lower means farther from the eye AFTER the right-hand reorder.
+  const lower=rows[side].filter(i=>targets.includes(i))[1],n=psDeal[lower]
+  swap=[lower,assigned[1-side][n]]
+  post[side][n]=swap[1]
+  post[1-side][n]=swap[0]
+ }
+ return {left,right,movers,rows,targets,side,swap,post}
+}
+const psLabel=i=>roles[i]+psSymbols[psDeal[i]]
+const psNames=ids=>ids.map(psLabel).join('、')
+function swapHint(plan){
+ const {swap,side}=plan
+ if(side===-1)return '兩側各一標，維持原組'
+ return (side?'右':'左')+'側雙標，'+psLabel(swap[0])+' 離眼較遠，與 '+psLabel(swap[1])+' 換組'
+}
+function psAggregate(ids,p,label,c){
+ const focused=ids.includes(follow)
+ const title=ids.map(i=>roles[i]).join('、')
+ return g(p,'<title>'+title+'</title>'+(focused?circle(O,21,'white',2.2,'none'):'')+roleBadge(focused?memberIcon(follow):partyIcon(ids.every(i=>i>=4)?3:8),focused?roles[follow]:label,focused?undefined:c))
+}
+function assignment(pic,i,still){
+ const b=pic.badges[i],id=pic.mechanic
+ if(id==='fire'&&b){const n=b==='M'?3499:3500;return {src:statusSrc(n),label:effectInfo[n][1],anchor:[i%2?18:-18,-14]}}
+ if(id==='hw'&&b&&typeof b==='string'){
+  const live=pic.bonds.some(([a,z,_,active])=>active&&(a===i||z===i))
+  const early=pic.now<44.3
+  const code={'大':early?3437:3525,'分':early?3436:3524,'近':live?3529:3503,'遠':live?3530:3441}[b]
+  if(code)return {src:statusSrc(code),label:effectInfo[code][1],anchor:[pic.P[i][0]<0?-16:16,-15]}
+ }
+ if(id==='stower'&&b)return {src:waySrc(b),label:'散開時的地標 '+b,way:true}
+ if((id==='loop'||id==='panto')&&b){
+  const n=numbers[Number(b)-1]
+  if(n)return {src:statusSrc(n),label:'麻將 '+b+'・'+effectInfo[n][1],anchor:[pic.P[i][0]>0?-16:16,-16]}
+ }
+ if(id==='arms'){
+  if(!b)return ''
+  const n=b==='紫'?3425:3426
+  return {src:statusSrc(n),label:effectInfo[n][1],anchor:pic.k===1?[0,26]:[0,-26]}
+ }
+ if(['sworld','oworld','olast'].includes(id)&&['攻1','攻2','攻3','攻4','手','線','電視'].includes(b))return ''
+ if((id==='delta'||id==='dworld'&&pic.step<2)&&i<2&&!b){
+  const anchor=id==='dworld'&&pic.step===1&&tvBlue===i?[tvSide(i)===3452?-23:23,0]:null
+  return {src:statusSrc(3442+i),label:effectInfo[3442+i][1],anchor}
+ }
+ const world=['dworld','sworld','oworld','olast'].includes(id)
+ if(world&&(b==='近'||b==='遠')){
+  const code=b==='近'?3442:3443
+  return {src:statusSrc(code),label:effectInfo[code][1]}
+ }
+ if(world&&['1','2','3'].includes(b))return {src:statusSrc(3444,+b),label:'潛能量高漲 '+b+' 層'}
+ return b
+}
+// Aim angles use map north = 0, clockwise positive. Shoulder is actor-relative.
+// A bit set for a role selects the left status. Each scenario is a teaching example.
+const tvDefault=(1<<4)|(1<<3)
+let tvMirror=false
+const fixedTV=k=>k===1&&!tvMirror
+let tvLeft=tvDefault,tvFocus=-1,tvOwners=[0,2,4],tvBlue=3
+const tvSide=i=>(tvLeft&(1<<i))?3453:3452
+const turnTV=a=>(a%360+360)%360
+const tvCardinal=a=>['北','東','南','西'][Math.round(turnTV(a)/90)%4]
+const tvDirection=a=>{
+ const n=Math.round(turnTV(a)/90),offset=turnTV(a)-n*90
+ return tvCardinal(a)+(Math.abs(offset)>.01?'偏'+tvCardinal(90*(n+Math.sign(offset))):'')
+}
+const tvProfile=(k,v)=>{
+ const order=[[0,1,4,5,6,7,2,3],high,[2,3,0,1,4,5,6,7]][k]
+ const marked=order.filter(i=>tvOwners.includes(i))
+ return {order,marked,free:order.filter(i=>!marked.includes(i)),sign:v?-1:1}
+}
+function tvPlan(id,k,v){
+ const set=(owner,aim,p,targets)=>{
+  const status=owner<0?0:tvSide(owner)
+  const face=owner<0?(id==='dworld'||id==='delta'?270:0):turnTV(aim+(status===3452?-90:90))
+  return {owner,aim:turnTV(aim),face,status,origin:p,targets}
+ }
+ if(id==='tv'){
+  const {marked:m,free:u,sign:x}=tvProfile(k,v)
+  // In the Moogle fixed formation the two west / east pairs never
+  // exchange places. The boss and monitor 1 exchange their targets.
+  if(fixedTV(k)){
+   const west=[m[1],m[2]],east=[u[1],u[2]]
+   return [set(-1,x*90,O,v?west:east),set(m[0],-90*x,null,v?east:west),
+           set(m[1],0,null,[m[0],u[0]]),set(m[2],180,null,[u[3],u[4]])]
+  }
+  const tilt=k===2?6:0
+  return [set(-1,x*90,O,[u[1],u[2]]),set(m[0],-90*x,null,[m[1],m[2]]),
+          set(m[1],-tilt*x,null,[m[0],u[0]]),set(m[2],180+tilt*x,null,[u[3],u[4]])]
+ }
+ if(id==='delta'||id==='dworld')return [set(-1,0,[167,0],[4,6]),set(tvBlue,180,null,[5,7])]
+ if(id==='oworld')return [set(-1,omegaActive().tv?270:90,O,[4,5])]
+ return []
+}
+const tvEnd=id=>id==='tv'?171.5:id==='dworld'||id==='delta'?73.6:id==='oworld'?245.8:-1
+const tvHold=id=>id==='dworld' ? .385 : .55
+const tvActive=(id,now)=>tvEnd(id)>0&&now>=(id==='tv'?161.4:tvEnd(id)-10)-1e-6&&now<tvEnd(id)+tvHold(id)-1e-6
+const tvReady=(id,now)=>now>=({tv:169.66,dworld:71.1,oworld:235.8}[id]??Infinity)
+const comparisonPose=(id,step)=>{
+ if(rayAtStep(id,step)&&!(id==='ray'&&step===2)){
+  const hit=solarHits[id][id==='ray'&&!step?0:1]
+  return timeMap(id,hit+.08,true)-step
+ }
+ if(id==='pull')return poseAt(id,step,[pullHits[1]+.12,13.6,pullHits[3]+.12][step])
+ if(id==='loop'&&!step)return .25
+ if(id==='panto'&&!step)return .48
+ if(id==='arms'&&!step)return .294
+ if(id==='tv'&&step===2)return .97
+ if(id==='sigma')return [.72,.53,.98,.64][step]
+ if(id==='party')return [.73,.93,.70,.99,.39][step]
+ if(id==='knock'&&step===1)return .96
+ if(id==='limit'&&step===4)return .3
+ if(id==='dive'&&step<=1)return poseAt(id,step,step?212.48:208.6)
+ if(id==='meteor')return poseAt(id,step,[234.96,239.5,245.4,253.6][step])
+ if(id==='agun'&&!step)return poseAt(id,0,158.09)
+ if(id==='agun'&&step===1)return poseAt(id,1,163.89)
+ if(id==='olast'&&step===3)return poseAt(id,3,exitClock.land+.15)
+ if(id==='memory'&&!step)return 0
+ if(id==='sworld'&&step===1)return .64
+ if(id==='sworld'&&!step)return .9
+ if(id==='fire'&&step===2)return .54
+ if(id==='oworld'&&step===1)return .18
+ if(id==='olast'&&step===2)return .35
+ if(['sworld','dworld'].includes(id)&&step===4)return .4
+ if(id==='hw')return [.32,.32,.38,.37,.49,.67][hwPart(step)]
+ return .67
+}
+// Teaching overlays. Planes are centred on the actor, never on the illustrated panels.
+function tvLayers(pic,P,mini){
+ const {mechanic:id,now,k,v}=pic
+ const anchors=[],empty={under:'',over:'',anchors}
+ if(!tvActive(id,now))return empty
+ const rows=tvPlan(id,k,v),dt=now-tvEnd(id)
+ const hit=dt>=-1e-6,ready=tvReady(id,now),focus=!ready?-1:mini?(pic.onlyScreen??-1):tvFocus
+ if(id==='tv'&&pic.step>0){
+  const {free:u}=tvProfile(k,v)
+  anchors[u[1]]=[fixedTV(k)?-15:v?-15:15,-15]
+  if(fixedTV(k))for(const i of [u[0],u[3],u[4]])anchors[i]=[v?18:-18,-10]
+ }
+ const wave=.5+.5*Math.sin((dt+10)*5.7),u=Math.max(0,dt/tvHold(id))
+ const intensity=hit?1:wave,boost=hit?Math.max(0,1-u):0
+ let beams='',glints='',panels='',pointers=''
+ for(const [j,row] of rows.entries()){
+  const {owner,aim,face,status,origin,targets}=row
+  const main=owner<0,src=main?origin:P[owner],only=j===focus
+  const muted=focus>=0&&!only
+  const c=main?'#5edaff':'#6bf8e7',edge=main?'#84ecff':'#91fff4'
+  const stage=id==='tv'?ramp(now,163.5,169.66):ramp(now,69.2,71.1)
+  const start=status===3452?90:270
+  const sweep=turnTV(aim-start+180)-180
+  const heading=main?aim:turnTV(start+stage*sweep)
+  const looking=main?face:turnTV(heading+(status===3452?-90:90))
+  if(only||main&&focus<0){
+   const opacity=only ? .28 : hit ? .16 : .116
+   beams+=g(src,`<path d="M-460 0V-460H460V0Z" fill="${c}" opacity="${opacity}"/>`+
+    line([-460,0],[460,0],edge,only?2.3:1.5,only?.95:.62,only?'':'6 5'),heading)
+  }
+  if(!muted&&ready){
+   for(const idx of targets){
+    const q=P[idx]
+    if(hit){
+     const rad=7*unit
+     glints+=circle(q,rad,edge,only?3.25:1.8,'#549bff',.72,'fill-opacity=".19" data-tv-hit="'+idx+'"')
+     glints+=circle(q,rad*(.4+.6*u),'#d6fcff',3,'#aceeff',boost*.72,'fill-opacity=".27"')
+     glints+=circle(q,rad*.69,'none',0,'#d2f9ff',.34*boost)
+    }
+    if(only)glints+=circle(q,25.5,'#fff',2.9,'none',1)+circle(q,29,c,2.2)
+   }
+  }
+  // A bank of panels moves with the shoulder. The white triangle is the actor's front.
+  const large=main&&id!=='delta'&&id!=='dworld'
+  const tight=large
+  const r=tight?48:large?55:main?35:29
+  const width=tight?20:large?24:main?18:15,h=tight?12:large?14:main?11:10
+  let bank=''
+  const slots=main?[-2,-1,0,1,2]:[-1,0,1]
+  for(const a of slots){
+   const x=width/2,y=h/2
+   const panel=`<rect x="${-x-2.2}" y="${-y-2.2}" width="${width+4.4}" height="${h+4.4}" rx="2.5" fill="${c}" opacity="${.24+intensity*.28}"/><rect x="${-x}" y="${-y}" width="${width}" height="${h}" rx="1.1" stroke="${edge}" stroke-width="1.55" fill="#054886"/>`+
+     line([-x+2,y-1.5],[x-2,y-1.5],c,1.6,.97)+line([-x+2,y-2-intensity*(h-4)],[x-2,y-2-intensity*(h-4)],'#fbffff',1.6,.85)+
+     rect(-x+2,-y+1.5,width-4,h-3,'#43ceff',.12+.32*intensity,.3)
+   bank+=g(O,g([0,-r],panel),a*(large?31:main?34:35))
+  }
+  const length=tight?72:large?85:main?62:53,bottom=r+h/2+2
+  const chevron=`<path d="M-9 -${length-10} L0 -${length} L9 -${length-10}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<path d="M0 -${bottom} V-${length-2}" fill="none"/>`
+  const arrow=`<g stroke="#071728" stroke-width="7.6">${chevron}</g><g stroke="${edge}" stroke-width="4">${chevron}</g>`
+  // Keep the queue readable before players have moved out. Full arrows appear on departure.
+  const indicator=id==='tv'&&!pic.step&&main?'':arrow
+  const token=`<title>${main?'王電視':roles[owner]+' '+(status===3452?'右':'左')+'側小電視，面向'+tvDirection(looking)}，照${tvDirection(heading)}</title>`
+  panels+=`<g data-monitor="${owner}" data-status="${status}" data-aim="${heading}" data-face="${looking}" opacity="${muted ? .43 : 1}">${token}${g(src,bank+indicator,heading)}</g>`
+  if(!main){
+   anchors[owner]=pic.step===0?[status===3452?-18:18,-11]:pt(heading+(status===3452?135:-135),21)
+   pointers+=g(src,`<path d="M-9 -17 L0 -${ready?only?42:35:29} L9 -17 L0 -20 Z" fill="#fff" stroke="#071325" stroke-width="2.1" stroke-linejoin="round"/>`,looking)
+  }
+ }
+ return {anchors,under:'<g clip-path="url(#clip)">'+beams+glints+'</g>',over:panels+pointers}
+}
+// A target sign is a party assignment. A numbered status always belongs to the actor.
+// Slot order: baits, outer sides, Near / Distant, last pair. Resolve into party IDs once.
+function worldOrder(id,k){
+ const omitted=k===0?[6,7]:[2,3],two=k===0?[2,3]:[6,7]
+ if(id==='sworld'&&k===2)return [0,1,2,7,4,5,6,3]
+ if(id==='sworld')return [0,1,...two,4,5,...omitted]
+ if(id==='olast')return [...two,0,1,4,5,...omitted]
+ // Two Stop signs on the monitors leave Bind 2 then Bind 1 filling positions 3 and 4.
+ if(k===1)return [4,5,2,6,0,1,3,7]
+ return [4,5,...two,0,1,...omitted]
+}
+const signFile=key=>'assets/sign-'+key+'.png'
+const signName=key=>({a:'攻擊',b:'鎖鏈',s:'禁止'}[key[0]]+' '+key[1])
+const orderMarks=(id,k,v)=>{
+ if(id==='arms')return armDeal.map(m=>({...m,key:k===1?m.key:''}))
+ if(id!=='sworld'&&id!=='oworld'&&id!=='olast')return []
+ const sigma=id==='sworld',last=id==='olast'
+ const slot=worldOrder(id,k)
+ const keys=sigma?[
+  ['a1','a2','a3','a4','','','',''],
+  ['a2','a3','a1','a4','','','s1','s2'],
+  ['a2','a1','s1','s2','','','b1','b2']
+ ][k]:[
+  ['a1','a2','a3','a4','','','',''],
+  last?['s1','s2','a1','a4','','','a2','a3']:['s1','s2','a1','b1','','','a2','b2'],
+  ['a1','a2','s1','s2','','','b1','b2']
+ ][k]
+ const pair=last?'接線':'電視',left=v?'右':'左',right=v?'左':'右'
+ const notes=sigma?(k===2?[right+'引手',left+'引手','北外','南外',right+'內','南內',v?'正西':'正東',v?'西偏南':'東偏南']:
+  [k===1?'順向引手':'左引手',k===1?'反向引手':'右引手',left+'外',right+'外','後內',right+'內','後外','後外']):
+  k===2&&!last?['電視側偏北','電視側偏南','北外','南外','對側內','南內','對側外偏北','對側外偏南']:
+  ['左'+pair,'右'+pair,'左外','右外','後內',k===1?'左內':'右內','後左','後右']
+ return [0,1,2,6,7,3,4,5].map(n=>({
+  i:slot[n],key:keys[n],note:notes[n],effect:n===4?3442:n===5?3443:0,
+  // These are First / Second in Line and are independent of manual assignments.
+  number:sigma?0:n===4||n===5?(last?2:1):!last&&n<=1?2:0
+ }))
+}
+function signSprite(key,x,y,w){
+ return '<g data-sign="'+key+'"><title>'+signName(key)+'</title>'+sprite(signFile(key),x-w/2,y-w/2,w,w).replace('none','xMidYMid meet')+'</g>'
+}
+function numberSprite(n,x,y,w){
+ return '<g data-number="'+n+'"><title>麻將 '+n+'</title>'+sprite(statusSrc(numbers[n-1]),x-w/2,y-w*2/3,w,w*4/3)+'</g>'
+}
+// Only the status anchors rotate. Player positions never change in the renderer.
+function sigmaNames(pic){
+ const t=pic.now-170.6,dir=pic.v?1:-1,order=worldOrder('sworld',pic.k)
+ const jobs=sigmaJobs(pic.k,pic.v),anchors=[]
+ const angle={
+  advance:pic.k===2?112:sigmaCross?102:174+152*ramp(t,3.65,5.72),
+  back:-42,north:90,chase:sigmaCross?-82:72+80*ramp(t,4.05,5.64),
+  outside:180+85*ramp(t,3.21,6.25),inner:5,centre:26,
+  next:180,last:159,second:180,south:158
+ }
+ jobs.forEach((job,j)=>{
+  const i=order[j]
+  anchors[i]=pt(angle[job]*dir,25+4*ramp(t,5,9))
+ })
+ return {anchors}
+}
+
+function headSigns(pic,positions,compact,mini,sigmaLabels){
+ const id=pic.mechanic,s=pic.step
+ const sigma=id==='sworld',omega=id==='oworld'||id==='olast',arms=id==='arms'
+ if(!sigma&&!omega&&!arms||sigma&&s>=3||omega&&s>=2||arms&&pic.now>=violetHit+.36)return ''
+ const assignments=orderMarks(id,pic.k,pic.v)
+ const stack=new Set()
+ let out=''
+ for(const [ids] of compact){
+  if(arms){
+   const [x,y]=positions[ids[0]],waiting=ids.length===8
+   const cards=ids.map(i=>assignments.find(m=>m.i===i))
+   const by=waiting?-66:y+54
+   const w=28,hasSigns=cards.some(m=>m.key&&pic.now>=armSignAt(m.i))
+   ids.forEach(i=>stack.add(i))
+   if(!waiting&&pic.now>=whiteHit+.36)continue
+   const row=cards.map(({i,key,effect},n)=>{
+    const mid=(n-(cards.length-1)/2)*w
+    const status=effect&&pic.now<(effect===3425?violetHit:whiteHit)?sprite(statusSrc(effect),mid-10,-14,20,28):''
+    const sign=key&&pic.now>=armSignAt(i)?signSprite(key,mid,waiting?-30:0,25):''
+    return '<g data-ranked="'+i+'"><title>'+roles[i]+'</title>'+sign+(waiting||!key?status:'')+'</g>'
+   }).join('')
+   const wide=cards.length*w+4
+   const base=waiting?rect(-wide/2,hasSigns?-47:-17,wide,hasSigns?64:34,'#091424',.91,7):''
+   out+=g([x,by],base+row)
+   if(!waiting&&hasSigns&&pic.now<whiteHit)out+=g([x,y],sprite(statusSrc(3426),-10,17,20,28))
+   continue
+  }
+  const [x,y]=positions[ids[0]],span=30
+  const width=ids.length*span+6,height=34
+  const len=Math.max(1,Math.hypot(x,y))
+  const cx=Math.max(-239+width/2,Math.min(239-width/2,x-55*x/len)),cy=y-55*y/len
+  const entries=ids.map((i,j)=>{
+   stack.add(i)
+   const mid=(j-(ids.length-1)/2)*span,m=assignments.find(r=>r.i===i)
+   return '<g data-ranked="'+i+'"><title>'+roles[i]+'</title>'+
+    (m.key?signSprite(m.key,mid,0,26):m.effect?sprite(statusSrc(m.effect),mid-11,-15,22,30):txt([mid,0],roles[i],'#e3f1ff',13))+'</g>'
+  })
+  // Keep the group centre exact. Place the roster on its inward side.
+  const side=Math.abs(y)<Math.abs(x)&&width>100
+  const anchor=side?[Math.max(-239+width/2,Math.min(239-width/2,x)),y+(y>0?-1:1)*49]:[cx,cy]
+  out+=g(anchor,rect(-width/2,-height/2,width,height,'#091424',.94,7)+entries.join(''))
+ }
+ for(const {i,key,number,effect} of assignments){
+  if(stack.has(i)||arms&&(pic.now<armSignAt(i)||pic.now>=(effect===3425?violetHit:whiteHit)+.36))continue
+  const [x,y]=positions[i]
+  let parts=''
+  if(arms){
+   if(key)parts+=signSprite(key,i===5?-27:i===3?27:0,i===5||i===3?0:-27,26)
+  }else{
+   if(key)parts+=sigmaLabels?signSprite(key,...sigmaLabels.anchors[i],26):signSprite(key,0,-27,26)
+   if(number)parts+=numberSprite(number,effect?-16:24,effect?-17:-16,22)
+  }
+  if(parts)out+='<g data-ranked="'+i+'" opacity="'+(mini||follow<0||follow===i?1:.56)+'"><title>'+roles[i]+'</title>'+g([x,y],parts)+'</g>'
+ }
+ return out
+}
+
+
+// Each pair shares one world position. Render the two role labels around that point.
+const arrowPairs=k=>k===1?[[0,6],[1,7],[2,4],[3,5]]:[[0,6],[3,7],[2,4],[1,5]]
+function arrowTiles(ids,positions,k,mini,now){
+ const [i,j]=ids
+ if(spanOf(positions[i],positions[j])>.0001){
+  return ids.map(n=>'<g data-player="'+n+'">'+player(n,positions[n])+'</g>').join('')
+ }
+ const side=16.5
+ const halves=ids.map((n,h)=>{
+  const active=follow===n,x=h?0:-side
+  const image='<svg x="'+x+'" y="-16.5" width="16.5" height="33" style="width:16.5px;height:33px;overflow:hidden">'+
+   sprite(memberIcon(n),h?-side:0,0,33,33)+'</svg>'
+  const label='<text x="'+(x+side/2)+'" y="4" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="12.8" textLength="13.8" lengthAdjust="spacingAndGlyphs" fill="'+(active?'white':'#e8bf67')+'" stroke="#39271e" stroke-width="2" paint-order="stroke fill">'+roles[n]+'</text>'
+  return '<g data-player="'+n+'" opacity="'+(mini||follow<0||active?1:.62)+'"><title>'+roles[n]+'</title>'+image+label+'</g>'
+ }).join('')
+ const selected=ids.includes(follow)?circle(O,21,'white',2.2,'none'):''
+ const kind=now>=169.9?'data-tank-line':'data-arrow-pair'
+ return g(positions[i],'<g '+kind+'="'+ids.join('-')+'">'+selected+halves+'</g>')
+}
+
+
+// The icons are separate from debuffs and from party-applied signs.
+// Ages are on the encounter clock, including when scrubbing in reverse.
+// SVG sources are kept at their native viewBox. All instances in a
+// frame can reuse the same paths without decoding another image.
+const ffSign=(name,p,size,opacity=1)=>g(p,'<g data-symbol="ff-'+name+'" opacity="'+opacity+'" transform="scale('+size/100+') translate(-50 -50)"><use href="#ff-'+name+'"/></g>')
+const conePath='M12 1c5.52 0 10 1.494 10 4.002v.5a1 1 0 0 1 -.121 .477l-8.139 15.006a2 2 0 0 1 -3.489 -.016l-8.13 -14.99a1 1 0 0 1 -.121 -.475v-.5c0 -2.509 4.48 -4.004 10 -4.004'
+const cueImage=(key,x,y,w,h=w)=>'<g transform="translate('+x+' '+y+') scale('+w/24+' '+h/24+') translate(-12 -12)"><path d="'+conePath+'" stroke-width="1.08" stroke="'+(key==='stack'?'#fff3b0':'#ffc6a1')+'" fill="url(#'+(key==='stack'?'cueGold':'cueRed')+')"/></g>'
+function pushCue(now,at,land){
+ if(now<at-2.06||now>land+.03)return ''
+ const wave=(now-at+2.06)%1
+ return ffSign('knock',O,(at===152.4?155:126)+18*wave+24*ramp(now,at,land),(.83+.17*Math.sin(wave*Math.PI))*(1-ramp(now,at+.22,land)))
+}
+// The pulse starts at the locked impact location after the player marker
+// disappears. It is not a ground target warning or a radius boundary.
+function flareImpact(p,age){
+ if(age<-.000001||age>=.74)return ''
+ const frac=ramp(age,0,.74)
+ return ffSign('area-prox',p,61+134*frac,1-ramp(frac,.23,1))
+}
+function tellWindow(id,now,k,v){
+ const cue=(kind,ids,start,end)=>now>=start-1e-6 && now<end-1e-6 ? {kind,ids,start,end}:null
+ if(id==='blue'||id==='rings'){
+  const q=bluePattern(now)
+  return cue('stack',q.targets,q.shot-3.05,q.repeat-.12)
+ }
+ if(id==='knock')return cue('stack',partyPlan(k,!!v).targets,48.7,56.6)
+ if(id==='sigma')return cue('wave',sigmaTargets,sigmaCall,sigmaCall+8)
+ if(id==='kyrios')return cue('lock',[2,3,7],103.05,107.98)||cue('lock',[6,4,5],111.87,116.77)
+ if(id==='limit')return cue('flare',[2,5,7],101.6,109.7)
+ if(id==='meteor')return cue('flare',v?[1,2,7]:[6,2,7],meteorClock.flare,meteorClock.hit-.07)
+ return null
+}
+// Boss auto-attacks. Use event windows (phase-local seconds), not a
+// permanent three-second timer. Targets and role positions are resolved
+// from the selected pull. P4's wave sequence has no independent AA.
+const normalSwings={
+ fire:[19.25,22.31,25.36],limit:[65.02,68.07,71.12,74.17,77.21],
+ hw:[44.3,47.3,50.3,53.3,66.5,69.5,72.5,75.6,88,91,94,97,108,111,114,117,129.1,132.2,135.2,138.2,141.3,153.4,156.45,159.5],
+ tv:[174.6,177.65],
+ ray:[29.85,32.9],dworld:[111.55,114.6],sworld:[187.3,200.45,203.5],olast:[282.95,286],
+ omega:[211.35,214.37,217.39,220.41,223.43,226.45,229.47,232.49],oworld:[235.51],
+ memory:[72.8,76],arrow:[107,110.2],exa:[149.3,152.5],agun:[183.2,186.4],dive:[220.1,223.2]
+}
+const p6Swings=['memory','arrow','exa','agun','dive']
+function hitTargets(pic){
+ const {mechanic:id,now,k,P}=pic,times=normalSwings[id]
+ if(!times)return []
+ const targets=[]
+ const add=(owner,at,number,source,radius=0)=>{
+  if(now>=at-1e-6&&now<at+.63)targets.push({owner,number,source,at,radius})
+ }
+ times.forEach((at,n)=>{
+  if(now<at-.00001||now>at+1.7)return
+  if(id==='fire'||id==='limit'){
+   add(1,at,n+1,'F')
+   if(n<3)add(0,at+(id==='limit'?.96:0),n+1,'M')
+  }else if(id==='hw'||id==='tv')add(0,at,n+1,'最終歐米茄')
+  else if(p6Swings.includes(id)){
+   const far=all.slice(1).reduce((f,i)=>Math.hypot(...P[i])>Math.hypot(...P[f])?i:f,1)
+   for(const i of [0,far])add(i,at,n+1,'阿爾法歐米茄',5)
+  }else{
+   const part=id==='omega'||id==='oworld'?'sworld':id
+   const r=solarRound(part,k)
+   const owner=at<solarHits[part][0]?r.first:r.second
+   add(owner,at,id==='oworld'?9:n+1,part==='ray'||part==='dworld'?'M':'F')
+  }
+ })
+ return targets
+}
+function hitFeedback(pic,positions,mini){
+ return hitTargets(pic).map(({owner,source,number,at,radius})=>{
+  const p=positions[owner],age=pic.now-at,u=mini?.23:ramp(age,0,.63)
+  const alpha=1-ramp(u,.37,1),c='#ffcb8a'
+  const sparks=seq(8).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6,alpha)).join('')
+  const flash=rect(-17,-17,34,34,c,.32*(1-u),6)
+  return '<g data-auto-hit="'+number+'" data-owner="'+owner+'" data-source="'+source+'" data-range="'+radius+'"><title>'+source+' 普攻・'+roles[owner]+'</title>'+g(p,'<g opacity="'+alpha+'">'+flash+sparks+'</g>')+'</g>'
+ }).join('')
+}
+
+
+function headCues(pic,pos,groups,mini){
+ const key=pic.mechanic,now=pic.now,c=tellWindow(key,now,pic.k,pic.v)
+ if(!c)return ''
+ const {kind,ids,start,end}=c,t=Math.max(0,now-start)
+ const phase=t%1,light=(1+Math.cos(phase*2*Math.PI))*.5
+ const enter=1-ramp(t,0,.21),leave=1-ramp(now,end-.15,end)
+ const still=mini?1:leave
+ let out=''
+ for(const i of ids){
+  const group=groups.find(([members])=>members.includes(i))?.[0]||[i]
+  const signs=group.filter(n=>ids.includes(n))
+  const focus=follow<0||mini||group.includes(follow)
+  let [x,y]=pos[i],art=''
+  const many=signs.length>1
+  if(many)x+=(signs.indexOf(i)-(signs.length-1)/2)*38
+  const high=Math.max(-220-y,-33-10*enter)
+  const name=kind==='flare'?'核爆':kind==='stack'?'分攤':'波動炮'
+  if(kind==='stack'){
+   const size=mini?68:77-16*phase
+   art=ffSign('stack',O,size,mini?1:.73+.27*Math.sin(phase*Math.PI))
+   const bright=mini?1:(.82+.18*light)*(1-ramp(now,end-.38,end-.085))
+   art+='<g opacity="'+bright+'">'+cueImage('stack',0,high-4-3*light,32,30)+'</g>'
+  }else if(kind==='wave'||kind==='lock'){
+   const wave=kind==='wave'
+   // The pulse briefly encircles the marker, above the role tile.
+   const h=wave?Math.max(-226-y,-30.5-3*enter):high
+   const halo=wave?phase*1.24:phase
+   if(halo<.64)art+='<ellipse cy="'+(h+4)+'" rx="'+(8+18*halo)+'" ry="'+(4+9*halo)+'" fill="none" stroke="#ff9354" stroke-width="2" opacity="'+(.85*(1-halo/.64))+'"/>'
+   art+='<g opacity="'+(mini?1:.79+.21*light)+'">'+cueImage(kind,0,h,28+2*light,wave?27:32)+'</g>'
+  }else{
+   const y0=many?Math.max(-217-y,high-9):0
+   const size=(many?46:73)+(mini?0:5*light)
+   art=ffSign('player-prox',[0,y0],size)
+  }
+  out+='<g data-cue="'+kind+'" data-owner="'+roles[i]+'" '+(kind==='wave'?'data-wave-target="'+i+'" ':'')+'opacity="'+((focus?1:.76)*still)+'"><title>'+roles[i]+' '+name+'</title>'+g([x,y],art)+'</g>'
+ }
+ return out
+}
+// Keep image elements attached across motion. Parse the new scene in
+// an inert template, then update only changed attributes on matching nodes.
+const liveLayers=new WeakMap(),frameText=new WeakMap()
+function patchScene(parent,next){
+ let old=parent.firstChild
+ for(let node=next.firstChild;node;node=node.nextSibling){
+  if(!old){
+   parent.appendChild(document.importNode(node,true))
+   continue
+  }
+  if(old.nodeName!==node.nodeName&&old.nextSibling?.nodeName===node.nodeName){
+   const extra=old
+   old=old.nextSibling
+   extra.remove()
+  }
+  if(old.nodeName!==node.nodeName){
+   parent.insertBefore(document.importNode(node,true),old)
+   continue
+  }
+  if(node.nodeType===3){
+   // The language switch owns the displayed form of each action name.
+   if(frameText.get(old)!==node.data){
+    if(old.data!==node.data)old.data=node.data
+    frameText.set(old,node.data)
+   }
+  }else{
+   for(let i=old.attributes.length-1;i>=0;i--){
+    const name=old.attributes[i].name
+    if(!node.hasAttribute(name))old.removeAttribute(name)
+   }
+   for(let i=0;i<node.attributes.length;i++){
+    const {name,value}=node.attributes[i]
+    if(old.getAttribute(name)!==value)old.setAttribute(name,value)
+   }
+   if(old.firstChild||node.firstChild)patchScene(old,node)
+  }
+  old=old.nextSibling
+ }
+ while(old){const extra=old;old=old.nextSibling;extra.remove()}
+}
+function renderLayer(layer,markup){
+ if(!layer.ownerDocument){layer.innerHTML=markup;return}
+ let cache=liveLayers.get(layer)
+ if(!cache){
+  cache={template:document.createElement('template')}
+  liveLayers.set(layer,cache)
+ }
+ if(cache.markup===markup)return
+ cache.template.innerHTML='<svg>'+markup+'</svg>'
+ patchScene(layer,cache.template.content.firstChild)
+ cache.markup=markup
+}
+
+function drawPartyMembers(pic,positions,merge,mini=false){
+ const sigmaLabels=pic.mechanic==='sworld'&&pic.step<3?sigmaNames(pic):null
+ const screens=tvLayers(pic,positions,mini)
+ let result=screens.under
+ if(pic.mechanic==='olast'&&pic.now>=exitClock.cut+.39)return ''
+ const compact=merge?(pic.groups||[]).filter(([ids])=>ids.every(i=>spanOf(positions[ids[0]],positions[i])<1e-6)):[]
+ if(merge&&pic.mechanic==='agun'&&pic.now>=152.7&&pic.now<169.9){
+  for(const ids of arrowPairs(pic.k)){
+   if(spanOf(positions[ids[0]],positions[ids[1]])<1e-6&&!compact.some(([group])=>group.includes(ids[0])))compact.push([ids])
+  }
+ }
+ const solo=all.filter(i=>!compact.some(([ids])=>ids.includes(i)))
+ for(const [ids,label,c] of compact){
+  if(pic.mechanic==='loop'){
+   const focus=ids.includes(follow),at=positions[ids[0]]
+   const title=ids.map(i=>roles[i]).join('、')
+   const duo=ids.length===2
+   const note=focus?roles[follow]:label,w=duo?75:56
+   const fill=duo?'#2c1b42':'#111e31'
+   const card=rect(-w/2,-16,w,32,fill,1,9)+
+     '<rect x="'+(-w/2)+'" y="-16" width="'+w+'" height="32" rx="9" stroke="'+(focus?'white':c)+'" fill="none" stroke-width="2.2"/>'+
+     txt([duo?11:0,0],note,'#ffffff',15.2)
+   result+=g(at,'<title>'+title+'</title>'+card+(duo?sprite(statusSrc(3006),-34,-15,22,30):''))
+  }else if(pic.mechanic==='blue'||pic.mechanic==='rings'){
+   const p=positions[ids[0]]
+   result+=psAggregate(ids,p,label,c)
+  }else if(pic.mechanic==='agun'&&ids.length===2){
+   result+=arrowTiles(ids,positions,pic.k,mini,pic.now)
+  }else{
+   result+=psAggregate(ids,positions[ids[0]],label,c)
+   if(pic.mechanic==='fire'&&pic.badges[ids[0]]){
+    result+=g(positions[ids[0]],badge(assignment(pic,ids[0],mini)))
+   }
+  }
+ }
+ const exchange=blueChange(pic)
+ const activeCues=tellWindow(pic.mechanic,pic.now,pic.k,pic.v)
+ const priority=i=>(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
+ solo.sort((a,b)=>priority(a)-priority(b)).forEach(i=>{
+  const status=assignment(pic,i,mini)
+  if(sigmaLabels&&status?.src)status.anchor=sigmaLabels.anchors[i]
+  const fist=pic.mechanic==='delta'&&pic.badges[i]&&pic.step<=2
+  const sign=Math.sign(positions[i][0])*(i<2||i>=6?1:-1)
+  const anchor=pic.mechanic==='sigma'&&pic.k!==1?[Math.sign(positions[i][0]||1)*(pic.k===2?-28:29),0]:fist?[sign*9,Math.sign(positions[i][1]||-1)*21]:screens.anchors[i]
+  let token=player(i,positions[i],status,pic.colors[i],anchor)
+  if(pic.mechanic==='delta'&&i<2&&pic.badges[i])token+=g(positions[i],sprite(statusSrc(3442+i),sign*23-10.5,-14,21,28))
+  result+='<g data-player="'+i+'" opacity="'+(mini||follow<0||follow===i?1:.62)+'">'+token+'</g>'
+ })
+ for(const i of exchange){
+  const side=bluePattern(pic.now).left.includes(i)?-1:1
+  const anchor=[side*11,22]
+  result+='<g data-exchange="'+roles[i]+'"><title>'+roles[i]+' 換到'+(side<0?'左':'右')+'組</title>'+g(positions[i],badge('換',cyan,anchor))+'</g>'
+ }
+ return result+hitFeedback(pic,positions,mini)+screens.over+headSigns(pic,positions,compact,mini,sigmaLabels)+headCues(pic,positions,compact,mini)
+}
+// The M at B is the one that changed form, not the shield clone.
+let lbFrom=1
+function regroupLB(k,now,bait){
+ const previous=picture('knock',3,k,lbFrom,1).P
+ const anchors=[[-6.55*unit,0],[0,-4.35*unit],...all.slice(2).map(()=>[0,47])]
+ const P=all.map(i=>now<77.4?walk(previous[i],anchors[i],now,60.15):walk(anchors[i],bait,now,77.4))
+ const groups=[]
+ for(const i of all){
+  const same=all.filter(j=>spanOf(P[i],P[j])<.03)
+  if(same.length>1&&i===same[0])groups.push([same,same.length+'人',cyan])
+ }
+ return {P,groups}
+}
+const returningMale=now=>between([16*unit,0],O,ramp(now,63.88,67.68))
+function limitPlan(k,v){
+ const n=v?-45:45,mtWest=k===0&&!v
+ const angles=mtWest?[n+180,n]:[n,n+180]
+ const sources=angles.map(a=>pt(a,222))
+ const tanks=angles.map(a=>pt(a+(k===1&&!v?-25:25),193))
+ return {sources,tanks,angles}
+}
+
+const sigmaPairs=[[2,3],[0,1],[4,5],[6,7]],sigmaTargets=[2,3,4,5,1,7]
+function sigmaSpots(k){
+ // Read the actual row (or column) order. The side without a wave marker
+ // pulls an arm. No baits, headings or towers are assigned at queue time.
+ const double=sigmaPairs.filter(pair=>pair.every(i=>sigmaTargets.includes(i)))
+ const single=sigmaPairs.filter(pair=>pair.filter(i=>sigmaTargets.includes(i)).length===1)
+ const slots=[]
+ double.forEach((pair,n)=>{slots[n?6:0]=pair[0];slots[n?2:4]=pair[1]})
+ single.forEach((pair,n)=>{
+  const arm=(k===0)===!n?1:7
+  slots[arm]=pair.find(i=>!sigmaTargets.includes(i))
+  slots[(arm+4)%8]=pair.find(i=>sigmaTargets.includes(i))
+ })
+ return slots
+}
+const sigmaCall=135.1
+// Each cardinal sector has two possible tower positions. Rank sectors before
+// applying the visual offset, so a tower just west of A is still first.
+function loopSlots(towers,offset){
+ const directions=[0,90,180,270]
+ return {
+  towers:directions.filter(a=>towers.includes(a)).map(a=>pt(a+offset,12*unit)),
+  lines:directions.filter(a=>!towers.includes(a)).map(a=>pt(a,18*unit))
+ }
+}
+const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)))
+const angleOf=p=>Math.atan2(p[0],-p[1])*180/Math.PI
+const turnTo=(a,b,t)=>a+((b-a+540)%360-180)*t
+const loopPairs=[[2,5],[1,7],[0,4],[6,3]]
+const carrier=s=>loopPairs[(s+2)%4]
+function loopPosition(s){
+ const P=[]
+ const put=(ids,points)=>ids.forEach((i,j)=>P[i]=points[j])
+ if(s<0){
+  // Everyone starts together. Both receivers step forward on the one radial line.
+  put(all,all.map(()=>[0,11*unit]))
+  return {P}
+ }
+ const {towers,lines}=loopSlots([[0,270],[0,90],[0,180],[90,180]][s],[15,-15,15,-15][s])
+ put(loopPairs[s],towers)
+ put(carrier(s),lines.map(p=>pt(angleOf(p),19*unit)))
+ // Stand outside the blast AND clear of the live segments until the previous hit.
+ put(carrier(s+1),[[30,240],[120,330],[30,210],[60,210]][s].map(a=>pt(a,9*unit)))
+ put(loopPairs[(s+1)%4],[[334,282],[43,91],[160,194],[105,155]][s].map(a=>pt(a,7.3*unit)))
+ return {P,towers}
+}
+// The 33px player icon first touches the live segment at its edge.
+// Ignore the shared starting point when a tank leaves the bait stack.
+function interceptsLine(src,owner,player){
+ const x=owner[0]-src[0],y=owner[1]-src[1],length=x*x+y*y
+ if(!length)return false
+ const u=((player[0]-src[0])*x+(player[1]-src[1])*y)/length
+ return u>0&&u<1-1e-8&&spanOf(player,owner)>16.5&&spanOf(player,between(src,owner,u))<=16.5
+}
+// The first leg ends at the middle of the line, after the pickup.
+// The live tether endpoints and towers both use the same positions.
+const loopRoutes=[]
+function loopTransfer(s,f){
+ const snap=baseTransfer(s,f)
+ const at=u=>timeMap('loop',s+u)
+ const stages=[0,.22,.67]
+ if(!loopRoutes[s])loopRoutes[s]=stages.slice(0,2).map((start,n)=>{
+  const end=stages[n+1],paths=all.map(()=>[])
+  for(let ix=0;ix<=160;ix++){
+   const pose=baseTransfer(s,start+(end-start)*ix/160)
+   pose.P.forEach((p,i)=>paths[i].push(p))
+  }
+  return paths
+ })
+ if(f>=.67)return snap
+ const n=f<.22?0:1
+ snap.P=loopRoutes[s][n].map((path,i)=>{
+  const length=path.reduce((d,p,j)=>d+(j?spanOf(path[j-1],p):0),0)
+  let start=at(stages[n]),end=at(stages[n+1])
+  if(!n&&snap.receivers.includes(i))start=Math.max(start,end-length/(unit*runSpeed))
+  if(!s&&n)start=snap.receivers.includes(i)?Math.max(at(.268),end-length/(unit*runSpeed)):at(.268)
+  return travel(path,at(f)-start,end-start)
+ })
+ // The first pair already stands in front of the stack when the
+ // lines spawn. Subsequent pairs enter from opposite sides.
+ if(f<.22&&snap.owners.length){
+  snap.owners=snap.owners.map((old,j)=>{
+   const next=snap.receivers[j]
+   return interceptsLine(O,snap.P[old],snap.P[next])?next:old
+  })
+ }
+ return snap
+}
+
+
+function baseTransfer(s,f){
+ const original=s?carrier(s-1):loopPairs[1],receivers=carrier(s)
+ const start=loopPosition(s-1).P,{P:finish,towers}=loopPosition(s)
+ const grips=original.map(i=>pt(angleOf(start[i]),6.8*unit))
+ const P=all.map(i=>{
+  const j=receivers.indexOf(i)
+  if(j>=0){
+   if(f<.22)return between(start[i],grips[j],ramp(f,s?.035:0,.22))
+   const a=turnTo(angleOf(grips[j]),angleOf(finish[i]),ramp(f,.28,.51))
+   return pt(a,(6.8+12.2*ramp(f,.486,.67))*unit)
+  }
+  // Only the opening stack waits. Move off spent towers as the next pair
+  // intercepts. Retract each live tether on its own bearing until handoff.
+  const leave=s?0:.28,heading=s?.22:.28
+  if(f<leave)return start[i]
+  const t=ramp(f,heading,.525),r=Math.max(9*unit,Math.hypot(...start[i]))
+  const a=turnTo(angleOf(start[i]),angleOf(finish[i]),t)
+  const mid=Math.min(r,9.45*unit)
+  const pre=Math.hypot(...start[i])
+  return pt(a,pre+(mid-pre)*ramp(f,leave,s?(original.includes(i)?.285:.19):.415)+(Math.hypot(...finish[i])-mid)*ramp(f,.49,.67))
+ })
+ return {P,towers,grips,owners:(!s&&f<.17||s===3&&f>=.925)?[]:f<.22?original:receivers,receivers}
+}
+
+// One beat is one bait interval. Each committed snapshot keeps its original
+// coordinates, including while the next set is being baited.
+// Coordinates stay in the arena's 20-yalm reference frame. Every ground run
+// consumes actual distance. A short run can finish before the mechanic resolves.
+const runSpeed=6
+const spanOf=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+function travel(path,seconds,window=Infinity){
+ let length=0
+ for(let n=1;n<path.length;n++)length+=spanOf(path[n-1],path[n])
+ if(seconds<=0)return path[0]
+ let distance=seconds*Math.max(unit*runSpeed,length/window)
+ if(distance>=length-1e-7)return path.at(-1)
+ for(let n=1;n<path.length;n++){
+  const gap=spanOf(path[n-1],path[n])
+  if(distance<gap)return between(path[n-1],path[n],distance/gap)
+  distance-=gap
+ }
+ return path.at(-1)
+}
+const walk=(p,q,now,start,end=Infinity)=>travel([p,q],now-start,end-start)
+
+// One pull. Status, sign, partner and destination all reference the same role.
+// Keep role order independent of the priority line or the order of the markers.
+const armDeal=[
+ [5,3425,'a1','西'],[6,3425,'a2','西南'],[7,3425,'a3','東南'],[3,3425,'a4','東'],
+ [2,3426,'b1','西北'],[1,3426,'b2','東北'],[0,0,'s1','西北'],[4,0,'s2','東北']
+].map(([i,effect,key,note])=>Object.freeze({i,effect,key,note}))
+const armStart=9.3,armMark=10.06,armMove=11.15,whiteHit=27.3,violetHit=28.4
+const armSignAt=i=>armMark+[.27,.14,.04,.37,.46,0,.17,.32][i]
+function armsFrame(now,k){
+ // Example with the first fists at NE, S and NW. Stay beyond the
+ // 12–18 band on both third pulses. Step in only after its resolution.
+ const radius=19.48-3.0*(ramp(now,18.52,19.02)-ramp(now,20.53,21.03))
+ // Moogle assigns signs in place, without forming the priority line.
+ const bearings=k===1?[-8,8,-18.5,98,18.5,-98,-142,142]:[-13.25,13.25,-13.25,98,13.25,-98,-142,142]
+ const finish=k===1?[-43,43,-55,77,55,-77,-163,163]:[-49,49,-49,77,49,-77,-163,163]
+ const crowd=[[-17,-52],[30,-39],[-67,-33],[82,32],[79,-14],[-86,29],[-33,47],[22,54]]
+ return bearings.map((a,i)=>{
+  const dest=pt(a,radius*unit)
+  if(now>=26.68){
+   const end=pt(finish[i],16.83*unit)
+   return walk(dest,end,now,26.68,28.64)
+  }
+  if(k===1)return walk(crowd[i],dest,now,armMove)
+  const slot=high.indexOf(i)
+  const origin=[(slot-3.5)*40,-16]
+  if(slot<4)return walk(origin,dest,now,10.3)
+  const gate=[[-47,41],[-10,66],[70,65],[126,24]][slot-4]
+  return travel([origin,gate,dest],now-10.51)
+ })
+}
+
+// Six stationary emitters. The arrow and every pulse use the same signed
+// rotation in field coordinates (positive = clockwise).
+// Eye-north drawing positions from Lily 25-27, Moogle 02:45, 05:24,
+// 07:15 and Kinda Awk 01, 03, 04. Only blue pairs differ in length.
+const deltaClear=79.7,deltaWorldClear=89+5,deltaSecond=deltaWorldClear+2.5/runSpeed
+const deltaFirst=k=>deltaClear+(2*Math.abs(deltaAnchor(k)[1])/unit-2)/runSpeed
+// 3 is the west-side intercardinal. The holders wait through the monitor hit.
+function deltaAnchor(k){
+ return k===0?[8*unit,16*unit]:wayCoords(marks.find(m=>m[0]==='3'))
+}
+function deltaPunch(k,now){
+ const [outer,inner,tall,short,localIn,localOut,stretch,blueX,greenX]=[
+  [13.3,5.8,9.25,4,5.9,12.85,9.25,9.2,9.2],
+  [13,9.1,6.8,2.55,6,12,9.7,9.65,9.2],
+  [14.6,8.6,8.45,4.2,7.7,13.9,8.45,14.6,13.9]
+ ][k]
+ const side=(x,y)=>[x*unit*(k===1?-1:1),y*unit]
+ return all.map(i=>{
+  const down=i%2?1:-1,blue=i<4
+  const swap=blue&&(k===1?i<2:i>=2)
+  const long=blue&&(k===2?i<2:i>=2)
+  const x=blue?-(i<2?outer:inner):i<6?localIn:localOut
+  const y=down*(blue?long?tall:short:stretch)
+  const start=side(x,y)
+  const aligned=side(blue?-blueX:greenX,blue?(swap?-y:y):down*(k===2?stretch:9.2))
+  if(now<61.2){
+   if(!swap)return walk(start,aligned,now,55.15)
+   return travel([start,side(x,-y),aligned],now-54.05)
+  }
+  return long?walk(aligned,side(-blueX,Math.sign(aligned[1])*short),now,61.24):aligned
+ })
+}
+function deltaHand(pos,dir,now){
+ const c=dir>0?'#ffac53':'#54f1fc',label=dir>0?'順時針':'逆時針'
+ const spin=(now-58.4)*110*dir
+ const arrow='<path d="M-12 0 A12 12 0 1 1 9 8" fill="none" stroke="'+c+'" stroke-width="3.3" stroke-linecap="round"/><path d="M3 12 L8 1 L15 10 Z" fill="'+c+'"/>'
+ return g(pos,'<g data-rotation="'+dir+'" aria-label="'+label+'"><title>'+label+'</title>'+
+  circle(O,18,'#0a1426',2,'#081523',.96)+g(O,'<g transform="scale('+dir+' 1)">'+arrow+'</g>',spin)+
+  txt(O,dir>0?'順':'逆',c,12)+'</g>')
+}
+
+const pantoTeams=[[1,0,6,2],[3,5,7,4]]
+// A single opposing pair is visible. The first is displayed for four
+// seconds. Each later pair is visible only after the previous one fires.
+const pantoFirst=71.3,pantoTurn=75.3
+const pantoStage=now=>now<pantoFirst-1e-6?0:now<pantoTurn-1e-6?1:2
+const pantoLock=n=>81.25+2*n
+const pantoLast=8
+function pantoCones(now,v,spin){
+ if(!pantoStage(now))return ''
+ const t=now-pantoTurn,n=Math.floor((t+1e-6)/2)+1
+ const axis=i=>(v?0:-90)+spin*i*30
+ const band=(i,colour,opacity,attr)=>{
+  const path=[0,180].map(a=>sector(axis(i)+a,60,205,colour).replace('fill-opacity=".19"','fill-opacity="'+opacity+'"')).join('')
+  return '<g data-'+attr+'="'+i+'">'+path+'</g>'
+ }
+ let out=''
+ const next=Math.max(0,n),impact=pantoTurn+2*next
+ if(next<=13&&now<impact-.24){
+  const fade=1-ramp(now,impact-.47,impact-.24)
+  out+='<g opacity="'+fade+'">'+band(next,'#ffaf34',.34,'fan')+'</g>'
+ }
+ const prev=n-1,age=t-2*prev
+ if(prev>=0&&prev<=13&&age<1.25){
+  const alpha=1-ramp(age,.24,1.25)
+  out+='<g opacity="'+alpha+'">'+band(prev,'#9addff',.35,'fan-hit')+'</g>'
+ }
+ return out
+}
+function pantoPositions(now,k,v,spin){
+ const initial=v?(k===0?90:-90):0
+ const P=[]
+ pantoTeams.forEach((team,j)=>{
+  const north=initial+180*j
+  const place=(a,r)=>pt(north+spin*a,r*unit)
+  const start=l=>pt(north,(l?8:4.35)*unit)
+  // At impact n=0 the resolving cone leaves [30,150]. Use 6° of
+  // clearance on both sides. For the next step both edges turn together.
+  const edge=(n,front)=>place(30*n+(front?144:36),front?11.45:11.65)
+  const back=n=>edge(n,false),lead=n=>edge(n,true)
+  const beat=Math.max(-2,Math.min(10,Math.floor((now-79.3)/2+1e-7)))
+  const tick=79.3+beat*2
+  const rear=now<pantoTurn?null:walk(beat===-2?start(1):back(beat-1),back(beat),now,tick+.10)
+  team.forEach((i,l)=>{
+   if(now<pantoTurn){
+    // Read the numbers without preselecting clockwise or counterclockwise.
+    const home=pt(j*180,(l?8:4.35)*unit)
+    P[i]=walk(home,start(l),now,pantoFirst)
+    return
+   }
+   const n=3*l,hit=81.3+2*n,age=now-hit
+   let p=rear
+   if(l===0&&age<=.1){
+    p=walk(beat===-2?start(0):lead(beat-1),lead(beat),now,beat===-2?tick:tick+.10)
+   }else if(l>0&&age<=.1&&now>=pantoLock(n-2)+.09){
+    // First bait with the rear group, second on the inside, then take
+    // the next opening at the front without crossing the previous puddle.
+    const inner=place(30*n+60,2.5)
+    p=now<pantoLock(n-1)+.09
+     ?walk(back(n-2),inner,now,pantoLock(n-2)+.09,pantoLock(n-1)-.04)
+     :walk(inner,lead(n),now,pantoLock(n-1)+.09,pantoLock(n)-.04)
+   }else if(age>.1&&l===3){
+    // No return on the fourth missile. Stay ahead through the last fan.
+    p=travel([lead(n),place(30*n+160,16),place(30*n+172,17.8)],age-.10)
+   }else if(age>.1&&age<4.10){
+    const out=place(30*n+140,17.55)
+    const turn=place(30*n+121,16.4)
+    p=age<1.21?walk(lead(n),out,age,.10):travel([out,turn,back(n+2)],age-1.21,2.86)
+   }
+   P[i]=p
+  })
+ })
+ return P
+}
+function pantoFrame(s,f,k,v,spin){
+ const now=timeMap('panto',s+f),stage=pantoStage(now)
+ const time=(now-81.3)/2,round=Math.round(time/3)
+ const hit=round>=0&&round<=3&&time>=3*round-1e-6&&time<3*round+.14
+ const P=pantoPositions(now,k,v,spin)
+ const drops=[]
+ for(let m=-1;m<=pantoLast;m++){
+  const lock=pantoLock(m),age=now-lock
+  if(age< -1e-6||age>=3.82)continue
+  const pts=pantoPositions(lock,k,v,spin)
+  drops.push({n:m,pts,lock,burst:age>=3-1e-6,age,visible:age<2.66})
+ }
+ const flame=Math.max(-3,Math.min(10,Math.ceil(time-1e-7)))
+ const initial=v?(k===0?90:-90):0
+ return {P,drops,hit,round,stage,flame:stage<2?(v?0:-90):initial+spin*flame*30,time}
+}
+let rotation=1
+
+function kyriosTime(s,f){
+ const t=timeMap("kyrios",s+f)-108
+ const hits=[0,2.1,4.1,6.2,8.3]
+ return {pulse:hits.findIndex(x=>t>=x-.001&&t<x+.42)+1,beam:s===1?t>=-.001&&t<.48:t>=8.799&&t<9.35}
+}
+// One simultaneous P2 hit per boss. P5 always has one cast and a follow-up.
+const firewallTeams=[[0,2,4,6],[1,3,5,7]]
+const firewallBoss=()=>[[-3*unit,0],[3*unit,0]]
+const solarHits={fire:[14.5],ray:[23.6,26.8],dworld:[105.2,108.5],sworld:[194.3,197.4],olast:[276.8,279.9]}
+// Indices into tankNames. A null slot means two mitigated hits on separate tanks.
+const rayIds=['ray','dworld','sworld','olast'],rayWhen=['Δ 前','Σ 前','Ω 前','盲信前']
+const invuln=['死鬥','神聖領域','行屍走肉','超火流星']
+const jobShort=['戰','騎','暗','槍']
+let mogPlan=0
+const rayJobs=()=>jobPair
+const jpPair=()=>jobPair.slice().sort().join('')
+const mogAllowed=(axis,pair)=>axis===0||(axis===1?pair.includes(0):!pair.includes(1))
+const rayAtStep=(id,i)=>id==='ray'||(id==='dworld'||id==='sworld')&&i===4||id==='olast'&&i===2
+function rayPlan(k){
+ const jobs=rayJobs(k)
+ const [first,second]=[1,3,2,0].filter(i=>jobs.includes(i))
+ // Only the PLD/GNB and DRK/GNB Japanese samples are documented.
+ if(!k)return jpPair()==='23'?[null,3,2,null]:[first,second,null,null]
+ if(k===1){
+  if(mogPlan===1)return [first,null,0,null]
+  if(mogPlan===2)return [null,first,second,null]
+  return [first,second,null,null]
+ }
+ if(second===0)return first===2?[null,2,0,null]:[first,null,0,null]
+ return [first,second,null,null]
+}
+function solarRounds(k){
+ const jobs=rayJobs(k),plan=rayPlan(k)
+ // For a swap at the pull, finish the swap on the next invuln owner.
+ let owner=plan[0]!==null?jobs.indexOf(plan[0]):plan[1]!==null?1-jobs.indexOf(plan[1]):0
+ return plan.map((job,n)=>{
+  const swap=job===null,previous=owner
+  const first=swap?owner:jobs.indexOf(job),second=swap?1-first:first
+  owner=second
+  const skill=swap?'減傷換坦':invuln[job]
+  return {n,previous,first,second,job,skill,swap,prepare:previous!==first,
+    label:swap?roles[first]+' → '+roles[second]+' 換坦':roles[first]+' '+skill,
+    summary:swap?'換坦':roles[first]+' 無敵'}
+ })
+}
+const solarRound=(id,k)=>solarRounds(k)[rayIds.indexOf(id)]
+const solarFirst=(id,k=0)=>solarRound(id,k).first
+function solarSlots(id,k){
+ const {first,swap}=solarRound(id,k)
+ const rear=[0,67]
+ return all.map(i=>swap&&i<2?[i?71:-71,-98]:!swap&&i===first?[0,-82]:rear)
+}
+function solarAdvice(id,k){
+ const {n,previous,first,second,skill,swap,prepare}=solarRound(id,k)
+ const a=roles[first],b=roles[second]
+ const pre=prepare?'讀條前由 '+roles[previous]+' 把一仇交給 '+a+'。':a+' 保持一仇。'
+ return pre+(swap?b+' 在讀條中挑釁，'+a+' 退避。兩坦分開開減傷，'+a+' 接第一擊，約 3 秒後 '+b+' 接第二擊。':a+' 在正北用'+skill+'覆蓋兩擊。'+roles[1-first]+' 留在王背後和人群一起，不挑釁。')
+}
+function solarMit(id,k){
+ const {n,swap}=solarRound(id,k)
+ if(!swap)return ''
+ if(k===0&&jpPair()==='13')return n===2?'騎士開全減傷，絕槍戰士吃支援並保留星雲。Σ 遠近世界時可提早開鐵壁。':'絕槍戰士開全減傷，騎士搭配隊友支援。'
+ if(k===2&&!rayJobs(k).includes(0))return n===2?'Σ 手臂雷射判定時提早開鐵壁。MT 配補師支援，ST 加開 30% 減傷。':'雙坦再開鐵壁。MT 加開 30% 減傷，ST 配補師支援。'
+ return k===2||k===1&&mogPlan?'兩坦各自開足減傷。':''
+}
+function solarAt(id,now,k=0){
+ const times=solarHits[id]
+ if(!times)return null
+ const simultaneous=id==='fire'
+ for(const [index,impact] of times.entries()){
+  const start=index?times[0]+.56:impact-5
+  const hold=simultaneous?.99:index?.66:.56
+  if(now<start-1e-6||now>=impact+hold-1e-6)continue
+  const hit=now>=impact-1e-6
+  const round=simultaneous?{}:solarRound(id,k)
+  return {...round,index,simultaneous,hit,targets:simultaneous?[0,1]:[index?round.second:round.first],impact,start,progress:index?1:ramp(now,start,impact),
+          casting:!index&&!hit,provoke:!!round.swap&&!index&&!hit&&now>=start+1.5-1e-6,
+          age:ramp(now,impact,impact+hold),name:simultaneous?'太陽射線':index?'太陽射線・第二擊':'太陽射線・第一擊'}
+ }
+ return null
+}
+
+function solarDiagram(id,now,P,k){
+ const q=solarAt(id,now,k)
+ if(!q||id==='fire'&&q.hit)return ''
+ const {hit,targets,index,age,progress,name}=q
+ const throb=.5+.5*Math.cos(22*progress)
+ let burst=''
+ for(const i of targets){
+  const p=P[i],radius=5*unit
+  let fx=''
+  if(!hit){
+   if(!index){
+    fx+=circle(O,radius,'#ff384a',3,'#ff1828',1,'fill-opacity=".24"')
+    fx+=circle(O,radius-3,'#ff9293',1,'none',.76)
+    fx+=circle(O,radius*(.8+.16*throb),'#ff4857',3.3,'none',.65)
+    const y=-38-throb*3
+    fx+=g([0,y],'<path d="M-12 -18L0 -9L12 -18V-9L0 1L-12 -9Z M-12 -6L0 3L12 -6V2L0 13L-12 2Z" fill="#fff1d4" stroke="#ff233e" stroke-width="2.5" stroke-linejoin="round"/>')
+   }
+  }else{
+   fx+=circle(O,radius,'#ff634c',3.2,'#ff2727',1,'fill-opacity="'+(.32+.38*(1-age))+'"')
+   fx+=circle(O,radius-3,'#ffe3bf',2.2)
+   for(const ratio of [0,.35,.7]){
+    const r=radius*(.4+.59*((age*1.6+ratio)%1))
+    fx+=circle(O,r,'#fff7db',3.2,'#ff8251',.74*(1-age*.8),'fill-opacity=".25"')
+   }
+   fx+=seq(12).map(j=>line(pt(30*j,22),pt(30*j,radius-3),'#fff5e4',2.8,(1-age)*.85)).join('')
+  }
+  burst+=`<g data-solar-target="${i}" data-solar-phase="${hit?'hit':index?'next':'cast'}"><title>${roles[i]}　${name}</title>${g(p,fx)}</g>`
+ }
+ const text=q.simultaneous?'太陽射線':hit?roles[targets[0]]+' ・ '+(index?'第二擊':'第一擊'):
+   index?'追加攻擊 → '+roles[targets[0]]:!q.swap?'太陽射線 ・ '+roles[q.first]+' '+q.skill:q.provoke?'太陽射線 ・ '+roles[1-q.first]+' 挑釁':'太陽射線 ・ 鎖定 '+roles[q.first]
+ const width=196
+ const label=rect(-104,-16,208,q.casting?35:30,'#180e1b',.95,7)+txt([0,q.casting?-2:0],text,hit?'#ffe6be':'#fff6f0',14.6)
+ const gauge=q.casting?'<g data-solar-cast="true">'+rect(-width/2,10,width,3,'#6f3742',1,1.5)+rect(-width/2,10,Math.max(.2,width*progress),3,'#ff8773',1,1.5)+'</g>':''
+ return burst+g([0,-173],label+gauge)
+}
+
+// All movement keys are polar coordinates in yalms, before the arena transform.
+// The four orientations and pair members form one worked example, shared by all guides.
+const hwTimes=[65.4,86.4,107.5,128.8],hwAxis=[0,90,0,-90]
+const hwJobs=['大圈','分攤','近線','遠線']
+const hwPairs=n=>hwJobs.map(name=>{
+ const i=hwCycle.findIndex(row=>row[n]===name)
+ return [2*i,2*i+1]
+})
+function hwEvents(n){
+ const tower=hwTimes[n],last=n===3
+ // Only the tower and cast have fixed times. The contact, patch and rot times
+ // below follow the route in this example. A fresh colour lives for 27 seconds.
+ const contact=last?Infinity:tower+1.5
+ const expiry=n?hwTimes[n-1]+1.5+27:41.3+3+27
+ return {tower,last,contact,expiry,appear:tower-10,active:tower-(last?1.7:1.1),
+  near:last?tower-1.3:tower+4.32,far:last?tower+4.7:tower+1.5}
+}
+const hwTracks=new Map()
+function hwPaths(k){
+ if(hwTracks.has(k))return hwTracks.get(k)
+ const paths=all.map(()=>[])
+ const add=(id,t,a,r,lane='')=>{
+  const path=paths[id]
+  // Angles are deliberately unwrapped so paired runners keep their order across north.
+  path.push({t,a,r,lane})
+ }
+ const bigRing=15.6,shareRing=k===1?12.502:14.6
+ for(let n=0;n<4;n++){
+  const [big,share,local,far]=hwPairs(n)
+  const {tower:T,appear:S,expiry:X,near,contact,last}=hwEvents(n)
+  for(let j=0;j<2;j++){
+   const z=j?1:-1,axis=hwAxis[n]
+   const key=(pair,time,angle,r,lane)=>add(pair[j],time,axis+angle*z,r,lane)
+   const a=big[j],b=share[j],c=local[j],d=far[j]
+   if(!n){
+    for(const [pair,angle] of [[big,69],[share,111],[local,24],[far,156]]){
+     key(pair,41.3,angle,12.5)
+     key(pair,44.3,angle,12.5)
+    }
+    key(local,45.35,24,8.3,'內')
+    key(far,46.08,156,4.6,'內')
+    key(local,48,39,8.3,'內')
+    key(far,48,150,4.6,'內')
+    key(big,45.3,69,bigRing,'外')
+    key(share,45.3,111,shareRing,'環')
+    key(big,48,84,bigRing,'外')
+    key(share,48,121,shareRing,'環')
+   }
+   for(const id of [a,b,c,d]){
+    const old=paths[id].at(-1)
+    add(id,S,old.a,old.r)
+   }
+   // Approach along lanes. Only leave the inner lanes after the Nisi holders have settled.
+   key(big,T-3.55,45,bigRing,'外')
+   key(share,T-3.75,155,shareRing,'環')
+   key(share,T-3.2,155,12.502,'環')
+   key(local,T-3.35,last?169:72.5,last?7:8.3,'內')
+   key(far,T-3.35,150,4.6,'內')
+   key(far,T-2.55,last?148:162,8.3,'內')
+   if(last)key(far,T-2.02,161,9.65,'內')
+   key(far,T-(last?1.25:1.76),168.5,12.502,'內')
+   if(last){
+    key(local,T-2,167,7.2,'內')
+    key(local,near,180,8.3,'合')
+    key(local,near+.12,180,8.3,'合')
+    key(local,T-.2,168.5,12.502,'內')
+   }else key(local,T-1.84,72.5,14.7,'內')
+   for(const id of [a,b,c,d]){
+    const p=paths[id].at(-1)
+    add(id,T+.24,p.a,p.r)
+   }
+   if(!last){
+    // In the marker example the big circle steps back to the nearest waymark.
+    // Stack holders stand still. Each blue-tether receiver walks THROUGH the holder.
+    const meet=13
+    key(big,T+1.05,45,meet,'交')
+    key(local,contact,45,meet,'交')
+    key(local,contact+.12,45,meet,'交')
+    key(far,T+1,168.5,12.502)
+    key(far,contact,155,12.502,'交')
+    key(far,T+3.15,118,12.502,'交')
+    key(local,T+3.07,45,8.25,'退')
+    key(local,near,0,5.5,'合')
+    key(local,near+.13,0,5.5,'合')
+    key(local,T+5.28,23,6.75,'退')
+    // Clear the old carriers' 5y bursts before changing lanes.
+    key(big,X+.24,45,meet)
+    key(share,X+.24,155,12.502)
+    key(local,X+.24,23,6.75)
+    key(far,X+.24,118,12.502)
+    key(big,X+2.52,45,4.6,'內')
+    key(share,X+1.54,155,8.3,'內')
+    key(local,X+2.48,23,bigRing,'外')
+    key(far,X+1.28,118,shareRing,'環')
+   }else{
+    key(local,T+1.8,149,4.9,'退')
+    key(far,T+2.9,168.5,12.502)
+    key(far,T+3.82,166,8.15,'退')
+    key(far,T+4.7,140,8.15,'退')
+    key(far,T+6.45,119,12.502,'退')
+    for(const id of [a,b,c,d]){
+     const pos=paths[id].at(-1)
+     add(id,137,pos.a,pos.r)
+    }
+   }
+  }
+ }
+ hwTracks.set(k,paths)
+ return paths
+}
+function hwPosition(path,t){
+ const i=path.findIndex(p=>p.t>=t-1e-7)
+ if(i<=0){
+  const {a,r}=path[i<0?path.length-1:0]
+  return {a,r,p:pt(a,r*unit),lane:''}
+ }
+ const x=path[i-1],y=path[i]
+ const route=Math.hypot((y.a-x.a)*Math.PI/180*Math.max(x.r,y.r),y.r-x.r)
+ // Finish the contact / final stretch on the break instead of arriving
+ // early and displaying a live strand across players already together.
+ const breaking=y.lane==='合'||y.t===hwTimes[3]+4.7
+ const u=route<1e-5?0:ramp(t,x.t,breaking?y.t:Math.min(y.t,x.t+route/runSpeed))
+ const a=x.a+(y.a-x.a)*u,r=x.r+(y.r-x.r)*u
+ return {a,r,p:pt(a,r*unit),lane:y.lane}
+}
+function hwState(k,now){
+ const n=hwTimes.reduce((index,time,i)=>now>=time-10-1e-6?i:index,0)
+ const e=hwEvents(n),pairs=hwPairs(n),axis=hwAxis[n],paths=hwPaths(k)
+ const xy=paths.map(path=>hwPosition(path,now))
+ const P=xy.map(o=>o.p)
+ if(now>137){
+  for(const i of all)P[i]=walk(P[i],pt(i?180:0,6.3*unit),now,137)
+ }
+ const towers=[-45,45,-135,135].map(a=>pt(axis+a,14*unit))
+ const colours=all.map(i=>{
+  const idx=pairs.findIndex(pair=>pair.includes(i))
+  if(idx<2&&now<e.expiry)return idx
+  if(idx>=2&&now>=e.contact-1e-6)return idx-2
+  return -1
+ })
+ return {...e,n,pairs,towers,paths,xy,P,colours}
+}
+// Rear Lasers. The angular offsets are clockwise from F or from the opposite
+// radius. Mirror only after assigning the fixed/rotating hand baits.
+let sigmaCross=0,sigmaOrigin=0
+function sigmaJobs(k,v){
+ const hands=k===1||k===0&&!v?['advance','back']:['back','advance']
+ return hands.concat(k===2?['north','south','inner','centre','outside','second']:['chase','outside','centre','inner','next','last'])
+}
+// [seconds from the first shot, degrees, yalms]. Each player can leave
+// the sweep independently. A plain F delays entry until after the cross.
+const sigmaRoute={
+ back:   [[-33.4,19.4],[-9.6,19.4],[[4.95,-37,18.8],[8.08,-37,18.8],[8.72,-45,18.8]]],
+ advance:[[-23.4,16.5],[0,16.5],[[5.1,22,14.8],[6.45,45,18.8]]],
+ chase:  [[-20.7,19.5],[9.6,19.5],[[5.46,33,14.1],[6.77,60,15.5],[8.03,84,18.8],[8.4,90,19]]],
+ north:  [[-20.7,19.5],[9.6,19.5],[[4.5,0,19]]],
+ outside:[[-21,19.25],[9.3,19.25],[[5.46,33,14.1],[6.77,60,15.5],[8.03,84,18.8],[8.4,90,19]]],
+ inner:  [[-29,14.4],[10.6,15.3],[[5.2,22,12.6],[6.68,51,10.9],[7.99,74,10.6],[8.6,90,10]]],
+ centre: [[-46,14.4],[-10.6,15.3],[[4.5,-19,12.5],[5.4,0,10]]],
+ next:   [[-34,19.25],[0,19.25],[[4.6,-8,17],[5.92,8.7,19.25]]],
+ last:   [[-47,19.25],[-9.3,19.25],[[4.9,-21,18.2],[5.96,-6,19.25]]],
+ south:  [[-47,19.25],[-9.3,19.25],[[5.1,-15,18.6],[6.1,0,19]]],
+ second: [[-34,19.25],[0,19.25],[[5.16,13,16.7],[6.78,45,17],[8.4,70,19]]]
+}
+function sigmaTrack(job,t,dir,cross){
+ const [start,blade,exits]=sigmaRoute[job],base=['advance','back','chase','north'].includes(job)?0:180
+ const route=cross?[[3.21,...start]]:[[.47,...start],[2.92,...blade],[3.21,...blade]]
+ route.push(...exits)
+ let [a,r]=start
+ for(let j=1;j<route.length;j++){
+  const [end,angle,radius]=route[j],u=ramp(t,route[j-1][0],end)
+  if(cross&&j===1&&u<1)return between(pt(base+dir*a,r*unit),pt(base+dir*angle,radius*unit),u)
+  a+=(angle-a)*u;r+=(radius-r)*u
+  if(u<1)break
+ }
+ return pt(base+dir*a,r*unit)
+}
+const sigmaShot=now=>Math.max(0,Math.min(14,Math.floor((now-170.6+1e-6)/.6)+1))
+function sigmaFrame(now,k,v,actual){
+ const t=now-170.6,dir=v?1:-1,shot=sigmaShot(now),jobs=sigmaJobs(k,v)
+ const source=t< -3?picture('stower',3,k,sigmaOrigin,1).P:null
+ const P=jobs.map((job,j)=>{
+  const pos=sigmaTrack(job,t,dir,sigmaCross)
+  if(!source)return pos
+  const start=source[actual[j]],mid=pt(angleOf(start),Math.hypot(...start)*.56)
+  return travel([start,mid,pos],t+13.5,10.44)
+ })
+ let fx='',core=''
+ if(t>=-12&&t<3.38)core+=tag([0,-10*unit],sigmaCross?'F 十字':'F 刀腳',gold)
+ if(t>=3.38&&t<10.6)core+=boss([0,-221],'F',gold)
+ if(t>=-3&&t<8.17){
+  const elapsed=t-(shot-1)*.6
+  fx+=g(O,rect(-6*unit,-220,12*unit,440,red,!shot?.12:elapsed<.27?.41:.17),dir*9*Math.max(0,shot-1))
+ }
+ if(t>=.86&&t<3.33){
+  const band=(x,y,w,h)=>rect(x*unit,y*unit,w*unit,h*unit,gold,t<3.095?.14:.43)
+  fx+=sigmaCross?band(-5,-21,10,42)+band(-21,-15,42,10):band(-21,-21,17,42)+band(4,-21,17,42)
+ }
+ if(t>=-12&&t<10.6){
+  for(const i of [0,1]){
+   const end=sigmaTrack(jobs[i],10,dir,sigmaCross),start=pt(end[0]>0?225:135,19*unit)
+   core+=tag(start,'手',cyan)
+   if(t>=8.84)fx+=g(start,rect(-3*unit,-432,6*unit,432,cyan,t<9.999?.14:.42),angleOf([end[0]-start[0],end[1]-start[1]]))
+  }
+ }
+ return {P,fx,core}
+}
+
+// The sixth cast snapshots the last puddle at 129.9. Its explosion is
+// three seconds later. Leave the snapshot, with the west lanes taking
+// the inside of the still-live fifth and sixth circles.
+// Face the boss from the party's final safe spot. MT goes left, ST right.
+// Keep these bearings for the subsequent auto-attacks. The boss can choose
+// only the two closest for the tank hits and the furthest for the stack.
+const diveBearing=i=>i===0?116:i===1?-116:0
+const diveHit=i=>pt(diveBearing(i),i<2?6.2*unit:151)
+// Hold just beyond waymark 2 for standard auto-attacks. At the
+// second dive, preserve the bearing relative to the final puddle.
+const autoRadius=()=>Math.hypot(...wayCoords(marks.find(m=>m[0]==='2')))+1.15*unit
+const autoST=()=>pt(135,autoRadius())
+const diveAuto=i=>pt(diveBearing(i),i===1?autoRadius():i===0?68:86)
+function diveExit(i,clock){
+ const start=pt(332,151)
+ // ST passes inside the fifth bait before turning right.
+ const route=i===0?[[9.62,start],[13.04,diveHit(i)]]:
+  [[9.62,start],[10.66,[-3.55*unit,-8.15*unit]],[12.61,diveHit(i)]]
+ for(let j=1;j<route.length;j++){
+  const [end,b]=route[j],[begin,a]=route[j-1]
+  if(clock<end)return between(a,b,ramp(clock,begin,end))
+ }
+ return diveHit(i)
+}
+
+function exaExit(i,k,clock){
+ const n=clockOrders[k].indexOf(i),tank=i<2
+ const start=pt(332,151),home=pt(45*n,(tank?15.65:12)*unit)
+ const yards=(x,y)=>[x*unit,y*unit]
+ const route=[[9.62,start]]
+ const inner=n===7
+ if(inner)route.push([10.86,yards(-5.2,-6.35)],[12.89,pt(315,8.35*unit)])
+ if(n===6)route.push([10.78,yards(-2.85,-7.97)])
+ if(n===5)route.push([10.77,yards(-4.82,-6.82)])
+ const [t,last]=route.at(-1)
+ const duration=Math.hypot(home[0]-last[0],home[1]-last[1])/unit/(tank?6:5.65)
+ route.push([t+duration,home])
+ for(let j=1;j<route.length;j++){
+  const [end,b]=route[j],[begin,a]=route[j-1]
+  if(clock<end)return between(a,b,ramp(clock,begin,end))
+ }
+ return home
+}
+
+// BNpcBase 15708/15712/15713/15717/15720/15725 all have positionals.
+// Radii in yalms = ModelChara.Radius * Scale. Zero degrees is map north.
+// The two luminous bands stop 45° either side of the rear. Leave the
+// interior transparent so tethers, floor patterns and bait circles stay visible.
+function targetArc(key,pos,radius,bearing){
+ const r=radius*unit,face=(bearing%360+360)%360
+ const arc=d=>'M'+pt(-135,d)+' A'+d+' '+d+' 0 1 1 '+pt(135,d)
+ const outer=arc(r),inner=arc(r-(radius<6?5.5:8.5))
+ const marker='M-7 0 L0 -9 L7 0 L0 -3 Z'
+ const shape=(path,c,w,opacity)=>'<path d="'+path+'" stroke="'+c+'" stroke-width="'+w+'" stroke-opacity="'+opacity+'"/>'
+ return '<g data-target-ring="'+key+'" data-radius="'+radius+'" data-facing="'+face+'" transform="translate('+pos+') rotate('+face+')" pointer-events="none" fill="none" stroke-linejoin="round">'+
+  shape(outer,'#66081f',5.7,.49)+shape(outer,'#f92544',4,.96)+shape(outer,'#ffe6de',1.45,.97)+
+  shape(inner,'#ab0b2e',2.9,.58)+shape(inner,'#ff7383',1.4,.96)+
+  '<path transform="translate(0 -'+r+')" d="'+marker+'" fill="#fff0df" stroke="#ff2944" stroke-width="1.55"/></g>'
+}
+// The opening auto-attacks use 31741 (one target, no area). Times are approximate
+// application frames relative to the raid timeline, not cast starts.
+const pullHits=[3.86,6.92,9.98,16.95,19.91]
+const openingTarget=0,loopBearing=0
+const pullHit=now=>pullHits.findIndex(t=>now>=t-1e-6&&now<t+.60)
+function approach(now){
+ const dest=loopPosition(-1).P
+ const P=dest.map(p=>walk([0,194],p,now,.31))
+ const start=[0,153],north=[0,-92],returnAt=11.18
+ P[openingTarget]=now<returnAt?walk(start,north,now,.38):walk(north,dest[openingTarget],now,returnAt)
+ const centre=walk([0,-9.8*unit],O,now,.85,2.78)
+ // Program Loop locks the opening bearing. Cast visibility ends separately.
+ const casting=now>=11&&now<15
+ const face=turnTo(180,loopBearing,ramp(now,3.08,3.72))
+ return {P,centre,face,casting}
+}
+function openerView(now){
+ const {P,centre,face,casting}=approach(now)
+ const hit=pullHit(now),mt=P[openingTarget]
+ let view=''
+ if(hit>=0){
+  const u=ramp(now,pullHits[hit],pullHits[hit]+.60)
+  const digits=(hit+1)+' / '+pullHits.length
+  const sparks=seq(8).map(i=>line(pt(i*45,19+u*9),pt(i*45,29+u*12),'#ffe7b9',2.7,1-u)).join('')
+  // The flash is confined to the target token. No AOE telegraph or travel path.
+  view+=g(mt,`<g data-auto-hit="${hit+1}" data-owner="${openingTarget}">${sparks}${rect(-17,-17,34,34,'#ffa676',.28*(1-u),6)}</g>`)
+  view+=tag([mt[0]+85,mt[1]],'普攻 '+digits,'#ffc083')
+ }
+ if(casting){
+  const gauge=rect(-94,-19,188,39,'#10192b',.97,6)+txt([0,-4],'循環程序','#fff',15)+rect(-82,10,164,3,'#284256',1,1)+rect(-82,10,Math.max(.1,164*ramp(now,11,15)),3,cyan,1,1)
+  view+=g([0,-168],gauge)
+ }
+ const together=spanOf(P[openingTarget],P[1])<1e-6
+ const groups=together?[[all,'8 人',cyan]]:[[all.slice(1),'7 人',cyan]]
+ return {P,centre,face,view,groups}
+}
+
+
+const hwLocked=new Map()
+function finalFacing(now,k,P){
+ if(now>172.09)return turnTo(0,angleOf(P[0]),ramp(now,172.09,172.6))
+ if(now<41.3||now>=160.2)return 0
+ let last=0
+ for(const [start,end] of [[41.3,55.4],[64.4,76.4],[85.4,97.5],[106.5,118.8],[127.8,142.1],[150.1,160.2]]){
+  if(now<start)return last
+  if(now<end)return turnTo(last,angleOf(P[0]),ramp(now,start,start+.44))
+  const key=k+'/'+end
+  if(!hwLocked.has(key))hwLocked.set(key,angleOf(hwState(k,end).P[0]))
+  last=hwLocked.get(key)
+ }
+ return 0
+}
+// Shared by the interactive timeline and the one-page guides.
+// M diagonal, next M +/-90, weapon one, weapon two, initial Diffuse axis,
+// monitor side and beetle cardinal. No list of pre-authored party paths.
+function makeOmegaKit(){
+ const base='3002000',valid=s=>/^[0-3][01][0-3][0-3][01][01][0-3]$/.test(s||'')
+ const normal=s=>valid(s)?s:base
+ const cardinal=['A','B','C','D']
+ const labels=['盾＋刀腳','盾＋杖','劍＋杖','劍＋刀腳']
+ const short=['盾刀','盾杖','劍杖','劍刀']
+ const types=['男一','男三','男七','女一']
+ const distances=['近','中','遠','近']
+ function evaluate(code){
+  const [first,turn,w1,w2,axis,tv,bug]=Array.from(normal(code),Number)
+  const other=(first+(turn?3:1))%4
+  const rounds=[w1,w2].map((w,n)=>{
+   const m=n?other:first,f=(m+2)%4
+   const blockNS=(axis+n)%2===1
+   // Only sword + blade legs uses the cardinal adjacent to the female clone.
+   const side=w===3?f:m
+   const dir=side%2===+blockNS?side:(side+1)%4
+   const range=[3.75,8.75,18.65,3.75][w]
+   const aim=cardinal[dir]
+   return {n,m,f,w,blockNS,dir,range,aim,weapon:labels[w],axis:blockNS?'南北':'東西',
+    note:aim+' 點'+distances[w]+'・'+types[w],tag:(n?'第二組':'第一組')+'　'+labels[w],
+    summary:'M 在 '+(m+1)+'，F 在 '+(f+1)+'。'+labels[w]+'，掃'+(blockNS?'南北':'東西')+'，站 '+aim+' 點'+distances[w]+'。'}
+  })
+  const clockwise=(rounds[1].dir-rounds[0].dir+4)%4===1
+  return {first,turn,other,tv,bug,rounds,clockwise,shift:clockwise?'順時針':'逆時針'}
+ }
+ function change(code,key,value){
+  const next=Array.from(normal(code),Number)
+  if(key==='random'){
+   for(const [i,count] of [4,2,4,4,2].entries())next[i]=Math.floor(Math.random()*count)
+   if(next.join('')===normal(code))next[4]^=1
+  }else if(key==='example')return '2030100'
+  else if(key==='reset')return base
+  else next[+key]=+value
+  return normal(next.join(''))
+ }
+ function controls(code,id){
+  const {first,rounds}=evaluate(code)
+  function row(label,key,list){
+   return '<div class="caseRow omegaRow"><div class="caseLead">'+label+'</div><div class="caseBtns" role="group" aria-label="'+label+'">'+list.map((name,n)=>
+    '<button type="button" data-omega="'+key+'" data-value="'+n+'" aria-pressed="'+(+code[key]===n)+'">'+name+'</button>').join('')+'</div></div>'
+  }
+  if(id==='oworld')return row('王電視',5,['照東','照西'])
+  if(id==='olast')return row('蟲的位置',6,['A 北','B 東','C 南','D 西'])
+  const head=n=>'<div class="omegaSub"><b>第'+(n?'二':'一')+'組</b><span>M 在 '+(rounds[n].m+1)+'　F 在 '+(rounds[n].f+1)+'</span></div>'
+  const m=i=>'M 在 '+(1+i%4)
+  return head(0)+row('男體方位',0,[0,1,2,3].map(m))+row('男女武器',2,labels)+
+   head(1)+row('男體方位',1,[m(first+1),m(first+3)])+row('男女武器',3,labels)+
+   row('中央掃射',4,['東西 → 南北','南北 → 東西'])+
+   '<div class="omegaActions"><button type="button" data-omega="random">隨機組合</button><button type="button" data-omega="example">莫古力實例</button><button type="button" data-omega="reset">重設</button></div>'
+ }
+ return {base,normal,valid,evaluate,change,controls}
+}
+const omegaKit=makeOmegaKit()
+let omegaCode=omegaKit.base
+
+
+const omegaActive=()=>omegaKit.evaluate(omegaCode)
+const omegaTime={pair1:215.9,pair2:219.9,light:219.8,weapon1:228.8,hit1:228.9,weapon2:232.7,hit2:233}
+const omegaPoint=r=>pt(90*r.dir,r.range*unit)
+const spinPoint=(p,n)=>{for(let j=0;j<n;j++)p=[-p[1],p[0]];return p}
+function omegaFormation(id,k){
+ const last=id==='olast',angle=last?omegaActive().bug:omegaActive().tv?3:1
+ if(id==='oworld'&&k===2){
+  const mirror=omegaActive().tv?-1:1
+  return [[117,-78],[117,78],[-20,-194],[-20,194],[-97,-21],[-20,97],[-185,-27],[-185,44]].map(([x,y])=>[x*mirror,y])
+ }
+ const head=last?[[-93,-168],[93,-168]]:[[-107,-140],[107,-140]]
+ const slots=[...head,[-194,12],[194,12],[0,102],[k===1?-102:102,8],[-24,190],[39,190]]
+ return id==='sworld'?slots:slots.map(p=>spinPoint(p,angle))
+}
+// The monitor and beetle use independent local norths. Keep each player's
+// actual last world position as the start of their next route.
+function omegaBlaster(k){
+ const bug=omegaActive().bug,orient=p=>spinPoint(p,bug),src=orient([0,-216])
+ const actors=worldOrder('olast',k),prior=worldOrder('oworld',k)
+ const before=omegaFormation('oworld',k),finish=omegaFormation('olast',k)
+ const start=actors.map(i=>before[prior.indexOf(i)])
+ const depart=timeMap('oworld',2),speed=runSpeed*unit
+ const lines=[-1,1].map((side,i)=>{
+  // Stage the old holders on the flanks. The incoming pair approach from
+  // inside the two segments, crossing behind the holders if changing sides.
+  const from=spinPoint(start[i],(4-bug)%4)
+  const crossing=from[0]*side<-100
+  const row=crossing?(side>0?82:-from[1]):from[1]>100?44:-42
+  const entry=orient([side*16,row])
+  const flank=orient([side*96,-48])
+  const to=finish[i],old=i+2
+  const run=depart+spanOf(start[i],entry)/speed
+  // Both old holders are on their flanks before contact. The signed
+  // perpendicular distance changes linearly over the runner's final leg.
+  // Transfer as the 33px icon touches that segment; keep moving through it.
+  const cross=p=>(flank[0]-src[0])*(p[1]-src[1])-(flank[1]-src[1])*(p[0]-src[0])
+  const distance=p=>cross(p)/spanOf(src,flank)
+  const d=distance(entry),u=(d-Math.sign(d)*16.5)/(d-distance(to))
+  const hit=run+spanOf(entry,to)*u/speed
+  const arrival=run+spanOf(entry,to)/speed
+  return {old,entry,flank,run,hit,arrival}
+ })
+ function at(now){
+  return start.map((p,i)=>{
+   // The remaining four take separate lanes behind the active lines.
+   if(i>=4){
+    const [x,y]=spinPoint(p,(4-bug)%4)
+    if(i>=6&&y<-150)return travel([p,orient([i===6?-90:90,150]),finish[i]],now-depart)
+    if(i===4&&x>120)return travel([p,orient([72,91]),finish[i]],now-depart)
+    if(i===5&&Math.abs(x)>120&&(x>0)===(k===1))return travel([p,orient([Math.sign(x)*124,k===1?-4:50]),finish[i]],now-depart)
+    return walk(p,finish[i],now,depart)
+   }
+   const {entry,flank,run,hit}=lines[i%2]
+   if(i<2)return now<run?walk(p,entry,now,depart):walk(entry,finish[i],now,run)
+   return now<hit?walk(p,flank,now,depart):walk(flank,finish[i],now,hit)
+  })
+ }
+ return {actors,lines,src,at}
+}
+function omegaBlasterMoments(k){
+ const {lines}=omegaBlaster(k)
+ const hits=lines.map(l=>l.hit).sort((a,b)=>a-b)
+ const times=[[timeMap('olast',0),'原持線者']]
+ if(hits[1]-hits[0]>.08)times.push([hits[0]+.001,'截第一條'])
+ times.push([hits[1]+.001,'兩條已截'],[Math.max(...lines.map(l=>l.arrival))+.03,'拉開'],[timeMap('olast',.77)+.06,'線爆炸'])
+ return times.map(([time,label])=>[poseAt('olast',0,time),label])
+}
+function omegaPosition(now){
+ const {rounds}=omegaActive(),start=[0,63],first=omegaPoint(rounds[0]),second=omegaPoint(rounds[1])
+ if(now<omegaTime.hit1+.055)return walk(start,first,now,omegaTime.pair2+.28,227.55)
+ // Follow the chord, without returning to the centre. Sprint for a long transfer.
+ const speed=Math.hypot(second[0]-first[0],second[1]-first[1])>21.5*unit?7.8:runSpeed
+ const startAt=omegaTime.hit1+.055
+ return between(first,second,ramp(now,startAt,startAt+spanOf(first,second)/(speed*unit)))
+}
+function omegaBody(now){
+ const aim=omegaPosition(now),angle=angleOf(aim),distance=Math.hypot(...aim)
+ return {pos:distance>8*unit?pt(angle,distance-8*unit):O,face:angle}
+}
+function omegaWeaponArea(r,hit){
+ // Relative to the M-centred diagonal. F faces through O. Its cross is
+ // centred on F, and the blade-legs leave an eight-yalm corridor.
+ const u=unit,angle=45+r.m*90,shield=r.w<2,staff=r.w===1||r.w===2
+ const c=hit?'#ffad62':'#ff826b',o=hit?.38:.20
+ const m=shield?circle([0,-10*u],25*u,c,30*u,'none',o)+circle([0,-10*u],10*u,c,1.8):
+  circle([0,-10*u],10*u,c,2,c,o)+circle([0,-10*u],10*u,c,1.6)
+ const f=staff?rect(-5*u,-26*u,10*u,54*u,c,o)+rect(-26*u,5*u,52*u,10*u,c,o):
+  rect(-35*u,-30*u,31*u,60*u,c,o)+rect(4*u,-30*u,31*u,60*u,c,o)
+ return g(O,m+f,angle)
+}
+function omegaClones(r,live){
+ const angle=45+r.m*90,c=live?gold:'#b6c8dc'
+ const pair=boss(pt(angle,10*unit),r.w<2?'盾':'劍',c)+boss(pt(angle+180,10*unit),r.w===1||r.w===2?'杖':'腳刀',c)
+ const markers=[0,1].map(j=>g(pt(angle+180*j,16.8*unit),txt(O,(r.n?'Ⅱ':'Ⅰ')+(j?' F':' M'),c,15))).join('')
+ return '<g data-omega-wave="'+(r.n+1)+'" opacity="'+(live?1:.74)+'">'+pair+markers+'</g>'
+}
+function omegaScene(now){
+ const {rounds}=omegaActive(),T=omegaTime,n=now<T.hit1+.055?0:1,r=rounds[n]
+ const point=omegaPosition(now)
+ let core=boss(O,now<T.pair1?'F':'Ω'),fx='',front=''
+ if(!n&&now>=T.pair1)core+=omegaClones(rounds[0],true)
+ if(now>=T.pair2)core+=omegaClones(rounds[1],!!n)
+ if(now>=T.light){
+  const axis=r.blockNS?0:90,hit=now>=(n?T.weapon2:T.weapon1)
+  const light=[axis,axis+180].map(dir=>sector(dir,120,340,hit?'#ffb147':red)).join('')
+  fx+='<g data-omega-pattern="'+[r.m,r.w,+r.blockNS].join('')+'">'+omegaWeaponArea(r,hit)+light+'</g>'
+  front+=[axis,axis+180].map(dir=>circle(pt(dir,20),5,'#ffedb0',1.5,'#ff9b44')).join('')
+ }
+ return {core,front,fx,P:all.map(()=>point)}
+}
+
+
+function phase5Target(now,k,P){
+ // Only 3D68 can be attacked. Its model changes to F after Sigma.
+ // M/F helpers, weapons, Final Omega and the beetle do not have attackable rings.
+ const cycle=now>=267.7&&now<exitClock.clear?'olast':now>=185.3&&now<235.6?'sworld':
+  now>=91.1&&now<124.7?'dworld':now>=15.6&&now<43?'ray':null
+ if(!cycle)return null
+ const name=cycle==='ray'||cycle==='dworld'?'M':'F'
+ const {previous,first,second}=solarRound(cycle,k)
+ const [impact]=solarHits[cycle]
+ const lead=cycle==='ray'?impact-5:{dworld:93.65,sworld:185.3,olast:267.7}[cycle]
+ const current=now<lead?previous:now<impact?first:second
+ const tankAngle=i=>angleOf(P[i]||P[first])
+ let pos=O,face=tankAngle(current)
+ // Lock Solar Ray to the original victim for the entire cast. Turn once
+ // the first shot resolves, never when Provoke changes the enmity table.
+ if(now>=impact&&now<impact+.35)face=turnTo(tankAngle(first),tankAngle(second),ramp(now,impact,impact+.35))
+ const reset={ray:33.9,dworld:115.6,sworld:204.6,olast:288.2}[cycle]
+ if(now>=reset)face=turnTo(face,0,ramp(now,reset,reset+.32))
+ if(cycle==='sworld'&&now>=210.7){
+  // The damageable F stays in play through both pairs of weapons. She
+  // follows the tank through both safe spots.
+  const q=omegaBody(now)
+  pos=q.pos;face=q.face
+ }
+ return {name,pos,face}
+}
+function alphaFacing(now,P,k){
+ // The two auto-attacks between casts follow the MT. Cosmo Meteor resets
+ // north. Use the MT's location, not the distant second auto-attack target.
+ if(now<72.8)return turnTo(180,0,ramp(now,exitClock.resume+18.8/runSpeed,exitClock.resume+18.8/runSpeed+.48))
+ const stackAngle=k===2?90:180
+ for(const shot of [144.3,178.2]){
+  if(now>=shot-.8&&now<shot+.8)return turnTo(0,stackAngle,ramp(now,shot-.8,shot-.35))
+ }
+ const auto=[[100.2,110.2],[145.1,152.5],[179.1,186.4],[213.2,223.2]]
+ for(const [from,to] of auto){
+  if(now>=from&&now<=to){
+   const mt=P[0]
+   return Math.hypot(...mt)>1?turnTo(from===145.1||from===179.1?stackAngle:0,angleOf(mt),ramp(now,from,from+.4)):0
+  }
+ }
+ return 0
+}
+function arenaTargets(id,now,k,v,P,core,s){
+ let rings=''
+ const add=(name,p,r,a)=>{rings+=targetArc(name,p,r,a)}
+ if(id==='pull'){
+  const {centre,face}=approach(now)
+  add('omega',centre,12.006,face)
+  core=boss(centre)
+ }else if(id==='loop'||id==='panto'||id==='kyrios'){
+  add('omega',O,12.006,loopBearing)
+ }else if(id==='fire'||id==='party'){
+  if(now<33.9){
+   core=''
+   firewallBoss().forEach((p,i)=>{
+    const name=i?'F':'M'
+    // Once Party Synergy locks the bosses in place, players move to
+    // their line-up independently. Do not aim at a moving queue slot.
+    const aim=angleOf([P[i][0]-p[0],P[i][1]-p[1]])
+    const a=id==='fire'?turnTo(180,aim,ramp(now,6.4,6.92)):0
+    add(name,p,5.01,a)
+    core+=boss(p,name)
+   })
+  }else if(id==='party'&&s===0)core=''
+ }else if(id==='limit'){
+  // 7B42 separates the bosses. 7B44 protects F until the real M dies.
+  // The M with the shield that jumps the tank is a different actor.
+  if(now<62.2)return {core:'',rings:''}
+  if(now<77.4){
+   const m=returningMale(now),f=O
+   const facing=(i,p)=>turnTo(angleOf(offset(P[i],-p[0],-p[1])),0,ramp(now,77,77.4))
+   add('M',m,5.01,facing(0,m))
+   add('F',f,5.01,facing(1,f))
+   core=spanOf(m,f)>42?boss(f,'F',red)+boss(m,'M',red):boss(between(f,m,.5),'M/F',red)
+   return {core,rings}
+  }
+  const separated=now>=85.5
+  const m=O,f=separated?[0,-10*unit]:O
+  add('M',m,5.01,separated?180:0)
+  if(now<87.4)add('F',f,5.01,separated?180:0)
+  core=(separated?boss(f,'F',red)+boss(m,'M',red):boss(O,'M/F',red))+core
+ }else if(id==='arms'||id==='hw'||id==='tv'){
+  if(now>=32.3)add('final',O,12.502,finalFacing(now,k,P))
+ }else if(id==='blue'||id==='rings'){
+  if(now>=7.1&&now<62.5)add('final',O,12.502,0)
+ }else if(['ray','delta','dworld','sigma','stower','sworld','omega','oworld','olast'].includes(id)){
+  const active=phase5Target(now,k,P)
+  if(active){
+   const {name,pos,face}=active
+   add(name,pos,5.01,face)
+   if(id==='ray'||id==='olast'||id==='dworld'||id==='sworld'||id==='sigma')core=boss(pos,name)
+   else if(id==='delta')core+=boss(pos,name)
+   else if(Math.hypot(...pos)>41)core+=boss(pos,name)
+  }else if(id==='olast'&&s>=2)core=''
+ }else if(['memory','arrow','exa','agun','dive','meteor','magic'].includes(id)&&now>=54.7&&now<=321.9){
+  add('alpha',O,13,alphaFacing(now,P,k))
+ }
+ return {core,rings}
+}
+const southWall=()=>[0,18.8*unit]
+const blindGather=()=>[0,4.6*unit]
+function blindExit(now,k,v){
+ const {cast,clear,push,land,cut}=exitClock
+ const ready=cast+3.12
+ const groupPoint=between(blindGather(),southWall(),ramp(now,push,land))
+ const P=now<ready?picture('olast',2,k,v,1).P.map(p=>walk(p,blindGather(),now,cast,ready)):all.map(()=>groupPoint)
+ const gathered=all.filter(i=>spanOf(P[i],groupPoint)<.01)
+ const groups=gathered.length>1?[[gathered,gathered.length+'人',cyan]]:[]
+ let note=''
+ if(now<clear){
+  const width=182
+  note=g([0,-149],rect(-101,-22,202,44,'#0a1220',.94,7)+txt([0,-6],'盲信　體力 ＜ 20%',gold,15)+rect(-width/2,10,width,3,'#67414b',1,1.5)+rect(-width/2,10,Math.max(.2,width*ramp(now,cast,clear)),3,'#ffb678',1,1.5))
+ }else if(now>=cut){
+  const fade=ramp(now,cut,cut+.39)
+  note='<g data-cutscene="p5" opacity="'+fade+'">'+circle(O,234,'none',0,'#050e1d',.86)+
+   txt([0,-40],'P5　→　P6',cyan,16)+txt(O,'過場動畫','#f0f5ff',26)+
+   txt([0,38],'距離 P6 可選取還有 '+Math.ceil(exitClock.end-now)+' 秒','#bccfe4',15)+
+   rect(-90,62,180,3,'#43546b',1,1.5)+rect(-90,62,180*ramp(now,cut,exitClock.end),3,cyan,1,1.5)+'</g>'
+ }
+ return {P,groups,note}
+}
+// f is the fraction of the current transition, in [0,1].
+// Compare target windows with encounter time, never with playback speed.
+function bridgeTargets(prevId,nextId,f,k,v,P){
+ const end=timing[prevId].at(-1)[1],start=timing[nextId][0][1]
+ const t=end+(start-end)*f
+ let id=nextId,now=t,core=boss()
+ switch(nextId){
+  case 'panto':return core+targetArc('omega',O,12.006,loopBearing)
+  case 'fire':case 'arms':return ''
+  case 'party':{
+   const p=firewallBoss()
+   return p.map((q,i)=>{
+    const name=i?'F':'M',angle=angleOf([P[i][0]-q[0],P[i][1]-q[1]])
+    return boss(q,name)+targetArc(name,q,5.01,turnTo(angle,0,ramp(f,0,.6)))
+   }).join('')
+  }
+  case 'blue':case 'ray':
+   // These three entries reset the encounter clock to a new phase.
+   now=start*f;break
+  case 'omega':id='sworld';break
+ }
+ const result=arenaTargets(id,now,k,v,P,core,0)
+ return result.rings?result.core+result.rings:''
+}
+
+function picture(id,s,k,v,f){
+ const now=timeMap(id,s+f),pulse=(time,width=.55)=>now>=time-1e-6&&now<time+width,elapsed=(start,end)=>ramp(now,start,end)
+ const scale=1
+ let panto=null
+ const groups=[],bonds=[],bond=(a,b,type,live=true)=>bonds.push([a,b,type,live])
+ let P=all.map(()=>O),badges=[],colors=[],fx='',front='',core=boss()
+ const on=(inds,pts)=>inds.forEach((i,j)=>P[i]=pts[j])
+ const mark=(inds,b,c)=>inds.forEach((i,j)=>{badges[i]=Array.isArray(b)?b[j]:b;colors[i]=c})
+ const areas=(ii,r=34,c=red)=>ii.forEach(i=>fx+=halo(P[i],r,c))
+ const beam=(a,w=6,c=red)=>g(O,rect(-w*unit/2,-210,w*unit,210,c,.22),a)
+ const lasers=(ii,c=red,w=['exa','agun'].includes(id)?8:6)=>ii.forEach(i=>fx+=beam(Math.atan2(P[i][0],-P[i][1])*180/Math.PI,w,c))
+ const point=(a,t,c=cyan,r=157)=>front+=tag(pt(a,r),t,c)
+ const clocks=(met=false,r=143)=>on(met&&k!==2?clockOrders[k].map(i=>i===0?6:i===6?0:i):clockOrders[k],arc(8,0,45,r))
+
+ const hit=(p,c=gold)=>fx+=halo(p,61,c)
+ const remote=v===0
+ if(s===4&&['dworld','sworld','exa','agun'].includes(id)){
+  const tankHits=id==='dworld'||id==='sworld'
+  const [first,second]={dworld:[105.2,108.5],sworld:[194.3,197.4],exa:[149.3,152.5],agun:[183.2,186.4]}[id]
+  const old=picture(id,3,k,v,.999)
+  P=tankHits?solarSlots(id,k):[[0,-67],autoST(),...all.slice(2).map(()=>[-56,71])]
+  P=P.map((p,i)=>walk(old.P[i],p,now,timeMap(id,4),first-.45))
+  if(tankHits)badges=old.badges.slice()
+  else groups.push([all.slice(2),'6人',cyan])
+
+ }else switch(id){
+ case 'pull':{
+ const scene=openerView(now)
+ P=scene.P;groups.push(...scene.groups);front+=scene.view
+ break}
+ case 'loop':{
+ const plan=loopTransfer(s,f)
+ P=plan.P
+ loopPairs.forEach((pair,i)=>mark(pair,''+(i+1),i===s?gold:i===(s+2)%4?'#dfa7ff':'#d6e4f4'))
+ if(!s){
+  if(spanOf(P[plan.receivers[0]],P[loopPairs[1][0]])<1e-6)groups.push([all,'8 人','#c4d9ea'])
+  else if(f<.268){
+   const rest=all.filter(i=>!plan.receivers.includes(i))
+   groups.push([rest,'6 人','#c4d9ea'],[plan.receivers,'3 號組','#d5adff'])
+  }else if(spanOf(P[plan.receivers[0]],P[plan.receivers[1]])<1e-6){
+   groups.push([plan.receivers,'3 號組','#d5adff'])
+  }
+ }
+ if((s||f>=.17)&&f<.83)plan.towers.forEach(p=>fx+=tower(p,gold,3*unit)+(f>=.77?halo(p,3*unit,gold):''))
+ plan.owners.forEach(i=>{
+  bond(O,i,'blast')
+  if(f>=.79&&f<.91)fx+=circle(P[i],15*unit,purple,1.8,purple,.29)
+ })
+ break}
+ case 'panto':{
+ const tick=pantoFrame(s,f,k,v,rotation)
+ panto=tick;P=tick.P
+ const {round,hit,drops}=tick
+ fx+=pantoCones(now,v,rotation)
+ for(const {n,pts,burst,age,visible} of drops){
+  if(!burst&&!visible)continue
+  const unique=new Map(pts.map(p=>[p.toString(),p]))
+  const delay=age-3
+  let art=''
+  for(const p of unique.values()){
+   if(!burst){
+    art+=circle(p,5*unit,'#ffbc57',2,'#ff9f3f44',1-ramp(age,2.49,2.66))
+   }else{
+    const flash=1-ramp(delay,.18,.39),smoke=1-ramp(delay,.45,.82)
+    art+=circle(p,5*unit,'#ff994a',2,'#ec5f2775',smoke)
+    art+=circle(p,unit*(.55+4.4*ramp(delay,0,.25)),'#b0e6ff',3,'#f8ffff',.84*flash)
+   }
+  }
+  fx+='<g data-puddle="'+(n+2)+'" data-state="'+(burst?'hit':'warning')+'">'+art+'</g>'
+ }
+ for(const team of pantoTeams){
+  const ids=team.filter((i,j)=>!(j===0&&now<81.58||j===3&&now>=99.3))
+  while(ids.length){
+   const i=ids.shift(),near=ids.filter(j=>spanOf(P[i],P[j])<1e-6)
+   if(near.length){
+    const same=[i,...near]
+    groups.push([same,same.length+'人',cyan])
+    for(const j of near)ids.splice(ids.indexOf(j),1)
+   }
+  }
+  team.forEach((i,j)=>mark([i],String(j+1)))
+  if(hit){
+   const missile=team[round],stacked=team[(round+2)%4]
+   fx+=beam(angleOf(P[stacked]),6,cyan)+circle(P[missile],5*unit,red,3,red+'70')+circle(P[missile],4.2*unit,'#ffdbd8',1.7)
+   colors[missile]=red;colors[stacked]=cyan
+  }
+ }
+ break}
+
+ case 'kyrios':{
+ const ii=[[6,4,2,3,5,7],[6,2,4,5,3,7],[2,4,6,7,5,3]][k]
+ on([0,1],[[0,-151],[0,-151]]);groups.push([[0,1],'雙坦',blue]);on(ii,arc(6,270,-36,104))
+ const aim=s===2?[6,4,5]:[2,3,7]
+ if(s){
+  const moment=kyriosTime(s,f)
+  if(moment.pulse)fx+=sector(0,120)
+  if(moment.beam)lasers(aim,gold)
+ }
+ break}
+ case 'fire':{
+ // Four closest to each boss, independent of the later Party Synergy sort.
+ core=firewallBoss().map((p,j)=>boss(p,j?'F':'M')).join('')
+ for(const [j,ids] of firewallTeams.entries()){
+  const sign=j?1:-1
+  const t=elapsed(2.3,2.51)
+  const dx=(1-t)*1.25
+  on(ids,ids.map((_,i)=>[sign*((i?6.85:5.95)+dx)*unit,(i?4.3:-6.35)*unit]))
+  groups.push([ids.slice(1),'3人',cyan])
+  if(now>=6.4-1e-6)mark(ids,j?'M':'F',gold)
+ }
+ if(now>=3.4&&now<6.4)front+=tag([0,-172],'防禦程序讀條',cyan)
+ break}
+ case 'party':case 'knock':{
+ const knock=id==='knock',far=knock?!!v:remote
+ const {left,right,movers,rows,targets,swap,post}=partyPlan(k,far)
+ const pairLines=()=>left.forEach((i,j)=>bond(i,right[j],'party'))
+ const startCols=psColumns.flat()
+ // All four staging points are expressed in one fixed world frame. Member
+ // indices never change when the weapon or the eye becomes the reference.
+ const opening=[],split=[],eye=[],safe=[]
+ if(k===1){
+  high.forEach((i,j)=>opening[i]=[(j-3.5)*40,0])
+  ;[left,right].forEach((col,j)=>{
+   col.forEach(i=>split[i]=[j?57:-57,0])
+  })
+ }else{
+  const cols=twoCols(58,54)
+  startCols.forEach((i,j)=>opening[i]=split[i]=cols[j])
+  const [a,b]=movers
+  split[a]=opening[b];split[b]=opening[a]
+ }
+ const view=!knock&&s>=2?weapons(weapon):null
+ rows.forEach((col,j)=>col.forEach((i,n)=>{
+  // Left and right hands of the weapon stack fan out to the matching
+  // lanes of the eye. The two far-end pairs graze the 16y beam.
+  const side=j?1:-1,outer=n===0||n===3
+  eye[i]=!far?[side*115,(n-1.5)*78]:
+    [side*(outer?10.1:18.1)*unit,(n<2?-1:1)*(outer?16.2:5.2)*unit]
+  if(view)safe[i]=view.points[2*n+j]
+ }))
+ core=''
+ if(!knock){
+  P=all.map(i=>{
+   if(s===0)return opening[i]
+   if(s===1){
+    const pass=movers.includes(i)?[[0,i===movers[0]?-33:33]]:[]
+    return travel([opening[i],...pass,split[i]],now-33.55,2.62)
+   }
+   if(s===2)return walk(split[i],safe[i],now,36.28,41.20)
+   return walk(safe[i],eye[i],now,41.55,47.48)
+  })
+  if(s===0&&k===1){
+   point(0,'面向 A',cyan,181)
+   for(const [n,i] of left.entries()){
+    const x=P[i][0],end=P[right[n]][0],h=[-51,61,-96,105][n]
+    fx+=line([x,0],[x,h],symbolColor[psSymbols[n]])+line([x,h],[end,h],symbolColor[psSymbols[n]])+line([end,h],[end,0],symbolColor[psSymbols[n]])
+   }
+  }else pairLines()
+  if(s===0&&k!==1)core=boss([-23,0],'M')+boss([23,0],'F')
+  if(s<2)movers.forEach(i=>fx+=circle(P[i],21,gold,2.5))
+  if(s===1)front+=tag([-87,-141],'左組')+tag([87,-141],'右組')
+  if(s===2){fx+=view.fx;core=view.labels}
+  // Priority columns and the eye spread have distinct positions. All eight
+  // share the same safe point for the weapon pair.
+  if(k===1&&s===1){
+   ;[left,right].forEach((col,j)=>{
+    const at=col.filter(i=>spanOf(P[i],split[i])<1e-6)
+    if(at.length>1)groups.push([at,at.length===4?(j?'右4':'左4'):at.length+'人',cyan])
+   })
+  }
+  if(s===2||s===3){
+   const at=all.filter(i=>spanOf(P[i],safe[i])<1e-6)
+   if(at.length>1)groups.push([at,at.length+'人',cyan])
+  }
+  const showShapes=now<37.2||now>=42.15
+  if(showShapes)mark(all,psDeal.map(n=>psSymbols[n]))
+  if(s>=3){
+   point(0,'大眼',cyan,192)
+   if(now<48.6){
+    fx+=rect(-8*unit,-205,16*unit,410,red,now<48?.105:.33)
+    for(const x of [-8*unit,8*unit])fx+=line([x,-205],[x,205],red,1.6,now<48?.58:.9)
+   }
+   if(pulse(47.7))areas(all,7*unit,purple)
+  }
+ }else if(s===0){
+  P=eye
+  pairLines()
+  mark(all,psDeal.map(n=>psSymbols[n]))
+  point(0,'原大眼',cyan,192)
+
+ }else{
+
+  // Fixed world coordinates. Eye at A. The new M at B is now relative north.
+  const north=90,angles=[north-90,north+(far?90:180)],radius=far?18.4:17
+  const clones=[-45,0,45,135,225].map(a=>pt(north+a,16*unit))
+  clones.forEach((p,i)=>{
+   if(pulse(59.1,.8))fx+=halo(p,10*unit,red)
+   core+=boss(p,i===1?'新M':'M',i===1?'#fff':red)
+  })
+  core+=boss(O,'F',gold)
+  fx+=pushCue(now,54.9,55.58)
+  if(s===1)front+=tag([167,32],'新北','#fff')
+  post.forEach((ids,j)=>{
+   const a=angles[j],start=pt(a,(radius-13)*unit),land=pt(a,radius*unit),groupAt=between(start,land,elapsed(54.9,55.58))
+   on(ids,ids.map(i=>s===1?walk(eye[i],start,now,50.8,54.86):groupAt))
+   const atSpot=ids.filter(i=>spanOf(P[i],groupAt)<1e-6)
+   if(atSpot.length>1)groups.push([atSpot,atSpot.length===4?(j?'右4':'左4'):atSpot.length+'人',j?gold:cyan])
+
+   if(pulse(59.1,.8))fx+=halo(land,6*unit,gold)
+  })
+  if(s>=2)bond(post[0][0],post[1][0],'party')
+ }
+ break}
+ case 'limit':{
+ const {sources,tanks}=limitPlan(k,v)
+ const sign=k===1?-1:1,bait=[0,sign*73],rest=all.slice(2)
+ const sword=v?45:315,shield=pt(sword+180,220),archer=pt(sword,222)
+ core=''
+ if(now<82.4){
+  const returning=regroupLB(k,now,bait)
+  P=returning.P;groups.push(...returning.groups)
+ }else if(s<3){
+  // The archer aims through the party's original bait point, not through the arena center.
+  const inside=between(O,bait,-.33)
+  const age=now-87.58
+  const ids=age>1e-7?rest:all
+  on(ids,ids.map(()=>s===2?walk(bait,inside,now,92.2):bait))
+  groups.push([ids,ids.length+'人',cyan])
+  if(!s)break
+  sources.forEach((p,i)=>{
+   // The first leg lies exactly on the selected live segment. On the first
+   // frame away from its shared endpoint the tank is already between the
+   // sword and the original target. Keep the line through the outward turn.
+   const grip=between(bait,p,4.25*unit/spanOf(bait,p))
+   P[i]=travel([bait,grip,tanks[i]],age)
+   const owner=spanOf(P[i],bait)>1e-6?i:(p[0]<0?4:5)
+   const to=P[owner]
+   core+=boss(p,'劍',gold)
+   if(now<95.6)bond(p,owner,'blade')
+   if(pulse(95.6,.72)){
+    const a=Math.atan2(to[0]-p[0],p[1]-to[1])*180/Math.PI
+    fx+=g(p,sector(a,90,480,red))
+   }
+  })
+  core+=boss(archer,'弓',gold)
+  if(now>=90.6&&now<96.25){
+   const a=Math.atan2(bait[0]-archer[0],archer[1]-bait[1])*180/Math.PI
+   fx+=g(archer,rect(-5*unit,0,10*unit,510,gold,now<95.7?.13:.41),a+180)
+  }
+ }else if(s===3||s===4){
+  // Face the shield clone. The original diagonal sets sword ownership only.
+  const hit=shieldTank,partner=1-hit,bearing=(sword+180)%360
+  const sides=[-1,1]
+  const hold=sides.map(dir=>pt(bearing+dir*31,7.65*unit))
+  const age=now-106.7
+  const party=between([0,-sign*73*.33],O,elapsed(97.8,98.57))
+  on(rest,rest.map(()=>party))
+  for(const i of [0,1]){
+   const a=angleOf(tanks[i]),dir=sides[i],end=bearing+dir*31
+   // Straight to the tangent, then around the target circle at running speed.
+   const delta=turnTo(a,end,1)-a,r=7.65*unit
+   const first=Math.sign(delta)*Math.min(Math.abs(delta),Math.acos(r/193)*180/Math.PI)
+   const count=Math.max(1,Math.ceil(Math.abs(delta-first)/3))
+   const arc=Array.from({length:count+1},(_,n)=>pt(a+first+(delta-first)*n/count,r))
+   P[i]=travel([tanks[i],...arc],now-97.82)
+   if(age>.12){
+    if(i===hit){
+     const edge=end+dir*126*ramp(age,.12,3.08)
+     const radius=7.65+.52*ramp(age,.12,1.08)+.48*ramp(age,2.25,3.17)
+     P[i]=pt(edge,radius*unit)
+    }else{
+     const arc=end+dir*21*ramp(age,.12,.86)
+     P[i]=pt(arc,(7.65+.59*ramp(age,.12,.73))*(1-ramp(age,.86,2.31))*unit)
+    }
+   }
+  }
+  if(age<2.31)groups.push([rest,'6人',cyan])
+  else groups.push([[partner,...rest],'7人',gold])
+  if(age<0)core+=boss(shield,'M 盾',red)
+  else{
+   if(age<.52)fx+=halo(hold[hit],5*unit,red)
+   if(age>=.41)core+=boss(hold[hit],'M',red)
+   else core+=boss(shield,'M 盾',red)
+
+   fx+=flareImpact(O,now-109.7)
+   if(pulse(110,.7))fx+=halo(O,6*unit,gold)
+  }
+
+ }else{
+  P=all.map(()=>[0,0])
+  groups.push([all,'8人',cyan])
+  if(pulse(120.3,.86))fx+=halo(O,20*unit,purple)
+  point(180,'團減',cyan,175)
+ }
+ break}
+ case 'arms':{
+ core=''
+ const whites=armDeal.filter(m=>m.effect===3426).map(m=>m.i)
+ const purples=armDeal.filter(m=>m.effect===3425).map(m=>m.i)
+ const beats=[14.3,16.4,18.4,20.4,22.4,24.5,26.6,28.7]
+ P=armsFrame(now,k)
+ if(k!==1)for(const pair of [[2,0],[1,4]]){
+  if(spanOf(P[pair[0]],P[pair[1]])<.0001)groups.push([pair,'2人',gold])
+ }
+ if(now<whiteHit-1e-6)mark(whites,'白')
+ if(now<violetHit-1e-6)mark(purples,'紫','#d2a3ff')
+ beats.forEach((t,i)=>{if(pulse(t,.53))fx+=circle(O,(3+6*(i%4))*unit,red,6*unit,'none',.38)})
+ for(const j of [0,1]){
+  const det=[26.4,28.9][j]
+  if(now>=[12.3,15.4][j]&&now<det+.5)for(const p of arc(3,j?0:60,120,14.8*unit)){
+   fx+=circle(p,10,j?red:gold,2)
+   if(now>=det-2)fx+=circle(p,11*unit,j?red:gold,2,j?red:gold,now>=det?.34:.13)
+  }
+ }
+ if(pulse(whiteHit,.64))for(const i of whites)fx+=halo(armsFrame(whiteHit,k)[i],6*unit,gold)
+ if(pulse(violetHit,.65))for(const i of purples)fx+=halo(armsFrame(violetHit,k)[i],6*unit,purple)
+ break}
+ case 'hw':{
+ const h=hwState(k,now),{n,last,appear,active,tower:T,near,far,expiry,contact,towers,pairs,colours}=h
+ const [big,share,local,remote]=pairs
+ const A=v?red:blue,B=v?blue:red,tones=[A,B,green,'#84bbff']
+ P=h.P
+ if(now>=137){
+  const together=all.slice(1).filter(i=>spanOf(P[i],pt(180,6.3*unit))<.0001)
+  if(together.length>1)groups.push([together,together.length+'人',cyan])
+  if(now>=157.4){
+   tvProfile(k,0).order.forEach((i,n)=>P[i]=walk(P[i],[k===1?-94:0,n*42-147],now,157.4))
+  }
+  if(pulse(150.1,.95))fx+=halo(O,20*unit,purple)
+  break
+ }
+ const ready=now>=active-1e-6,after=now>=T-1e-6
+ if(now>=appear-1e-6&&now<T+.22)towers.forEach((p,i)=>fx+=tower(p,i<2?A:B,6*unit))
+ const next=now>=expiry+.18&&!last
+ const assignments=next?hwPairs(n+1):pairs
+ assignments.forEach((ids,j)=>mark(ids,['大','分','近','遠'][j],tones[j]))
+ if(after&&!next){
+  mark(big,'',A);mark(share,'',B)
+  if(!last){mark(local,'大',A);mark(remote,'分',B)}
+  else{mark(local,'',green);mark(remote,'','#84bbff')}
+ }
+ if(now>=appear-5&&now<near-1e-6)bond(...local,'local',ready)
+ if(now>=appear-5&&now<far-1e-6)bond(...remote,'remote',ready)
+ if(pulse(T,.54)){
+  big.forEach(i=>fx+=circle(P[i],20*unit,A,2.5,A,.94,'fill-opacity=".135"'))
+  areas(share,5*unit,B)
+ }
+ if(pulse(expiry,.74)){areas(big,5*unit,A);areas(share,5*unit,B)}
+ if(pulse(near,.46)||pulse(far,.46))fx+=circle(O,20*unit,pulse(near,.46)?green:'#84bbff',3.8)
+ for(const i of all){
+  const j=colours[i]
+  if(j<0)continue
+  const c=tones[j]
+  fx+=circle(P[i],22,c,3,'none',1,now<44.3?'stroke-dasharray="3 4"':'')
+  if(after)badges[i]=now>=contact-1e-6&&local.concat(remote).includes(i)?(j?'分':'大'):{src:statusSrc(c===red?3526:3429),label:c===red?'紅毒':'藍毒'}
+ }
+ const mergeWhenTogether=(a,b,label,c)=>{
+  if(spanOf(P[a],P[b])>=.0001)return
+  groups.push([[a,b],label,c])
+ }
+ if(last)for(let j=0;j<2;j++)mergeWhenTogether(local[j],remote[j],'2人',B)
+ if(!last&&now>T&&now<contact+.7){
+  for(const [givers,receivers,c] of [[big,local,A],[share,remote,B]]){
+   givers.forEach((i,j)=>mergeWhenTogether(i,receivers[j],now>=contact-1e-6?'接毒':'靠近',c))
+  }
+ }
+ if(Math.abs(now-near)<.74)mergeWhenTogether(...local,now>=near-1e-6?'斷線':'合線',green)
+ break}
+
+ case 'tv':{
+ const {order:ix,marked:tv,free:other,sign:x}=tvProfile(k,v)
+ const mirror=p=>[p[0]*x,p[1]]
+ const queue=[]
+ ix.forEach((i,n)=>queue[i]=[k===1?-94:0,n*42-147])
+ if(!s){core='';P=queue}
+ else{
+  if(fixedTV(k)){
+   const pin=1.2*unit,ring=12.502*unit,axis=Math.sqrt(ring*ring-pin*pin)
+   on(tv,[[-x*5.85*unit,-18.3*unit],[-13.2*unit,-5.4*unit],[-13.2*unit,5.4*unit]])
+   on(other,[[-x*pin,-axis],[ring,0],[19.66*unit,0],[-x*pin,axis],[-x*pin,19.58*unit]])
+  }else if(k===1){
+   const pin=1.2*unit,ring=12.502*unit,axis=Math.sqrt(ring*ring-pin*pin)
+   on(tv,[[-5.85*unit,-18.3*unit],[-13.2*unit,-5.4*unit],[-13.2*unit,5.4*unit]].map(mirror))
+   on(other,[[-pin,-axis],[3.4*unit,0],[15.4*unit,0],[-pin,axis],[-pin,19.58*unit]].map(mirror))
+  }else{
+   on(tv,[[-85,-138],[-151,-43],[-151,43]].map(mirror))
+   on(other,[[-10,-168],[79,24],[154,-6],[-10,81],[-10,166]].map(mirror))
+  }
+  P=P.map((p,i)=>walk(queue[i],p,now,163.5,169.66))
+ }
+ if(now<172.1){mark(tv,['1','2','3'],gold);mark(other,['1','2','3','4','5'])}
+ break}
+ case 'blue':case 'rings':{
+ const {L,R,left,right,wave,shot,repeat,share,targets,swap}=bluePattern(now)
+ // Coordinates measured from the eight separated tokens of Blue Screen #1.
+ const spread=[],angles=k===2?[75,98,122,145]:[67.5,90,112.5,135]
+ for(const [n,team] of [L,R].entries())team.forEach((i,j)=>spread[i]=pt((n?1:-1)*angles[j],14.75*unit))
+ // Both sides must clear the repeated bait lines and keep their stacks separate.
+ // The second group enters behind ring 2, exits behind ring 3, then stacks.
+ // In wave 3 stay out until ring 2 resolves after the stack.
+ const inside=elapsed(32.4,33.57)*(1-elapsed(33.8,35.46))+elapsed(49.48,51.12)
+ const r=(14.75-5.95*inside)*unit
+ const stackSpot=(j,n,rad)=>pt(j?168:192,rad)
+ const rank=(ids,targets)=>ids.slice().sort((i,q)=>Number(targets.includes(q))-Number(targets.includes(i)))
+ for(const [j,col] of [left,right].entries()){
+  const a=j?168:192
+  rank(col,targets).forEach((i,n)=>{
+   const q=angleOf(spread[i]),home=(q+360)%360
+   const turn=Math.abs(a-home)
+   const radians=t=>Math.max(0,t)*runSpeed/14.75
+   // Integral of angular speed along the two sloping segments.
+   const radial=(duration,u,r0,dr)=>Math.sqrt(runSpeed**2-(dr/duration)**2)*duration/dr*Math.log(1+dr*u/r0)
+   const travelled=wave===1?
+    radial(1.17,elapsed(32.4,33.57),14.75,-5.95)+.23*elapsed(33.57,33.8)*runSpeed/8.8+
+    radial(1.66,elapsed(33.8,35.46),8.8,5.95)+radians(now-35.46):radians(now-shot-.12)
+   P[i]=pt(home+Math.sign(a-home)*Math.min(turn,travelled*180/Math.PI),r)
+   // Return from the last stack continuously across a step or mechanic boundary.
+   const ret=wave===0&&now>=27?[0,31.99]:wave===1&&now<32.3?[0,31.99]:wave===1&&now>=37.3?[1,42.22]:wave===2&&now<42.6?[1,42.22]:null
+   if(ret){
+    const [prev,end]=ret,{share:hit,targets:chosen,left:l,right:h}=bluePattern(prev?34:21)
+    const side=h.includes(i)?1:0
+    const start=stackSpot(side,rank(side?h:l,chosen).indexOf(i),14.75*unit)
+    const from=side?168:192,angle=Math.abs(home-from)
+    P[i]=pt(from+Math.sign(home-from)*Math.min(angle,radians(now-hit-.4)*180/Math.PI),14.75*unit)
+   }
+  })
+  const seen=new Set()
+  for(const i of rank(col,targets)){
+   if(seen.has(i))continue
+   const same=col.filter(h=>spanOf(P[i],P[h])<.0001)
+   if(same.length<2)continue
+   same.forEach(h=>seen.add(h))
+   groups.push([rank(same,targets),same.length+'人',gold])
+  }
+  if(pulse(share))fx+=beam(a,6,gold)
+ }
+ if(pulse(shot,.5)||pulse(repeat,.28))spread.forEach(p=>fx+=beam(angleOf(p),6,red))
+ if(id==='rings'){
+  ;[29.5,31.6,33.7,35.8,47.1,49.3,51.4,53.5].forEach((e,i)=>{
+   if(pulse(e,.45))fx+=circle(O,(3+6*(i%4))*unit,red,6*unit,'none',.37)
+  })
+  if(now>=51.75){groups.length=0;P=P.map((p,i)=>walk(p,solarSlots('ray',k)[i],now,51.75));point(0,'體力 ＜ 20%',cyan)}
+ }
+ break}
+ case 'ray':{
+ P=solarSlots(id,k)
+ if(s>=2){on(all,all.map(()=>O));if(pulse(40))fx+=halo(O,20*unit,purple);point(0,'團減')}
+ break}
+ case 'delta':case 'dworld':{
+ const x=k===1?-1:1,at=(a,b)=>[a*x,b]
+ const delta=id==='delta',first=k===2?0:2
+ const handPlayers=[0,1,4,5,6,7]
+ const armAt=i=>(k===1?[120,60,0,0,0,180,300,240]:[300,240,0,0,0,180,60,120])[i]
+ const armSpin=i=>(i%2?1:-1)
+ const armOrigin=i=>pt(armAt(i),20*unit)
+ const armAim=i=>armAt(i)+180+armSpin(i)*66
+ if(now>=58.4-1e-6&&now<74.4)for(const i of handPlayers)front+=deltaHand(armOrigin(i),armSpin(i),now)
+ core=boss([-171,0],'蟲',gold)+boss([167,0],'光頭',gold)
+ point(0,'眼',cyan,198)
+ if(delta){
+ P=deltaPunch(k,now)
+ if(s===2){
+  if(now>=63.2-1e-6)for(const i of [0,1,6,7])fx+=halo(P[i],3*unit,gold)
+  if(now<63.95)fx+=rect(-8*unit,-205,16*unit,410,red,now<63.2?.11:.36)
+ }
+ if(s>=1&&s<=2)mark(all,['黃','藍','黃','藍','藍','黃','黃','藍'])
+ if(s<=2)colors=[gold,blue,gold,blue,blue,gold,gold,blue]
+ if(s<2||s===2&&(first!==0||now<61.2-1e-6))bond(0,1,'remote',now>=61.2-1e-6)
+ if(s<2||s===2&&(first!==2||now<61.2-1e-6))bond(2,3,'remote',now>=61.2-1e-6)
+ }
+ if(delta&&s===3||!delta&&s<2){
+ on(all,[at(-133,-90),at(-133,90),at(-46,-32),at(-46,32),at(0,-149),at(0,149),at(132,-95),at(132,95)])
+ const armBait=i=>offset(armOrigin(i),...pt(armAim(i),5*unit))
+ const swap=k===1?0:2
+ ;[P[swap],P[swap+1]]=[P[swap+1],P[swap]]
+ for(const i of handPlayers)P[i]=armBait(i)
+ if(delta){
+  const pre=picture('delta',2,k,v,1).P
+  const second=first===0?2:0
+  for(const i of all){
+   const stretch=i===second||i===second+1
+   const extend=[pre[i][0],Math.sign(pre[i][1])*7.4*unit]
+   const via=stretch?walk(pre[i],extend,now,64.9-spanOf(pre[i],extend)/(runSpeed*unit)):pre[i]
+   P[i]=walk(via,P[i],now,stretch?64.97:64.08,67.2)
+  }
+ }
+ if(delta&&s===3&&pulse(66.4)){
+  const old=picture('delta',2,k,v,1).P
+  for(const i of [0,1,6,7])fx+=halo(old[i],3*unit,red)
+ }
+ if(delta||!s){
+  for(const i of handPlayers){
+   const hand=armOrigin(i)
+   fx+=line(hand,P[i],gold,3)
+   if(!delta&&now>=68.5)fx+=g(hand,rect(-4*unit,-400,8*unit,400,gold,.1),armAim(i))
+  }
+  fx+=mechanicArrow(at(-80,0),P[2],red)
+  if(!delta&&pulse(68.5))areas([2],5*unit,red)
+ }else{
+  // Keep all four former blue tethers in the corridor. The carrier must be furthest south.
+  const shared=tvBlue===2?[0,26]:[0,24]
+  on([0,1,2,3],all.slice(0,4).map(i=>i===2?[167,tvBlue===2?46:19]:i===tvBlue?[0,51]:shared))
+  on([4,5,6,7],[at(-65,-116),at(-65,116),at(65,-116),at(65,116)])
+  const anchor=deltaAnchor(k),runner=k===2?4:6
+  if(k===0){
+   // Dodge the first two sweeps before moving to the rim for monitors.
+   for(const i of [4,5,6,7]){
+    const start=i<6?P[i]:[82,i===6?-83:114]
+    const end=[i<6?-anchor[0]:anchor[0],i%2?anchor[1]:-anchor[1]]
+    P[i]=walk(start,end,now,71.86)
+   }
+  }else{
+   P[runner+1]=anchor
+   P[runner]=[anchor[0],-anchor[1]]
+  }
+  if(pulse(74))hit(shared)
+  mark([2],'盾',red)
+  const pulseAt=[71.1,71.8,72.4,73,73.6,74].findIndex(t=>pulse(t,.39))
+  for(const i of handPlayers){
+   const hand=armOrigin(i)
+   if(now<71.1||pulseAt>=0)fx+=g(hand,rect(-4*unit,-400,8*unit,400,pulseAt<0?gold:red,pulseAt<0?.085:.24),armAim(i)+armSpin(i)*Math.max(0,pulseAt)*20)
+  }
+ }
+ }
+ if(delta||s<2){
+  bond(4,5,'local',now>=61.2-1e-6);bond(6,7,'local',now>=61.2-1e-6)
+  if(delta&&s===3&&now<64.9-1e-6)bond(first===0?2:0,first===0?3:1,'remote')
+ }
+ else{
+ // Swivel Cannon (31636/31637), 60y, 105 degrees each side of the cast axis.
+ // Here the beetle is west, facing north for the cleave. The eye is inside it.
+ core=boss([-207,-15],'蟲',gold)
+ if(s===2&&now>=76.4-1e-6&&now<86.74){
+  const origin=[-20*unit,0],end=offset(origin,...pt(105,60*unit))
+  fx+='<g data-swivel="210">'+g(origin,sector(0,210,60*unit,red))+
+   line(origin,end,'#ff9395',2.6)+
+   (now>=86.4-1e-6?g(origin,sector(0,210,60*unit,red)):'')+'</g>'
+  point(0,'蟲炮 210°',red,138)
+ }
+ const near=k===2?[4,5]:[6,7],far=k===2?[6,7]:[4,5]
+ P[0]=[0,3*2.5*unit];P[1]=k?[0,194]:[-119,135]
+ on(far,k===0?[[-186,25],[154,119]]:[[-190,25],[159,115]])
+ const safe=deltaAnchor(k),edge=pt(225,19*unit),deltaBreak=deltaFirst(k)
+ // The outer green pair stays together in Lily. Moogle's runner continues through 3.
+ // In the Elemental diagram the original safe-side player takes the edge after contact.
+ on(near,k===0?[safe,safe]:k===1?[edge,safe]:[safe,edge])
+ on([2,3],k===0?[[0,159.5],[0,201.5]]:[[105,164],[105,164]])
+ mark([0,1],['近','遠'],gold)
+ if(now<deltaSecond-1e-6)bond(...far,'local')
+ if(now<deltaBreak-1e-6)bond(...near,'local')
+ if(s===2){
+  const pre=picture('dworld',1,k,v,1).P
+  const [runner,holder]=near
+  for(const i of all){
+   if(!near.includes(i)){
+    const route=i===far[0]?[pre[i],[-95,-63],P[i]]:[pre[i],P[i]]
+    P[i]=travel(route,now-74.94,6.8)
+   }
+  }
+  // Approach from the dangerous side in one continuous run. Contact, not a
+  // pair of display offsets, ends the tether. Only required receivers separate.
+  const touch=between(safe,pre[runner],2*unit/spanOf(safe,pre[runner]))
+  const through=deltaBreak+spanOf(touch,safe)/(unit*runSpeed)
+  if(now<deltaBreak)P[runner]=walk(pre[runner],touch,now,deltaClear,deltaBreak)
+  else P[runner]=travel([touch,safe,P[runner]],now-deltaBreak)
+  P[holder]=walk(safe,P[holder],now,through)
+ }
+ if(s===3&&now>=90.42){
+  const mid=between(P[far[0]],P[far[1]],.5)
+  // Last world hit at 89. Keep 7y between the partners through its full 5s.
+  on(far,far.map(i=>{
+   const wait=between(mid,P[i],3.5*unit/spanOf(mid,P[i]))
+   return now<deltaWorldClear?walk(P[i],wait,now,90.42):walk(wait,mid,now,deltaWorldClear)
+  }))
+ }
+ for(const ids of [near,far,[2,3]]){
+  if(spanOf(P[ids[0]],P[ids[1]])<1e-6)groups.push([ids,'2人',cyan])
+ }
+ if(s===3){
+ const n=k===0?[2,3]:near
+ if(f<.84)fx+=worldPaths(P,0,1,f)
+ else {mark([0,1,...n,...far],'1',gold);mark(k===0?near:[2,3],'0')}
+ }
+ }
+ break}
+ case 'sigma':{
+ // Face away from the pair of arms. M appears on the opposite side.
+ const line=all.map(()=>O)
+ const queue=[],d=(v?19:12.5)*unit
+ const ready=now>=124.8-1e-6,called=now>=sigmaCall-1e-6
+ core=now>=126?boss([0,-211],'M',cyan):''
+ for(const angle of [135,225]){
+  const arm=pt(angle,10*unit)
+  if(now>=124.77&&now<144.66)core+='<g data-sigma-arm="'+angle+'">'+tag(arm,'手',gold)+'</g>'
+  if(pulse(143.8,.6))fx+=g(arm,rect(-3*unit,-410,6*unit,410,cyan,.29),angle-180)
+ }
+ if(ready){
+  sigmaPairs.forEach((pair,n)=>{
+   pair.forEach((i,j)=>queue[i]=k===1?[(n-1.5)*55,j?-56:-117]:k===0?[j?17:-17,-184+27*n]:[j?40:-40,30+29*n])
+   if(now<131.7)mark(pair,psSymbols[n])
+   bond(...pair,'party')
+  })
+  P=all.map(i=>walk(line[i],queue[i],now,125.02))
+ }else P=line
+ if(called){
+  const slots=sigmaSpots(k)
+  slots.forEach((i,n)=>P[i]=walk(queue[i],pt(n*45,d),now,136.5,142.74))
+
+  if(pulse(144,.6))for(const i of sigmaTargets)fx+=sector(45*slots.indexOf(i),30)
+ }
+ break}
+ case 'stower':{
+ const assigned=sigmaSpots(k),zones=sigmaTowers(k,v)
+ const placed='A1B2C3D4'
+ core=s===2?boss(O,'F',red):''
+ fx+=pushCue(now,152.4,153.1)
+ if(s>0)mark(assigned,[...placed],gold)
+ if(s===1)point(k===0?180:0,k===0?'密側':k===1?'A':'星尖',cyan,217)
+ const byMark=c=>zones.find(([,id])=>id.includes(c))[0]
+ zones.forEach(([a,str])=>{
+  const p=pt(a,17*unit)
+  if(s>0&&now<156.85)fx+=tower(p,gold,3*unit)+txt(p,str.length===2?'Ⅱ':'Ⅰ',gold,19)
+  for(const c of str){
+   const pos=placed.indexOf(c),n=assigned[pos],angle=pos*45
+   // Offset toward the outside of the tower, away from the paired player's landing.
+   const other=byMark(placed[(pos+4)%8])
+   const sign=(other-a+360)%360>180?1:-1
+   const out=a+(str.length===2&&v?sign*5:0)
+   const reach=v?18.95:17
+   P[n]=s===0?pt(angle,v?19*unit:12.5*unit):s===1?pt(k===1?angle+22.5:angle,98):pt(out,(reach-13*(1-elapsed(152.4,153.1)))*unit)
+  }
+ })
+ if(s===3||s===0)for(const [a,b] of [[2,3],[0,1],[4,5],[6,7]])bond(a,b,'party')
+ break}
+ case 'sworld':case 'oworld':case 'olast':{
+ if(id==='olast'&&s===3){
+  const end=blindExit(now,k,v)
+  P=end.P;groups.push(...end.groups);front+=end.note
+  fx+=pushCue(now,exitClock.push,exitClock.land)
+  core=''
+  break
+ }
+ const sigma=id==='sworld',last=id==='olast',turn=v?-1:1
+ // Physical players keep their world debuffs in every guide. Delta's skipped pair
+ // differs, so the two players reaching three stacks on the third pass also differ.
+ const actual=worldOrder(id,k)
+ P=omegaFormation(id,k)
+ core=sigma?boss([0,-221],'F'):last?boss(spinPoint([0,-216],omegaActive().bug),'蟲',gold):boss()
+ if(sigma){
+  const run=sigmaFrame(now,k,v,actual)
+  P=run.P;fx=run.fx;core=run.core
+ }else if(last&&s===0){
+  const run=omegaBlaster(k)
+  P=run.at(now)
+  run.lines.forEach(({old,hit},i)=>{
+   if(now<timeMap('olast',.77)-1e-8)bond(run.src,actual[now+1e-8<hit?old:i],'blast')
+   else if(f<.9)fx+=circle(P[i],15*unit,purple,2,purple,.28)
+  })
+ }
+ if(s<(sigma?3:2)){
+  mark([0,1],sigma?(k===1?['攻2','攻3']:k===2?'手':['攻1','攻2']):last?'線':'電視',cyan)
+  if(sigma&&k!==2)mark([2,3],k===1?['攻1','攻4']:['攻3','攻4'],cyan)
+  if(last&&s===0)mark([0,1].filter(i=>bonds.some(b=>b[1]===actual[i+2])),'3',gold)
+  mark([4,5],['近','遠'],gold)
+  if(s===(sigma?2:1)){
+   fx+=worldPaths(P,4,5,f)
+  }
+ }else mark(all,last?'3':sigma?actual.map(i=>[4,5,...(k===0?[2,3]:[6,7])].includes(i)?'2':'1'):actual.map(i=>(k===0?[2,3]:[6,7]).includes(i)?'3':'2'),gold)
+ if(last&&s===2){
+  core=boss(O,'F')
+  // World slots have not yet been remapped to real party members.
+  const slots=solarSlots(id,k)
+  P=actual.map(i=>slots[i])
+  if(now>=280.56)point(180,'體力 ＜ 20%',cyan,153)
+ }
+ for(const entry of groups)entry[0]=entry[0].map(i=>actual[i])
+ const apply=a=>all.map(i=>a[actual.indexOf(i)])
+ P=apply(P);badges=apply(badges);colors=apply(colors)
+ if(!sigma&&!last&&s===2){
+  const run=omegaBlaster(k),pos=run.at(now)
+  P=all.map(i=>pos[run.actors.indexOf(i)])
+ }
+ if(last&&s===2&&now<271.8){
+  const old=picture(id,1,k,v,.999).P
+  P=P.map((p,i)=>walk(old[i],p,now,266.2,271.79))
+ }
+ break}
+ case 'omega':{
+  const run=omegaScene(now)
+  P=run.P;core=run.core;fx=run.fx;front=run.front
+  groups.push([all,'8人',cyan])
+  break}
+ case 'memory':case 'magic':{
+ if(id==='memory'){
+  const slots=[[0,-63],autoST(),...all.slice(2).map(()=>[-51,56])]
+  P=slots.map(p=>walk(southWall(),p,now,exitClock.resume))
+  if(P.every(p=>spanOf(p,P[0])<.0001))groups.push([all,'8人',cyan])
+  else groups.push([all.slice(2),'6人',cyan])
+ }else{
+  // The party regroups just south of the centre for Magic Number.
+  P=all.map(()=>[0,55])
+  groups.push([all,'8人',cyan])
+ }
+ if(id!=='memory'||s!==2){
+  const magic=id==='magic',c=magic?[blue,green,f<.48?blue:green,red][s]:s?gold:blue
+  if(magic?pulse(266.7)||pulse(282.8):pulse(67.8))fx+=halo(O,20*unit,purple)
+  if(!magic&&s===1)mark(all,'輝',gold)
+  else{const tank=tankCast(k,magic)
+   const i=magic?[tank,2,(f<.48?(tank<0?-1:1-tank):3),4][s]:tank
+   if(i>=0&&(magic||now>=64.25))mark([i],'極限',gold)
+   if(magic||now>=64.25)point(0,(magic?(i>=0?roles[i]:s===0?'首坦':'次坦'):tankLabel(k))+'三級極限技',c,144)
+  }
+ }
+ break}
+ case 'arrow':case 'agun':case 'dive':case 'exa':{
+ const arrows=id==='arrow'||id==='agun',gun=id==='agun'||id==='exa'
+ const cluster=(ids,p,name,c=cyan)=>{on(ids,ids.map(()=>p));groups.push([ids,name,c])}
+ const rest=all.slice(2),out=!!v
+ const first=gun?160.7:84.2
+ const tick=(now-first)/2
+ // Inside lanes split out in two directions. Outside lanes cross at the center.
+ // The second family is one hit behind, so some beats contain both patterns.
+ function lane(dist,width,warn=false){
+  const w=width*unit,c=warn?gold:red,opacity=warn?.135:.33
+  for(const j of dist?[-1,1]:[0])fx+=rect(-210,dist*unit*j-w/2,420,w,c,opacity)+rect(dist*unit*j-w/2,-210,w,420,c,opacity)
+ }
+ if(arrows){
+  for(const n of [0,1]){
+   const t=tick-n,side=n?!out:out
+   const offsets=side?[15,7.5,2.5,2.5,7.5,12.5,17.5]:[0,7.5,12.5,17.5]
+   if(t>=-3&&t<-.000001)lane(offsets[0],10,true)
+   const hit=Math.floor(t+1e-6)
+   if(hit>=0&&hit<offsets.length&&t-hit<.29)lane(offsets[hit],hit?5:10)
+  }
+ }
+ const lastLane=out?172.7:174.7
+ const gather=gun?elapsed(arrows?lastLane+.105:138.8,arrows?177.85:143.6):0
+ if(arrows&&(gun?now<lastLane+.105:tick<6.07)){
+  const steps=out?[7.5,11.9,11.9,7.5,12.25,7.5,7.5]:[7.5,2.5,2.5,7.5,7.5,12.25,7.5,7.5]
+  const ix=Math.max(0,Math.min(Math.floor(tick),steps.length-1))
+  const to=steps[ix+1]||steps[ix]
+  const r=steps[ix]+(to-steps[ix])*ramp(tick-ix,.055,.055+Math.max(.01,Math.abs(to-steps[ix])*Math.SQRT2/12))
+  const pairing=arrowPairs(k)
+  const split=gun?ramp(tick,out?3.06:3.61,out?3.82:4.58):0
+  if(gun){
+   pairing.forEach((ids,j)=>{
+    const p=[(j%2?1:-1)*r*unit,(j>1?1:-1)*r*unit]
+    if(split===0)cluster(ids,p,ids.map(i=>roles[i]).join('、'))
+    else on(ids,ids.map(i=>{
+     const n=clockOrders[k].indexOf(i)
+     const radial=pt(n*45,r*unit*(n%2?Math.SQRT2:1))
+     if(n%2||split>=1)return radial
+     const start=[(j%2?1:-1)*7.5*unit,(j>1?1:-1)*7.5*unit]
+     const end=pt(n*45,12.25*unit)
+     if(out)return walk(start,end,now,166.82,168.34)
+     const edge=n%4?[start[0],start[1]*.713]:[start[0]*.713,start[1]]
+     return tick<4.01?walk(start,edge,now,167.92):walk(edge,end,now,168.72,169.86)
+    }))
+   })
+   const wave=pulse(169.9)?[0,2,3,1]:pulse(171.9)?[4,5,6,7]:[]
+   lasers(wave,cyan,8)
+  }else{
+   // Tuufless, Alpha Omega 1-01 to 1-10. The exact tank corner may be agreed in advance.
+   on([0,1],[[-r*unit,-r*unit],[r*unit,r*unit]])
+   cluster(rest,[-r*unit,r*unit],'6人')
+  }
+ }else if(!arrows&&s<=(gun?1:0)){
+  core=''
+  const route=[O,pt(247.5,74),pt(247.5,151),pt(276,151),pt(304,151),pt(332,151),pt(0,151)]
+  const clock=now-firstBait(id),baits=puddleTimes()
+  const n=Math.max(0,baits.filter(t=>t<=clock+1e-5).length-1)
+  const p=walk(route[n],route[n+1],clock,baits[n]+.16,baits[n]+1.77)
+  for(let j=0;j<4;j++){
+   const dir=315+45*j,dt=clock-2-j
+   if(dt<0&&clock>=j-5-1e-6){
+    fx+=halo(pt(dir,24*unit),8*unit,red)
+    front+=tag(pt(dir,185),String(j+1),gold)
+   }
+   for(let h=0;h<7;h++){
+    const age=dt-1.1*h
+    if(age<-.91||age>.48)continue
+    const loc=pt(dir,(24-8*h)*unit)
+    fx+=circle(loc,8*unit,red,age<0?1:2,red,age<0?.12:.36)
+   }
+  }
+  for(let i=0;i<6;i++){
+   const age=clock-baits[i]
+   if(age>=-.00001&&age<3.36)fx+=circle(route[i],6*unit,gold,age<3?1.8:3.4,gold,age<3?.19:.52)
+  }
+  if(gun&&clock>9.62){
+   on(all,all.map(i=>exaExit(i,k,clock)))
+  }else if(!gun&&clock>9.62){
+   cluster(rest,p,'6人')
+   on([0,1],[diveExit(0,clock),diveExit(1,clock)])
+  }else cluster(all,p,'8人')
+ }else if(gun){
+  const east=k===2,along=d=>east?[d,0]:[0,d]
+  const front=along(arrows?71:60),final=along(arrows?142:161)
+  const wave=!arrows?(pulse(136)?[0,1,3,4]:pulse(138)?[2,5,6,7]:[]):[]
+
+  on(clockOrders[k],seq(8).map((n)=>{
+   const i=clockOrders[k][n]
+   const home=pt(n*45,arrows?7.5*unit*(n%2?Math.SQRT2:1):12*unit)
+   const target=i<2?front:final
+   if(arrows)return walk(home,target,now,lastLane+.105,178.15)
+   return walk(exaExit(i,k,now-120.4),target,now,138.62,i<2?142.35:143.96)
+  }))
+  if([0,1].every(i=>spanOf(P[i],front)<.0001))groups.push([[0,1],'雙坦',blue])
+  if(rest.every(i=>spanOf(P[i],final)<.0001))groups.push([rest,'6人',cyan])
+  lasers(wave,cyan,8)
+  if(pulse(arrows?178.2:144.3,.65))fx+=beam(east?90:180,8,gold)
+ }else{
+  const dive=id==='dive',impact=dive?212.4:99.3,angle=dive?0:225
+  if(dive&&s===3){
+   on(all,all.map(()=>O))
+   const returning=elapsed(223.43,226.49)
+   P=P.map((p,i)=>walk(diveAuto(i),p,now,223.43,226.49))
+   if(P.every(p=>spanOf(p,O)<.01))groups.push([all,'8人',cyan])
+   else groups.push([rest,'6人',cyan])
+
+   point(0,f<.5?'近戰 1・三級極限技':'近戰 2・三級極限技',red);mark([f<.5?4:5],'極限',gold)
+  }else{
+   const retreat=(a,b)=>walk(a,b,now,impact+.59,impact+3.98)
+   if(dive){
+    cluster(rest,retreat(diveHit(2),diveAuto(2)),'6人')
+    on([0,1],[0,1].map(i=>retreat(diveHit(i),diveAuto(i))))
+   }else{
+    const approach=(a,b)=>walk(a,b,now,96.42,impact-.42)
+    const start=pt(angle,7.5*unit*Math.SQRT2)
+    cluster(rest,retreat(approach(start,pt(angle,k===1?13*unit:158)),pt(angle,86)),'6人')
+    on([0,1],[0,1].map(i=>retreat(approach(pt(i?135:315,7.5*unit*Math.SQRT2),pt(i?90:0,72)),i?autoST():pt(0,68))))
+   }
+   if(pulse(impact,.64)){areas([0,1],8*unit);fx+=halo(P[2],6*unit,gold)}
+
+  }
+ }
+ break}
+ case 'meteor':{
+ clocks(true,157)
+ if(!s){
+  P=P.map(p=>walk(O,p,now,231.9,234.97))
+  if(P.every(p=>spanOf(p,O)<.0001))groups.push([all,'8人',cyan])
+  if(now<235.85)fx+=circle(O,10*unit,gold,2,gold,now<235.6?.14:.44)
+ }
+ const {ranged,flare:signal,beamEnd}=meteorClock
+ if(s===1||s===2){
+  core=''
+  P[3]=walk(P[3],O,now,237.82,240.5)
+  const volley=[236.7,237.7,242.7,243.7].findIndex(t=>pulse(t,.48))
+  if(volley>=0)areas([[1,2,5,6],[0,3,4,7],[0,2,4,6],[1,3,5,7]][volley],5*unit,red)
+ }
+ if(now>=235.6&&now<beamEnd){
+  if(now<242.48){
+   arc(5,18,72,13*unit).forEach(p=>fx+=circle(p,unit,red,2,'#b75d3a'))
+   mark([7],'極限',gold)
+  }
+  for(const y of [-114,114])fx+=halo([0,y],32,red)
+  if(now>=ranged){
+   fx+=rect(-19,-181,38,362,cyan,.3)
+   if(!v&&now>=signal)front+=tag([-62,-154],'極限',cyan)
+   else mark([6],'極限',cyan)
+  }
+ }
+ if(s===3){
+  const flare=v?[1,2,7]:[6,2,7]
+  const p=[0,v?-157:157],ids=all.filter(i=>!flare.includes(i))
+  const initial=P.map(x=>x.slice());initial[3]=O
+  on(flare,[[0,v?157:-157],[-157,0],[157,0]])
+  on(ids,ids.map(()=>p))
+  P=P.map((q,i)=>walk(initial[i],q,now,signal+.12,meteorClock.hit-.14))
+  if(ids.every(i=>spanOf(P[i],p)<.01))groups.push([ids,'5人',cyan])
+  if(pulse(meteorClock.hit,.74)){
+   for(const i of flare)fx+=flareImpact(P[i],now-meteorClock.hit)
+   hit(p)
+  }
+ }
+ break}
+ }
+ // Aggregate only genuinely coincident party members. Don't hide world or punch assignments.
+ if(id==='rings'&&now>=51.75||id==='ray'||id==='delta'&&now<=40.61||
+    id==='sigma'&&now<=125.02||id==='stower'&&s>=2||
+    (id==='dworld'||id==='sworld')&&s===4||id==='olast'&&s===2){
+  const taken=new Set(groups.flatMap(x=>x[0]))
+  for(const i of all){
+   if(taken.has(i))continue
+   const same=all.filter(j=>!taken.has(j)&&spanOf(P[i],P[j])<1e-6)
+   if(same.length<2)continue
+   same.forEach(j=>taken.add(j))
+   groups.push([same,same.length+'人',cyan])
+  }
+ }
+ if(p6Swings.includes(id)){
+  for(const {owner,radius} of hitTargets({mechanic:id,now,k,P}))fx+=halo(P[owner],radius*unit,red)
+ }
+ front+=solarDiagram(id,now,P,k)
+ if(id==='dworld'&&s===1){
+  const ids=[0,1,3].filter(i=>i!==tvBlue)
+  groups.push([ids,ids.length+'人',cyan])
+ }
+ const target=arenaTargets(id,now,k,v,P,core,s)
+ core=target.core
+ front=target.rings+front
+ return {mechanic:id,step:s,k,v,now,P,badges,colors,bonds,groups,scale,panto,art:'<g clip-path="url(#clip)">'+fx+'</g>'+core+front}
+}
+// The simulation supplies a world position at each instant. Only ordinary
+// unscripted travel uses a straight segment between two saved formations.
+let pantoStart=0
+function resolveScene(id,s,k,v,f){
+ const pic=picture(id,s,k,v,f),now=pic.now
+ let source=null,start,end
+ if(id==='limit'&&s===5){source=picture(id,4,k,v,1);start=111.3;end=116}
+ if(id==='ray'&&s===2){source=picture(id,1,k,v,1);start=27.5;end=32.7}
+ if(id==='dworld'&&s===1){source=picture(id,0,k,v,1);start=69.2;end=73.49}
+ if(id==='stower'&&s===1){source=picture(id,0,k,v,1);start=146.7;end=149.28}
+ if(id==='stower'&&s===2&&now<152.4){source=picture(id,1,k,v,1);start=149.3;end=152.36}
+ if(id==='delta'&&!s&&now<46){source=picture('ray',2,k,0,1);start=40.6;end=45.96}
+ if(id==='kyrios'&&now<107.97){source=picture('panto',4,k,pantoStart,1);start=102.8;end=107.94}
+ if(id==='oworld'&&!s&&now<239){source=picture('omega',2,k,0,1);start=233.14;end=238.97}
+ if((id==='arrow'||id==='agun')&&!s){
+  source=id==='arrow'?picture('memory',2,k,0,1):picture('exa',4,k,0,1)
+  start=id==='arrow'?76.2:152.7;end=start+4.12
+ }
+ if(!source||now>=end)return pic
+ const original=pic.P
+ pic.P=original.map((p,i)=>walk(source.P[i],p,now,start,end))
+ if(id==='ray'){
+  const before=phase5Target(now,k,original),after=phase5Target(now,k,pic.P)
+  const ring=q=>targetArc(q.name,q.pos,5.01,q.face)
+  if(before&&after)pic.art=pic.art.replace(ring(before),ring(after))
+ }
+ pic.groups=pic.groups.filter(([ids])=>ids.every(i=>spanOf(pic.P[ids[0]],pic.P[i])<.01))
+ return pic
+}
+const fightScripts=Object.fromEntries(data.map(it=>{
+ const id=it.id,count=it.steps.length
+ const sample=(s,k,v,f)=>resolveScene(id,s,k,v,f)
+ const at=(now,k,v=0)=>{
+  const pose=Math.max(0,Math.min(count,timeMap(id,now,true)))
+  const index=Math.min(Math.floor(pose+1e-9),count-1)
+  return sample(index,k,v,Math.max(0,pose-index))
+ }
+ return [id,{at,sample,keys:timing[id]}]
+}))
+function scenePose(id,s,k,v,f){return fightScripts[id].sample(s,k,v,f)}
+function draw(id,s,k,v,f,anim){
+ const pic=scenePose(id,s,k,v,f),positions=pic.P
+ renderLayer($('#art'),pic.art+linkedPlayers(pic,positions,f))
+ drawStatus(id,s,k,v,f,pic)
+ renderLayer($('#team'),drawPartyMembers(pic,positions,true))
+ return pic.panto
+}

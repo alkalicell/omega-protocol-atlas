@@ -553,13 +553,24 @@ function hitTargets(pic){
  })
  return targets
 }
+function omegaHitLabel(owner,mini=false){
+ return '普攻 → '+(mini?'一仇坦克':'坦克 '+roles[owner])
+}
 function hitFeedback(pic,positions,mini){
  return hitTargets(pic).map(({owner,source,number,at,radius})=>{
+  const attrs=`data-auto-hit="${number}" data-owner="${owner}" data-source="${source}" data-range="${radius}"`
+  // The eight players share one token. Keep the single-target cue off the stack.
+  if(pic.mechanic==='omega'){
+   const label=omegaHitLabel(owner,mini)
+   const cue='<rect x="-75" y="-16" width="150" height="32" rx="7" fill="#0b1728" stroke="#ffcb8a" stroke-width="1.6"/>'+txt(O,label,'#ffda95',17)
+   // The live board reserves its lower-left corner for the role selector.
+   return `<g ${attrs}><title>${source} ${label}</title>${g([mini?-159:159,215],cue)}</g>`
+  }
   const p=positions[owner],age=pic.now-at,u=mini?.23:ramp(age,0,.63)
   const alpha=1-ramp(u,.37,1),c='#ffcb8a'
   const sparks=seq(8).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6,alpha)).join('')
   const flash=rect(-17,-17,34,34,c,.32*(1-u),6)
-  return '<g data-auto-hit="'+number+'" data-owner="'+owner+'" data-source="'+source+'" data-range="'+radius+'"><title>'+source+' 普攻・'+roles[owner]+'</title>'+g(p,'<g opacity="'+alpha+'">'+flash+sparks+'</g>')+'</g>'
+  return '<g '+attrs+'><title>'+source+' 普攻・'+roles[owner]+'</title>'+g(p,'<g opacity="'+alpha+'">'+flash+sparks+'</g>')+'</g>'
  }).join('')
 }
 

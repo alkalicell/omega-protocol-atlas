@@ -48,6 +48,19 @@ for(let k=0;k<3;k++){
  for(let a=0;a<4;a++)for(let z=0;z<4;z++)if(a!==z){
   jobPair=[a,z]
   for(mogPlan of (k===1?[0,1,2].filter(i=>mogAllowed(i,jobPair)):[0])){
+   const tank=solarRound('sworld',k).second
+   for(const at of normalSwings.omega){
+    const pic=fightScripts.omega.at(at+.12,k)
+    assert.deepEqual(hitTargets(pic).map(x=>x.owner),[tank])
+    const live=drawPartyMembers(pic,pic.P,true)
+    const label='普攻 → 坦克 '+roles[tank]
+    assert(live.includes('>'+label+'</text>'))
+    assert(!hitFeedback(pic,pic.P,false).includes('<path'))
+    assert(drawPartyMembers(pic,pic.P,true,true).includes('>普攻 → 一仇坦克</text>'))
+    drawStatus('omega',pic.step,k,0,timeMap('omega',pic.now,true)-pic.step,pic)
+    assert(svgStub['#hud'].innerHTML.includes('F '+label))
+    assert.equal(hitTargets(fightScripts.omega.at(at+.64,k)).length,0)
+   }
    for(let id of rayIds){
     const r=solarRound(id,k),slots=solarSlots(id,k)
     assert.equal(slots.filter(p=>spanOf(p,slots[2])<1e-7).length,r.swap?6:7)

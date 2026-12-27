@@ -331,7 +331,8 @@ function drawStatus(id,s,k,v,f,pic){
   const from=swings.map(x=>x.source).filter(x=>x==='M'||x==='F').join('、')
   const shot=swings[0]
   if(id==='fire'||id==='limit'&&now<77.4||id==='tv'||p6Swings.includes(id)||id==='hw'&&now>151)pills.length=0
-  pills.unshift([(from?from+' ':'')+'普攻・'+people(swings.map(x=>x.owner))+(shot.radius?' 各 5 公尺':''),0,'red'])
+  const label=id==='omega'?omegaHitLabel(shot.owner):'普攻・'+people(swings.map(x=>x.owner))+(shot.radius?' 各 5 公尺':'')
+  pills.unshift([(from?from+' ':'')+label,0,'red'])
  }
  const prompt=tetherPrompt(id,k,now)
  if(prompt){

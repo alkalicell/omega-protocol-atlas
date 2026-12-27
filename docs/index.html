@@ -28,19 +28,19 @@
   <button type="button" id="autoNext" aria-pressed="false"><i aria-hidden="true"></i>繼續進行下一個機制</button>
   <select id="runMethod" aria-label="連播攻略" hidden><option value="0">Lily Doll</option><option value="1">莫古力</option><option value="2">Tuufless</option></select>
   <button type="button" id="damageToggle" aria-pressed="false" aria-controls="damagePanel autoTarget"><i aria-hidden="true"></i>顯示傷害</button>
-  <span id="runLabel"></span>
 </div>
 <div id="stage">
-<div class="stageTitle"><h2 id="title"></h2><div id="english"></div><div id="autoTarget" aria-live="off"></div></div>
+<div class="stageTop">
+<div class="stageTitle"><h2 id="title"></h2><div id="autoTarget" aria-live="off"></div></div>
+<div id="hud" aria-label="當前判定與相關狀態"></div>
+</div>
 
 <div id="drawing"><svg id="field" role="img" aria-label="八人戰術站位" viewBox="-245 -245 490 490"><defs id="defs"></defs><g id="floor"></g><g id="art"></g><g id="team"></g></svg></div>
 <button data-act="play" id="play" title="播放或暫停（空白鍵）" aria-label="播放"></button>
 <div id="legend"><div id="legendItems"></div></div>
-<button id="fullscreen" data-act="zoom" data-icon="zoom" title="放大戰術圖" aria-label="放大戰術圖"></button>
 <button type="button" id="skipCut" data-act="skipCut" hidden>跳過過場　›</button>
 <div id="caption"></div>
 </div>
-<div id="hud" aria-label="當前判定與相關狀態"></div>
 <nav id="chapters" aria-label="跳至機制內的段落"></nav>
 <div id="transport">
 <button data-act="prev" data-icon="prev" title="上一步（←）" aria-label="上一步"></button>
@@ -50,6 +50,7 @@
 <span id="total"></span>
 <button id="speed" data-act="speed" title="切換播放速度，1× 為實戰節奏" aria-label="切換播放速度">1.5×</button>
 <button id="repeat" data-act="repeat" data-icon="repeat" title="循環播放" aria-label="循環播放" aria-pressed="false"></button>
+<button id="fullscreen" data-act="zoom" data-icon="zoom" title="放大戰術圖" aria-label="放大戰術圖"></button>
 </div>
 <details id="damagePanel" hidden>
 <summary>傷害與最低總減傷 <span id="hpSummary"></span></summary>

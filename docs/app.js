@@ -150,9 +150,7 @@ function rebuild(){
  const m=$('#mechs .active')
  if(keepMechFocus)m.focus({preventScroll:true})
  revealMech(m)
- $('#title').textContent=item.title
  $('#mechs').setAttribute('aria-label','P'+item.p+' '+phases[item.p-1]+' 機制流程')
- $('#english').textContent=item.en
  const ix=blocksOfFight.indexOf(section())
  $('#browse').innerHTML=[-1,1].map(d=>{const a=blocksOfFight[ix+d];return a?`<button data-neighbor="${a.id}"><small>${d<0?'← 上一機制':'下一機制 →'}</small><span>P${a.p}　${a.title}</span></button>`:'<span></span>'}).join('')
  $('#legendItems').innerHTML=(item.id==='loop'?[['踩塔',gold,'tower'],['連線',purple,'tether']]:[]).map(([x,c,k])=>`<span><i style="--c:${c}" class="${k||''}"></i>${x}</span>`).join('')
@@ -735,7 +733,13 @@ function highlightMoment(f,ptick){
   if(current)current.setAttribute('aria-current','true')
  }
 }
+// The tab already names the mechanic. Fullscreen hides that tab.
+function stageHeading(){
+ const title=full?section().title:t<0?'準備就位':item.steps[step][0]
+ $('#title').textContent=(marathon?'P'+item.p+'　':'')+title
+}
 function writeSteps(){
+ stageHeading()
  if(rayIds.includes(item.id))renderMethods()
  writeMoments()
  writeExample()
@@ -860,7 +864,6 @@ function runHeader(){
  $('#runAll').title=marathon?'結束連播並保留目前段落':'從 P1 播放至 P6 結束'
  $('#runAll').innerHTML=icon(marathon?'close':'play')+(marathon?'結束連播':'P1–P6 連播')
  $('#runMethod').hidden=!marathon
- $('#runLabel').textContent=marathon?'P'+item.p+'　'+group.title:group.title
  $('#chapters').innerHTML=group.parts.length===1?'':group.parts.map((a,n)=>`<button data-chapter="${a.id}" aria-current="${item===a?'true':'false'}">${group.labels[n]}</button>`).join('')
  $('#ticks').innerHTML=segments.map(({it,n,at,start})=>{
   const phase=n&&it.p!==segments[n-1].it.p
@@ -904,7 +907,7 @@ function drawBridge(){
  const castName=activeWindows(item.p,now)[0]?.[2]
  const phase=precedingItem().p!==item.p
  const label=item.id==='arms'&&pic.now<2?'F 擊破・準備 P3':castName?castName+' 讀條':(phase?'轉入 P'+item.p:'準備下一個機制')+'　'+Math.ceil(-t)+' 秒'
- if(previousHUD!==label){previousHUD=label;$('#hud').textContent=label;$('#caption').textContent=item.title}
+ if(previousHUD!==label){previousHUD=label;$('#hud').textContent=label;$('#caption').textContent=methodName(activeGroup())}
  highlightMoment(-1,{drops:[]})
 }
 function tick(now){
@@ -1072,7 +1075,7 @@ function action(a){
  case 'next':seekStep(step+1);break
  case 'speed':speed=({1:1.25,1.25:1.5,1.5:2,2:3,3:.5,.5:.75,.75:1})[speed];$('#speed').textContent=speed+'×';break
  case 'repeat':repeat=!repeat;if(repeat&&autoNext){autoNext=false;continuationState();sync()}$('#repeat').setAttribute('aria-pressed',repeat);break
- case 'zoom':full=!full;placeCases();$('#board').classList.toggle('big',full);document.body.classList.toggle('lock',full)
+ case 'zoom':full=!full;stageHeading();placeCases();$('#board').classList.toggle('big',full);document.body.classList.toggle('lock',full)
  $('#fullscreen').innerHTML=icon(full?'close':'zoom');$('#fullscreen').title=full?'收合戰術圖':'放大戰術圖';$('#fullscreen').setAttribute('aria-label',$('#fullscreen').title)
  $$('.wrap.head,#phases,.flow,#info,#compare,#browse,footer').forEach(e=>e.inert=full);break
  case 'close':modal.close();break

@@ -125,8 +125,8 @@ const arc=(n,a,step,r)=>seq(n).map(i=>pt(a+step*i,r))
 const clockOrders=[[0,7,3,5,1,4,2,6],[0,7,1,5,3,4,2,6],[6,7,3,5,1,4,2,0]]
 const twoCols=(x=92,dy=68)=>[-x,x].flatMap(a=>seq(4).map(i=>[a,(i-1.5)*dy]))
 const all=seq(8)
-const weaponTypes=['男盾・女刀腳','男盾・女杖','男劍・女杖','男劍・女刀腳']
-const weaponAdvice=['進男盾圓內，留在女分身正前方的狹長通道。','進男盾圈，避開女方的十字。男分身左右兩側各有一塊安全區。','離開男劍圈並避開交叉直線，在側面大空區集合。','離開男劍圈，沿著兩分身之間的窄通道往女方靠。']
+const weaponTypes=['M 盾・F 刀腳','M 盾・F 杖','M 劍・F 杖','M 劍・F 刀腳']
+const weaponAdvice=['進入 M 的盾圈，站在 F 正前方的窄道。','進入 M 的盾圈，避開 F 的十字。M 左右兩側各有一塊安全區。','離開 M 的劍圈並避開交叉直線，在側面大空區集合。','離開 M 的劍圈，沿著兩分身之間的窄通道往 F 靠。']
 const tankNames=['戰士','騎士','暗黑騎士','絕槍戰士']
 let openingChoice=-1,firstMagic=-1,jobPair=[1,3]
 function tankCast(k,late=false){
@@ -1750,7 +1750,7 @@ function makeOmegaKit(){
  const cardinal=['A','B','C','D']
  const labels=['盾＋刀腳','盾＋杖','劍＋杖','劍＋刀腳']
  const short=['盾刀','盾杖','劍杖','劍刀']
- const types=['男一','男三','男七','女一']
+ const types=['M1','M3','M7','F1']
  const distances=['近','中','遠','近']
  function evaluate(code){
   const [first,turn,w1,w2,axis,tv,bug]=Array.from(normal(code),Number)
@@ -1765,7 +1765,7 @@ function makeOmegaKit(){
    const aim=cardinal[dir]
    return {n,m,f,w,blockNS,dir,range,aim,weapon:labels[w],axis:blockNS?'南北':'東西',
     note:aim+' 點'+distances[w]+'・'+types[w],tag:(n?'第二組':'第一組')+'　'+labels[w],
-    summary:'M 在 '+(m+1)+'，F 在 '+(f+1)+'。'+labels[w]+'，掃'+(blockNS?'南北':'東西')+'，站 '+aim+' 點'+distances[w]+'。'}
+    summary:labels[w]+'，掃'+(blockNS?'南北':'東西')+'，站 '+aim+' 點'+distances[w]+'。'}
   })
   const clockwise=(rounds[1].dir-rounds[0].dir+4)%4===1
   return {first,turn,other,tv,bug,rounds,clockwise,shift:clockwise?'順時針':'逆時針'}
@@ -1773,26 +1773,21 @@ function makeOmegaKit(){
  function change(code,key,value){
   const next=Array.from(normal(code),Number)
   if(key==='random'){
-   for(const [i,count] of [4,2,4,4,2].entries())next[i]=Math.floor(Math.random()*count)
+   for(const i of [2,3,4])next[i]=Math.floor(Math.random()*(i===4?2:4))
    if(next.join('')===normal(code))next[4]^=1
   }else if(key==='example')return '2030100'
   else if(key==='reset')return base
   else next[+key]=+value
   return normal(next.join(''))
  }
- function controls(code,id){
-  const {first,rounds}=evaluate(code)
+ function controls(code){
   function row(label,key,list){
    return '<div class="caseRow omegaRow"><div class="caseLead">'+label+'</div><div class="caseBtns" role="group" aria-label="'+label+'">'+list.map((name,n)=>
     '<button type="button" data-omega="'+key+'" data-value="'+n+'" aria-pressed="'+(+code[key]===n)+'">'+name+'</button>').join('')+'</div></div>'
   }
-  if(id==='oworld')return row('王電視',5,['照東','照西'])
-  if(id==='olast')return row('蟲的位置',6,['A 北','B 東','C 南','D 西'])
-  const head=n=>'<div class="omegaSub"><b>第'+(n?'二':'一')+'組</b><span>M 在 '+(rounds[n].m+1)+'　F 在 '+(rounds[n].f+1)+'</span></div>'
-  const m=i=>'M 在 '+(1+i%4)
-  return head(0)+row('男體方位',0,[0,1,2,3].map(m))+row('男女武器',2,labels)+
-   head(1)+row('男體方位',1,[m(first+1),m(first+3)])+row('男女武器',3,labels)+
+  return row('第一組武器',2,labels)+row('第二組武器',3,labels)+
    row('中央掃射',4,['東西 → 南北','南北 → 東西'])+
+   row('王電視',5,['照東','照西'])+
    '<div class="omegaActions"><button type="button" data-omega="random">隨機組合</button><button type="button" data-omega="example">莫古力實例</button><button type="button" data-omega="reset">重設</button></div>'
  }
  return {base,normal,valid,evaluate,change,controls}

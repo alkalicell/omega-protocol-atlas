@@ -173,8 +173,8 @@ function build(k){
    ['由北往南，左列 H1、MT、D1、D3，右列 H2、ST、D2、D4。','同列重複時，較南的人換組。本例 MT（○）往右，D2（□）往左。']),
   '本例 □　'+roles[psFar.left[3]]+' 在左組，'+roles[psFar.right[3]]+' 在右組。'
  ],'協作程序PT　圖形分組')
- row('party',[['盾 ＋ 刀腳',2,0,.7,0],['盾 ＋ 普通腿',2,0,.7,1]],['外側 M 和正對面的 F 成對。先躲武器，暫時不用拉開配對線。','盾要靠近 M。刀腳站在正面窄道，普通腿避開十字。'],'協作程序PT　男盾',true)
- row('party',[['劍 ＋ 刀腳',2,0,.7,3],['劍 ＋ 普通腿',2,0,.7,2]],['劍要離開 M 的圓。刀腳靠 F 的正面，普通腿站側面。'],'協作程序PT　男劍',true)
+ row('party',[['盾 ＋ 刀腳',2,0,.7,0],['盾 ＋ 普通腿',2,0,.7,1]],['外側 M 和正對面的 F 成對。先躲武器，暫時不用拉開配對線。','盾要靠近 M。刀腳站在正面窄道，普通腿避開十字。'],'協作程序PT　M 持盾',true)
+ row('party',[['劍 ＋ 刀腳',2,0,.7,3],['劍 ＋ 普通腿',2,0,.7,2]],['劍要離開 M 的圓。刀腳靠 F 的正面，普通腿站側面。'],'協作程序PT　M 持劍',true)
  row('party',[['兩列同序',4,1,.08],['火圈與眼炮',4,1,.69]],[
   '大眼為北，從靠眼到遠離眼，兩列都是 ○ × △ □。',
   '同圖搭檔相距 20～26。火圈判定後等眼炮通過再回中。'
@@ -189,7 +189,7 @@ function build(k){
   '中線　'+swapHint(psMid)+'。','遠線　'+swapHint(psFar)+'。'
  ],'協作程序PT　遠線換組')
  row('knock',[['中線・左西右南',3,0],['遠線・左西右東',3,1]],[
-  '換組後，面向三男中間的 M，當作新的北方。圖中三男在 B。',
+  '換組後，找出排成一列的三個 M，以中間的 M 為北。圖中是 B。',
   '左組往西。右組中線往南，遠線往東。落地後四人重疊分攤，保持配對距離。'
  ],'協作程序PT　擊退分攤',true)
  row('limit',[['MT 拉 M，F 留在中央',0,0,.28],['兩王在場中重合',0,0,.42]],['擊退分攤後先確認仇恨。原本負責 M 的坦克接回 M，穿過場心將 M 拉中。','F 本來就在中央。協作程序LB 後，F 自行移到北方讀條。'],'協作程序LB　雙體回場',true)
@@ -389,10 +389,10 @@ function build(k){
  ],'Σ　順轉二傳')
  rayRow('sworld')
  row('omega',[['第一組・盾＋刀腳・A',1,0,.88],['第二組・劍＋杖・B',2,0,.89]],[
-  '刀腳　男盾選男側近（男一），男劍選女側近（女一）。',
-  '普通腿　男盾選男側中（男三），男劍選男側遠（男七）。',
+  'F 刀腳　M 持盾站 M 側近（M1），持劍站 F 側近（F1）。',
+  'F 持杖　M 持盾站 M 側中（M3），持劍站 M 側遠（M7）。',
   '避開中央掃射，第二輪轉 90°，遠點間開疾跑。F 普攻只命中一仇坦克。'
- ],'Ω 男女連擊',true)
+ ],'Ω M／F 連擊',true)
  row('oworld',[['王電視照東',0,0,.85],['電視命中 D1、D2',1,0,.18]],[
   '排除麻將 Ⅰ 的兩人。先選 Ⅱ 且兩層，再從其他兩層補足兩人。',
   ...[
@@ -481,6 +481,10 @@ function build(k){
 }
 // A second, position-only view uses the comparison frames. It deliberately
 // excludes the lesson text, common beats, status strips and timing captions.
+function comparisonFrame(g,href,svg,note,label){
+ const name=guides[g]
+ return '<a class="toFrame" data-guide="'+g+'" href="'+escape(href)+'" aria-label="開啟動畫　'+name+'　'+label+'"><b>'+name+'</b><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg><strong>'+escape(note)+'</strong></a>'
+}
 function positionsEdition(k,key,title,accent,defs){
  const groups={},parts=[]
  let y=140
@@ -490,18 +494,26 @@ function positionsEdition(k,key,title,accent,defs){
    const pose=timeMap(id,time,true),step=Math.floor(pose)
    const href='./#m='+id+'&g='+k+'&step='+(step+1)+'&v='+v+'&at='+(pose-step)
    const svg=prefix('<use href="#floor"/>'+positionDiagram(id,time,k,v),'p'+p)
-   return {label,n,id,href,svg,note:captions[k],diff:positionDifference(captions,k)}
+   // Compare the actual slot assignments. Identical captions share one
+   // layout, even when the example players happened to roll different jobs.
+   const peers=captions.map((other,g)=>{
+    if(other===captions[k])return ''
+    const peerHref=href.replace('&g='+k+'&','&g='+g+'&')
+    const peerSvg=prefix('<use href="#floor"/>'+positionDiagram(id,time,g,v),'p'+p)
+    return '<template data-peer="'+g+'">'+comparisonFrame(g,peerHref,peerSvg,other,label)+'</template>'
+   }).join('')
+   return {label,n,id,href,svg,note:captions[k],peers,diff:positionDifference(captions,k)}
   }))
   if(!shots.length){groups[p]='';continue}
   parts.push(box(0,y,1000,84,'#1a2b42'),fmt(34,y+56,'P'+p+'　'+phases[p-1],37,accent))
   y+=84
-  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label,diff},i)=>{
+  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label,diff,peers},i)=>{
    const x=i%2?745:255,at=y+Math.floor(i/2)*626
    parts.push(box(x-235,at+14,470,600,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
      g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),fmt(x,at+551,note,fit(note,440,30),accent,'middle'),
      fmt(x,at+589,diff,fit(diff,440,25),'#b6cce0','middle',500))
    const slug='pos-'+id+'-'+n
-   return '<section id="'+slug+'" class="positionShot"><a class="toFrame" href="'+href.replaceAll('&','&amp;')+'"><h3>'+label+'</h3><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg><strong>'+note+'</strong></a><span class="differenceNote">'+diff+'</span></section>'
+   return '<section id="'+slug+'" class="positionShot" hidden><h3>'+label+'</h3>'+comparisonFrame(k,href,svg,note,label)+peers+'</section>'
   }).join('')+'</div>'
   y+=Math.ceil(shots.length/2)*626
  }
@@ -596,8 +608,14 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"><title>${title} 一圖流｜歐米茄絕境驗證戰</title>
 <link rel="stylesheet" href="posters.css"><link rel="icon" href="data:,"></head>
 <body style="--ac:${accent}"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>
-<div class="top"><div class="wrap"><div class="links"><b>${title}　／　一圖流</b><a id="back" href="./#m=pull&amp;g=${k}">← 動畫攻略</a><div class="skillSwitch" data-skill-switch role="group" aria-label="招式名稱語言"><span>招式</span><button type="button" lang="zh-Hant" data-skills="zh" title="繁體中文" aria-label="招式名稱・繁體中文" aria-pressed="true">中</button><button type="button" lang="en" data-skills="en" title="English" aria-label="招式名稱・English" aria-pressed="false">EN</button><button type="button" lang="ja" data-skills="ja" title="日本語" aria-label="招式名稱・日本語" aria-pressed="false">日</button></div><button type="button" role="switch" id="foldShared" aria-checked="false"><i></i>僅顯示差異</button><a class="download" href="${key}.jpg" download="TOP-${title}.jpg">下載長圖 ↓</a></div><nav class="tabs" aria-label="階段">${phases.map((x,i)=>`<a href="#p${i+1}">P${i+1}<span> ${x}</span></a>`).join('')}</nav></div></div>
-<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>歐米茄絕境驗證戰</h1>${posterLinks}<p>基本順位　H1 → MT → ST → D1 → D2 → D3 → D4 → H2</p><p>灰底為共通步驟。點攻略名稱可直接對照同一列，點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${src}" target="_blank" rel="noreferrer">${k===0?'りりど巨集':'攻略原文'} ↗</a>${k===0?' <a href="https://youtu.be/u8WJpR5TIak" target="_blank" rel="noreferrer">Δ ハムカツ ↗</a> <a href="https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/" target="_blank" rel="noreferrer">Σ 22.5° ↗</a>':''}</header>${flow}<p class="credit">P3、P4 地板取自 Tuufless。外緣與其他場地取自莫古力攻略組一圖流。雙股連線依實戰以向量繪製。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自 XIVAPI，隊員標記取自 FFXIV Online Wiki。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
+<div class="top"><div class="wrap"><div class="links"><b>${title}　／　一圖流</b><a id="back" href="./#m=pull&amp;g=${k}">← 動畫攻略</a><div class="skillSwitch" data-skill-switch role="group" aria-label="招式名稱語言"><span>招式</span><button type="button" lang="zh-Hant" data-skills="zh" title="繁體中文" aria-label="招式名稱・繁體中文" aria-pressed="true">中</button><button type="button" lang="en" data-skills="en" title="English" aria-label="招式名稱・English" aria-pressed="false">EN</button><button type="button" lang="ja" data-skills="ja" title="日本語" aria-label="招式名稱・日本語" aria-pressed="false">日</button></div><button type="button" id="foldShared" aria-pressed="false" aria-controls="comparison">比較差別</button><a class="download" href="${key}.jpg" download="TOP-${title}.jpg">下載長圖 ↓</a></div><nav class="tabs" aria-label="階段">${phases.map((x,i)=>`<a href="#p${i+1}">P${i+1}<span> ${x}</span></a>`).join('')}</nav>
+<div id="comparison" hidden>
+ <label>主攻略<select id="primaryGuide" aria-label="主攻略"></select></label>
+ <button type="button" id="swapGuides" aria-label="互換主攻略與對照攻略" title="互換主攻略與對照攻略">⇄</button>
+ <label>對照攻略<select id="secondGuide" aria-label="對照攻略"></select></label>
+ <span id="pairCount" role="status"></span>
+</div></div></div>
+<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>歐米茄絕境驗證戰</h1>${posterLinks}<p>基本順位　H1 → MT → ST → D1 → D2 → D3 → D4 → H2</p><p>灰底為共通步驟。選「比較差別」可並排查看兩套攻略的不同站位。點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${src}" target="_blank" rel="noreferrer">${k===0?'りりど巨集':'攻略原文'} ↗</a>${k===0?' <a href="https://youtu.be/u8WJpR5TIak" target="_blank" rel="noreferrer">Δ ハムカツ ↗</a> <a href="https://jp.finalfantasyxiv.com/lodestone/character/50244190/blog/5745542/" target="_blank" rel="noreferrer">Σ 22.5° ↗</a>':''}</header>${flow}<p class="credit">P3、P4 地板取自 Tuufless。外緣與其他場地取自莫古力攻略組一圖流。雙股連線依實戰以向量繪製。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自 XIVAPI，隊員標記取自 FFXIV Online Wiki。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
 <script>
 function updateTanks(data){
  const {choicesByJobs,plans,templates,rows}=data
@@ -689,7 +707,7 @@ function setupOmega(kit,{times,imgs,ix,world}){
  const tankTools=document.querySelector('.tankTools')
  function render(){
   const {rounds,shift,tv,bug}=kit.evaluate(code)
-  bar.innerHTML=kit.controls(code,'omega')+kit.controls(code,'oworld')+kit.controls(code,'olast')
+  bar.innerHTML=kit.controls(code)
   document.getElementById('omegaAnswer').textContent=rounds[0].note+'　→　'+shift+' 90°　→　'+rounds[1].note
   const apply=(card,pictures,captions,stamps)=>{
    card.querySelectorAll('.frames a').forEach((a,n)=>{
@@ -741,46 +759,16 @@ function setupOmega(kit,{times,imgs,ix,world}){
 
 setupOmega(makeOmegaKit(),${omegaData})
 
-const sharedSwitch=document.getElementById('foldShared')
-const sharedPref='omega-hide-common'
-const fullyShared=document.getElementById('p4')
-const hint=document.createElement('button')
-hint.type='button'
-hint.className='commonHint'
-hint.textContent='三者攻略一樣'
-fullyShared.after(hint)
-function foldCommon(value,keep){
- const top=document.querySelector('.top').offsetHeight
- const current=keep&&[...document.querySelectorAll('article,.positionShot')].find(el=>el.offsetHeight&&el.getBoundingClientRect().bottom>top)
- const id=current?.id?.replace(/^pos-/,'').split('-')[0]
- document.body.classList.toggle('foldCommon',value)
- sharedSwitch.setAttribute('aria-checked',String(value))
- document.dispatchEvent(new Event('editionchange'))
- if(current&&window.scrollY>200){
-  const target=document.querySelector(value?'[id^="pos-'+id+'-"]':'article[id^="'+id+'-"]')
-  const phase=[...document.querySelectorAll('h2')].filter(h=>h.compareDocumentPosition(current)&4).at(-1)
-  ;(target||phase)?.scrollIntoView({block:'start'})
- }
- if(keep)try{localStorage.setItem(sharedPref,value?'1':'0')}catch{}
-}
-sharedSwitch.onclick=()=>foldCommon(!document.body.classList.contains('foldCommon'),true)
-hint.onclick=()=>{foldCommon(false,false);fullyShared.scrollIntoView({block:'start'});try{localStorage.setItem(sharedPref,'0')}catch{}}
-let folded=false
-try{folded=localStorage.getItem(sharedPref)==='1'}catch{}
-const target=document.getElementById(location.hash.slice(1))
-foldCommon(target?.matches('.positionShot')||folded&&!target?.matches('article'),false)
-if(target?.matches('.positionShot,article'))requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
-
 const zoom=document.getElementById('zoom')
 zoom.onclick=()=>{const big=document.body.classList.toggle('big');zoom.setAttribute('aria-pressed',big);zoom.textContent=big?'恢復雙欄':'放大站位圖'}
 const heads=[...document.querySelectorAll('h2')],links=[...document.querySelectorAll('.tabs a')]
 function track(){
  let current=0
- heads.forEach((h,i)=>{if(h.getBoundingClientRect().top<148)current=i})
+ heads.forEach((h,i)=>{if(h.getBoundingClientRect().top<document.querySelector('.top').offsetHeight+26)current=i})
  links.forEach((a,i)=>a.classList.toggle('here',i===current))
 }
 addEventListener('scroll',track,{passive:true});track()
-</script><script src="names.js"></script></body></html>`
+</script><script src="compare.js"></script><script src="names.js"></script></body></html>`
  fs.writeFileSync(dist+key+'.html',html)
 }
 

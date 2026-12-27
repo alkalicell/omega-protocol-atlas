@@ -284,6 +284,17 @@
 }
 
 // A safe tile must be outside both weapon hazards and the simultaneous sweep.
+// Preserve old links but limit Omega choices to weapons, sweep and monitors.
+{
+ const legacy='2130113'
+ const keys=[...omegaKit.controls(legacy).matchAll(/data-omega="(\d+)"/g)].map(m=>Number(m[1]))
+ assert.deepEqual(keys,[2,2,2,2,3,3,3,3,4,4,5,5])
+ assert.equal(omegaKit.normal(legacy),legacy)
+ const shuffled=omegaKit.change(legacy,'random')
+ assert.equal(shuffled.slice(0,2)+shuffled.slice(5),legacy.slice(0,2)+legacy.slice(5))
+ assert.notEqual(shuffled,legacy)
+}
+
 // Project the snapshot onto the clones' axes to test all 256 two-wave layouts.
 {
  const saved=omegaCode

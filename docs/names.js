@@ -82,8 +82,15 @@
  })
  function updateEdition(){
   if(!download)return
-  const diff=document.body.classList.contains('foldCommon')
-  const suffix=(diff?'-diff':'')+(chosen?'-'+choices[chosen]:'')+'.jpg'
+  if(document.body.classList.contains('foldCommon')){
+   download.removeAttribute('href')
+   download.setAttribute('role','button')
+   download.tabIndex=0
+   return
+  }
+  download.removeAttribute('role')
+  download.removeAttribute('tabindex')
+  const suffix=(chosen?'-'+choices[chosen]:'')+'.jpg'
   download.setAttribute('href',files[0].replace(/\.jpg$/,suffix))
   download.download=files[1].replace(/\.jpg$/,suffix)
  }

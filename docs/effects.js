@@ -93,7 +93,7 @@ function floorDetails(){
 function weaponViews(){
  return `<div class="weaponstrip">${weaponTypes.map((label,i)=>{
  const w=weapons(i,true)
- return `<button data-weapon="${i}" aria-pressed="${weapon===i}"><svg viewBox="-245 -245 490 490" aria-label="${label}，綠圈標示可站位置"><use href="#floor"/><g clip-path="url(#clip)">${w.fx}</g>${w.core}</svg><strong>${label.replace('男','').replace('女','')}</strong></button>`
+ return `<button data-weapon="${i}" aria-pressed="${weapon===i}"><svg viewBox="-245 -245 490 490" aria-label="${label}，綠圈標示可站位置"><use href="#floor"/><g clip-path="url(#clip)">${w.fx}</g>${w.core}</svg><strong>${label.replace(/[MF] /g,'')}</strong></button>`
  }).join('')}</div>`
 }
 function tetherPrompt(id,k,now){

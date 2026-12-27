@@ -202,7 +202,7 @@ function stepNote(i){
   if(i===2)return '小電視 1 站安全側北方，往外照小電視 2、3。2 照北，3 照南。王照無點名 2、3。'
  }
  if(item.id==='party'){
-  if(i===2)return text+' 本圖為'+weaponTypes[weapon]+'。'+weaponAdvice[weapon]
+  if(i===2)return text+' 本圖為 '+weaponTypes[weapon]+'。'+weaponAdvice[weapon]
   if(i===3){
    const right=psDistance()?(method===2?'遠線右列只交換 ○ 和 □，排成 □ × △ ○。':'遠線右列整列反轉，排成 □ △ × ○。'):'中線兩列相同。'
    return text+' 左列固定 ○ × △ □。'+right+(psDistance()?'頭尾兩排貼近眼炮兩側，第二、三排往場邊拉。同圖兩人相距至少 35。':'同圖兩人保持 20～26 單位。')
@@ -344,12 +344,12 @@ function markPanel(){
  }
  return `<section class="markPlan"><div class="markTitle"><b>${label}</b><button type="button" class="holdSigns" data-hold-signs>${first?"看號碼":id==="arms"&&k!==1?"看排位":"看分標"}</button></div><small class="markHint">本例分配・點職位追蹤</small><div class="markGrid" aria-label="本例分配，點職位追蹤">${body}</div>${strip}<p>${note}</p>${extra&&(!mode||k===1&&id==='oworld')?'<p class="markExtra">'+extra+'</p>':''}</section>`
 }
-// A phase's controls are independent of the currently playing step.
-// Preserve the picker, focus and disclosure state while the clock changes.
+// Follow the selected navigation tab. Its controls stay mounted as the
+// playhead crosses substeps, including the joined PT, Sigma and Omega runs.
 function arrangeCases(){
- const panel=$('#casePanel'),slot=$('#caseRows'),phase=item.p
- const key=[phase,method,rotation,weapon,stackCase,omegaCode,tvMirror,sigmaCross,
-  ...data.filter(it=>it.p===phase&&it.variants).map(branch)].join('/')
+ const panel=$('#casePanel'),slot=$('#caseRows'),block=section()
+ const key=[block.id,method,rotation,weapon,stackCase,omegaCode,tvMirror,sigmaCross,
+  ...block.parts.filter(it=>it.variants).map(branch)].join('/')
  if(slot.dataset.settings===key)return
  const row=(name,html)=>'<div class="caseRow"><div class="caseLead">'+name+'</div>'+html+'</div>'
  const options=(name,attr,labels,current,values=labels.map((_,i)=>i),extra='')=>row(name,
@@ -359,36 +359,42 @@ function arrangeCases(){
   const it=data.find(a=>a.id===id)
   return '<div data-case="'+id+'">'+options(label,'v',it.variants,branch(it))+'</div>'
  }
- const group=(name,html)=>'<section class="caseGroup"><h3>'+name+'</h3>'+html+'</section>'
  let html=''
- switch(phase){
- case 1:
-  html=group('全能之主',variantRow('panto','第一對火扇')+options('旋轉方向','spin',['順時針','逆時針'],rotation,[1,-1]))
+ switch(block.id){
+ case 'panto':
+  html=variantRow('panto','第一對火扇')+options('旋轉方向','spin',['順時針','逆時針'],rotation,[1,-1])
   break
- case 2:
-  html=group('協作程序PT',variantRow('party','線距')+row('武器組合',weaponViews())+
-   options('分攤標記','stack',['同側雙標','左右各一標'],stackCase,[0,2]))+
-   group('協作程序LB',variantRow('limit','連線方向'))
+ case 'fire':
+  html=variantRow('party','線距')+row('武器組合',weaponViews())+
+   options('分攤標記','stack',['同側雙標','左右各一標'],stackCase,[0,2])
   break
- case 3:
-  html=group('探測式波動炮',variantRow('tv','王電視')+
-    (method===1?options('站法','tv-layout',['固定式','鏡像換邊式'],+tvMirror):''))
+ case 'limit':
+  html=variantRow('limit','連線方向')
   break
- case 4:
+ case 'tv':
+  html=variantRow('tv','王電視')+
+   (method===1?options('站法','tv-layout',['固定式','鏡像換邊式'],+tvMirror):'')
   break
- case 5:{
-  html=group('Σ',variantRow('stower','線距與塔')+variantRow('sworld','旋轉方向')+options('女體招式','legs',['刀腳','普通腿・十字'],sigmaCross))+
-   group('Ω','<div class="omegaSettings">'+['omega','oworld','olast'].map(id=>omegaKit.controls(omegaCode,id)).join('')+'</div>')
+ case 'sigma':
+  html=variantRow('stower','線距與塔')+variantRow('sworld','旋轉方向')+
+   options('F 招式','legs',['刀腳','普通腿・十字'],sigmaCross)
   break
- }
- case 6:
-  html=group('宇宙天箭',variantRow('arrow','第一輪')+variantRow('agun','第二輪'))+
-   group('宇宙流星',variantRow('meteor','核爆點名'))
+ case 'omega':
+  html='<div class="omegaSettings">'+omegaKit.controls(omegaCode)+'</div>'
+  break
+ case 'arrow':
+ case 'agun':
+  html=variantRow(block.id,block.id==='arrow'?'第一輪':'第二輪')
+  break
+ case 'meteor':
+  html=variantRow('meteor','核爆點名')
+  break
  }
  panel.hidden=!html
  slot.innerHTML=html
  slot.dataset.settings=key
- panel.querySelector('summary b').textContent='P'+phase
+ const suffix={fire:'PT',limit:'LB',sigma:'Σ',omega:'Ω'}[block.id]
+ panel.querySelector('summary b').textContent='P'+block.p+(suffix?' · '+suffix:'')
 }
 function setVariant(id,value){
  branches.set(id,value)
@@ -559,7 +565,7 @@ function renderExample(){
  let summary='',list='',next=''
  if(knock){
   summary=`<b>分攤示例</b>　${psNames(plan.targets)}。${swapHint(plan)}。`
-  if(step>0&&step<4)summary=`<b>三男作北</b>　左組往西，右組往${far?'東':'南'}。${swapHint(plan)}。`
+  if(step>0&&step<4)summary=`<b>以中間的 M 為北</b>　左組往西，右組往${far?'東':'南'}。${swapHint(plan)}。`
   if(step<4)list=`<div class="psCols"><small>${!step?'眼炮時的站位　由上往下讀':'換組後的分攤名單'}</small>${cols(!step?rows:post)}</div>`
   if(step===0)next='<button class="gotoP2" data-psjump="party">← 重看眼炮散開</button>'
  }else if(active==='party'){
@@ -613,7 +619,7 @@ function renderMethods(){
  $('#fanStart').value=pantoStart
  $('#fanSpin').value=rotation
  const priorityControl=$('#jpPriority')
- priorityControl.hidden=item.p!==3||method!==0
+ priorityControl.hidden=item.id!=='tv'||method!==0
  for(const b of priorityControl.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.priority===jpMonitorOrder)
  const groups=methodGroups()
  const el=$('#methods')
@@ -725,7 +731,7 @@ function beatButtons(id,step,variant){
   dworld:[[100.2,'太陽射線讀條'],[105.2,'第一擊'],[108.5,'第二擊'],[68.5,'盾擊'],[71.1,'旋轉手起點'],[73,'旋轉手'],[73.6,'電視'],[74,'分攤']],
   sigma:[[124.8,'兩手定南'],[129.6,'圖形排隊'],[135.1,'鋼鐵點名'],[142.6,'八方站位'],[143.8,'手臂'],[144,'六條直線']],
   stower:[[146.7,'出塔'],[152.4,'擊退'],[153.1,'落地'],[156.4,'踩塔']],
-  sworld:[[189.3,'太陽射線讀條'],[194.3,'第一擊'],[197.4,'第二擊'],[170.6,'旋轉開始'],[173.7,'女體判定'],[178.4,'尾炮末段']],
+  sworld:[[189.3,'太陽射線讀條'],[194.3,'第一擊'],[197.4,'第二擊'],[170.6,'旋轉開始'],[173.7,'F 判定'],[178.4,'尾炮末段']],
   oworld:[[235.8,'王電視出現']],
   omega:[[215.9,'第一組出現'],[219.9,'第二組出現'],[227.8,'擴散波動炮'],[228.8,'第一組武器'],[228.9,'第一輪判定'],[231.9,'換軸'],[232.7,'第二組武器'],[233,'第二輪判定']],
   memory:[[67.8,'宇宙記憶'],[72.8,'普攻 1'],[76,'普攻 2']],
@@ -745,7 +751,7 @@ function beatButtons(id,step,variant){
 function moments(id,step,variant){
  if(id==='loop')return [[.025,step?'前一組持線':'南側集合'],[.16,step?'切入':'3 號往前'],[.24,'接到線'],[.67,'拉開'],[.83,'線爆炸']]
  if(id==='sworld'&&!step)return [[.001,'塔後'],[.19,'以 F 為北'],[.9,'起跑位']]
- if(id==='sworld'&&step===1)return [[170.6,'首發'],[173.709,'女體判定'],[176.2,'各自分流'],[178.43,'第 14 發'],[179.99,'就位']].map(([sec,label])=>[poseAt(id,1,sec),label])
+ if(id==='sworld'&&step===1)return [[170.6,'首發'],[173.709,'F 判定'],[176.2,'各自分流'],[178.43,'第 14 發'],[179.99,'就位']].map(([sec,label])=>[poseAt(id,1,sec),label])
  if(id==='arms'&&!step)return method===1?[[0,'確認狀態'],[.294,'各自標記'],[.94,'分頭就位']]:[[0,'同類比順位'],[.98,'分頭就位']]
  if(id==='olast'&&!step)return omegaBlasterMoments(method)
  if(id==='olast'&&step===3)return [[.001,'盲信'],[.27,'南側集合'],[.57,'擊退'],[.68,'落地'],[.85,'過場動畫']]
@@ -1224,7 +1230,7 @@ function openModal(type,id,phase=item.p){
  ${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_1_10a.jpg','Tuufless・第一次龍炎')}${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_2_6.jpg','Tuufless・第一次擋槍')}${link('https://ffxiv.tuufless.com/images/ultimates/top/06/alpha_omega_3_11.jpg','Tuufless・第二次擋槍')}
  <h3>Δ 一傳與斷線</h3>${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?p=1&t=593','戰士視角・破滅之印：貳與魔法受傷加重')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=890','莫古力・安全側留在斜標')}${link(doc(5,'delta'),'Tuufless・斷線與接近世界（第 8 步）')}
  <h3>Δ 火箭飛拳</h3><p>藍線長短與換拳依各版圖解。兩條紅綠線在同一側分兩列拉開。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=165','莫古力・開場分線')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=324','莫古力・短線平移')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=435','莫古力・長藍線斷後疊拳')}${link(doc(5,'delta'),'Tuufless・長短線與疊拳')}
- <h3>Ω 男女連擊</h3><p>男女的武器分開判讀。中央兩次擴散波動炮互換軸線。男劍配女杖使用三套攻略的男側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
+ <h3>Ω M／F 連擊</h3><p>分別判讀 M 和 F 的武器。中央兩次擴散波動炮互換軸線。M 持劍、F 持杖時，三套攻略都站在 M 側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
  <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象。虛線在判定前一秒出現，命中時亮起一次，再逐漸淡出。依狀態點名時顯示麻將或狀態名。集合中的職位稍微交疊，普攻命中者亮框。開啟「顯示傷害」後，可在播放列下方查閱每人估值、最低需要減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}

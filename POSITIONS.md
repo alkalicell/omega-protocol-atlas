@@ -26,7 +26,7 @@
 | 全能之主 | 八人先在中央附近散站，69.2 秒出新號，71.3 秒看到第一對火扇才決定安地。示例散站座標不代表固定分工。[莫古力示範](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=665)與 [Tuufless](https://ffxiv.tuufless.com/elemental/top/01_omega/) 在正東西安地採高西低東，日野主流 採高東低西。四輪皆一人放導彈、三人分攤。|
 | 波動炮P | 雙坦北。西經南到東依序為 日野主流 的 D3 D1 H1 H2 D2 D4、莫古力的 D3 H1 D1 D2 H2 D4、Tuufless 的 H1 D1 D3 D4 D2 H2。|
 | P2 防禦程序、太陽射線 | 兩坦各在自己王的北側，同組三人在南側。兩次傷害共用一次讀條。|
-| 協作程序PT、擊退分攤 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=550) 依橫排分左右。日野主流 和 [Tuufless](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/) 從兩列下方補位。大眼為北，遠線右列由近到遠，[日野主流 巨集【プレステ】](https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/) 與 [莫古力 07:46](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=466) 都是 □ △ × ○，[Tuufless 步驟 4](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/#party-synergy) 是 □ × △ ○。比較以圖形為準。雙標同側時，三家均由離眼較遠者與同圖搭檔換組。三男當北，左西、右中線南或遠線東。|
+| 協作程序PT、擊退分攤 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=550) 依橫排分左右。日野主流 和 [Tuufless](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/) 從兩列下方補位。大眼為北，遠線右列由近到遠，[日野主流 巨集【プレステ】](https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/) 與 [莫古力 07:46](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=466) 都是 □ △ × ○，[Tuufless 步驟 4](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/#party-synergy) 是 □ × △ ○。比較以圖形為準。雙標同側時，三家均由離眼較遠者與同圖搭檔換組。以排成一列的三個 M 中間那一個為北，左西、右中線南或遠線東。|
 | 協作程序LB | 原 M 坦拉回中央。引弓 日野主流 與 Tuufless 在南、莫古力在北。兩個盾方向都以面向盾為準，MT 左、ST 右。未中盾的坦和其餘六人在中央。[F 開始讀激光驟雨](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/)時，場中的 M 施放歐米茄武裝戍衛，F 進入無敵。優先擊殺 M，F 的無敵隨即解除，轉火擊殺 F。|
 | P3 機械臂 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=116) 原地上標。另兩套先排同類順位。27.3 秒兩組白圈在北側各配一人，28.4 秒四紫各自單吃。白圈配對內不指定誰必須站左邊。|
 | 你好，世界起手 | 王可選取時朝 MT，讀條時八方散開。從北順時針，[日服圖解](https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg)和 [Tuufless](https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg) 的示例為 MT、D4、H2、D2、ST、D1、H1、D3。[莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458) 示範 ST 東、H2 南。拿到狀態後再分路。|
@@ -60,7 +60,7 @@
 | Δ 電視與一傳 | 檢查旋轉手、電視與 210° 蟲炮。日野主流 的[一傳](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg)示例近傳 MT → H1 → H2，遠傳 ST → D1 → D2。[傳完後](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg)最後一對站王圈外兩側。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997) 兩人偏南，其餘六人回圈內。等全隊易傷消失後靠攏。Tuufless 第 9 步只指定剩約 2 秒合斷，等候位置採示例。|
 | Σ 圖形散開、擊退塔 | 日野主流 北側 M 前兩列，[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=225) 北側兩橫列，[Tuufless](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_sigma/) 兩手之間兩列。雙標先南北後西東。核對散開、兩種塔數、各塔人數與搭檔距離。|
 | Σ 旋轉炮與二傳 | F 為北。日野主流 攻擊 1 西北、2 東北。莫古力 2 順轉、3 反向。Tuufless 1 順轉、2 反向。檢查兩種轉向與刀腳、十字兩種判定。|
-| Ω 男女連擊 | [兩輪武器](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/) 對照中央掃射。盾刀近男、劍刀近女、盾杖男側中距、劍杖男側遠點。測試涵蓋 256 種組合。普攻期間拆開八個職位圖示，命中框跟著第三組太陽射線後的一仇，距離與判定保留原集合點。|
+| Ω M／F 連擊 | [兩輪武器](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/) 對照中央掃射。盾刀 M 側近、劍刀 F 側近、盾杖 M 側中距、劍杖 M 側遠點。測試涵蓋 256 種組合。普攻期間拆開八個職位圖示，命中框跟著第三組太陽射線後的一仇，距離與判定保留原集合點。|
 | Ω 電視與三傳 | 日野主流 採主文攻擊 1、2 引電視，3、4 在兩側外圈。另有鎖鏈版。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=715) 以電視為北，近世界後偏右，先傳後右再後左。Tuufless 禁止固定南北，遠世界在南內。|
 | Ω 拉線、四傳與盲信 | 以蟲為北。日野主流 遠右內、近後內。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=843) 遠左內，近先給攻擊 3 再給 2。Tuufless [線炸](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_08.jpg)後接線者退回，遠世界移到正右，近世界在[後方偏左](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_09.jpg)。檢查四個蟲方位、兩次跳躍和六名不同受擊者。盲信在場景切換前擊退。|
 

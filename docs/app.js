@@ -425,11 +425,11 @@ function configureCase(b){
  }else if(x.resetTv!=null){changeTVs(b);return}
  else return
  const region=b.closest('#caseRows')?'#caseRows button':'#p2panel button'
- const index=$(region).indexOf(b)
+ const index=$$(region).indexOf(b)
  variant=branch(item)
  tvFocus=-1
  refresh()
- $(region)[index]?.focus({preventScroll:true})
+ $$(region)[index]?.focus({preventScroll:true})
 }
 function placeCases(){
  const panel=$('#casePanel')

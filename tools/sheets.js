@@ -212,7 +212,7 @@ function build(k){
  row('limit',[['線先連非坦克',1,1,poseAt('limit',1,87.48)],['兩坦直接接線',1,1,poseAt('limit',1,88.25)]],['六人留在引弓位，雙坦各截一條，確認劍線轉移後拉開。','線在西北與東南時，MT 接西北，ST 接東南，兩坦順時針拉。'],'極限技　接劍線',true)
  row('limit',[['盾連擊S・MT 中盾',3,0,.672],['MT 繞外、ST 回中',4,0,.32]],['雙坦面向持盾的 M 分開引盾。本例 MT 在左，ST 在右。','中盾坦沿目標圈外側繞行，另一坦回中，和其餘六人分攤能量投射。'],'協作程序LB　盾連擊S',true)
  row('limit',[['七人分攤',4,0,.68],['宇宙記憶',5,0,poseAt('limit',5,120.42)]],['雙坦一人繞外，一人回中。七人一起開減傷處理核爆與能量投射。','宇宙記憶由大眼施放，全隊補滿並開團減。'],'協作程序LB　分攤與宇宙記憶',true)
- row('limit',[['擊倒 M，解除護盾',6,0,poseAt('limit',6,121.35)],['轉火北側 F',6,0,poseAt('limit',6,125.6)]],['M 倒下就轉火 F，趕在激光驟雨讀完前擊倒她。','擊殺時間依輸出而定。即使 M 提早倒下，仍要減傷接宇宙記憶。'],'協作程序LB　擊破雙體',true)
+ row('limit',[['擊殺 M',6,0,poseAt('limit',6,121.35)],['擊殺 F',6,0,poseAt('limit',6,125.6)]],[],'協作程序LB　擊破雙體',true)
  // Use encounter seconds for handovers and brief damage windows. The link
  // and the still then refer to the same pose even when a step is retimed.
  const still34=(id,caption,sec,v=0,w=0)=>{
@@ -231,6 +231,10 @@ function build(k){
   '兩組白圈先分攤，四個紫圈約 1.1 秒後各自承傷。',
   '最外圈後還有第二批拳頭，等拳頭結算再集合。'],'轉場　狙擊與拳頭',true)
  const hwShot=(caption,sec)=>still34('hw',caption,sec)
+ row('hw',[hwShot('讀條結束・起手八方',41.35),hwShot('狀態分流・等第一輪塔',49.1)],[
+  '北起順時針　'+all.slice().sort((a,b)=>turnTV(hwStartAngles(k)[a])-turnTV(hwStartAngles(k)[b])).map(i=>roles[i]).join(' → '),
+  '王朝 MT。拿到狀態後再分路。'+hwTraffic[k]
+ ],'你好，世界　起手八方')
  row('hw',[hwShot('塔組繞行，線組在內',57.1),hwShot('塔組就位，線組出圈',62.1)],[
   hwTraffic[k]+(lily?'先到先選塔。':''),
   '本例藍毒配大圈，紅毒配分攤。找同色塔，避開其他帶毒的人。'],

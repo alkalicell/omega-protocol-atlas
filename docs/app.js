@@ -434,7 +434,7 @@ function renderExample(){
   const pass=hwPass(step),part=hwPart(step),pairs=hwPairs(pass)
   const roundButtons=hwTimes.map((time,n)=>'<button data-instant="'+(time-7.35).toFixed(2)+'" aria-pressed="'+(step>0&&step<11&&pass===n)+'">第 '+(n+1)+' 輪</button>').join('')
   const pair=(ids,j)=>'<div><b>'+hwJobs[j]+'</b> '+ids.map(i=>'<span class="'+(follow===i?'tracked':'')+'">'+roles[i]+'</span>').join(' ')+'</div>'
-  const detail=part===4?'兩位大圈單吃，其餘六人去分攤側。先合紅綠線，塔結算後補血，再拉藍線。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?hwHandover[method]:part===3?'原塔主留在交接點等舊毒炸完，線組先走開。':hwTraffic[method]
+  const detail=part===0?hwOpening[method]+'出狀態後，'+hwTraffic[method]:part===4?'兩位大圈單吃，其餘六人去分攤側。先合紅綠線，塔結算後補血，再拉藍線。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?hwHandover[method]:part===3?'原塔主留在交接點等舊毒炸完，線組先走開。':hwTraffic[method]
   const intent=follow<0?'選擇職位可追蹤隊員與下一輪分工。':roles[follow]+' 本輪'+hwJobs[pairs.findIndex(group=>group.includes(follow))]+(pass<3?'，下輪'+hwJobs[hwPairs(pass+1).findIndex(group=>group.includes(follow))]+'。':'。')
   const source=method===1?link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','分路解說 07:38 ↗'):method===2?link(doc(3,'hw'),'Tuufless 步驟 2–11 ↗'):link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll 巨集 ↗')
   el.innerHTML='<div class="caseBtns">'+roundButtons+'</div><p><b>'+(part===4?'末輪':part===5?'嚴重錯誤':part===2?'接毒':part===3?'避開舊毒':'走位')+'</b>　'+detail+'</p>'+(part===5?'':'<div class="hwPairs">'+pairs.map(pair).join('')+'</div><p class="hwHint">'+intent+'</p>')+'<div class="hwRef">站位示例　'+source+'</div>'
@@ -498,7 +498,7 @@ function renderExample(){
   return
  }
  if(active==='limit'&&step===6){
-  el.innerHTML='<p><b>先 M 後 F</b>　M 倒下就轉火。F 的激光驟雨從協作程序LB 期間就已開始讀條，擊倒 M 不會重置讀條。</p>'
+  el.innerHTML='<p><b>擊殺 M → 擊殺 F</b></p>'
   return
  }
  if(!['knock','party','limit'].includes(active)){el.innerHTML='';return}
@@ -671,7 +671,7 @@ function beatButtons(id){
   fire:[[3.4,'防禦程序讀條'],[6.4,'防禦程序生效'],[9.5,'太陽射線讀條'],[14.5,'讀條結束']],
   party:[[41.3,'武器'],[47.7,'個人圈'],[48,'眼炮']],
   knock:[[54.9,'擊退'],[55.6,'落地'],[59.1,'鋼鐵＋分攤']],
-  limit:[[62.2,'雙體現身'],[67.68,'M 回到中央'],[77.4,'協作程序LB'],[95.6,'雙坦扇形'],[95.7,'弓箭'],[106.7,'盾擊'],[109.7,'三核爆'],[110,'分攤'],[118.8,'讀條結束'],[120.3,'宇宙記憶'],[121.2,'攻擊 M'],[p2Finish.male,'轉火 F'],[p2Finish.female-1.5,'擊破前']],
+  limit:[[62.2,'雙體現身'],[67.68,'M 回到中央'],[77.4,'協作程序LB'],[95.6,'雙坦扇形'],[95.7,'弓箭'],[106.7,'盾擊'],[109.7,'三核爆'],[110,'分攤'],[118.8,'讀條結束'],[120.3,'宇宙記憶'],[121.2,'擊殺 M'],[p2Finish.male,'擊殺 F'],[p2Finish.female-1.5,'擊破前']],
   arms:[[14.3,'第 1 圈'],[16.4,'第 2 圈'],[18.4,'第 3 圈'],[20.4,'第 4 圈'],[22.4,'第 1 圈'],[24.5,'第 2 圈'],[26.4,'第一批拳頭'],[26.6,'第 3 圈'],[27.3,'白圈'],[28.4,'紫圈'],[28.7,'第 4 圈'],[28.9,'第二批拳頭']],
   tv:[[161.4,'小電視點名'],[163.52,'出發'],[165.6,'轉身定位'],[166.75,'確認照向'],[171.4,'讀條結束'],[171.5,'電視命中']],
   blue:[[22.1,'八方直線'],[26.8,'直線再現'],[27,'四四分攤']],
@@ -732,7 +732,7 @@ function moments(){
   const part=hwPart(step)
   const {tower:T,near,far,expiry,contact,active}=hwEvents(hwPass(step))
   const clicks=[
-   [[42,'辨色'],[45.4,'分路'],[48,'等塔']],
+   [[41.35,'起手八方'],[42.38,'辨色'],[45.4,'分路'],[48,'等塔']],
    [[T-7.35,'分路繞行'],[T-3.35,'線組出圈'],[active,'線實體化'],[T,'塔判定']],
    [[T+.28,'等塔的易傷消失'],[T+1.07,'靠近塔主'],[contact,'接毒・斷藍線'],[T+2.25,'離開塔主']],
    [[T+3.35,'易傷消失後靠近'],[near,'合紅綠線'],[expiry,'舊毒爆炸'],[expiry+1.32,'換路']],
@@ -1027,8 +1027,10 @@ function openModal(type,id,phase=item.p){
  <p>作者另收錄八個職責的通關片。未能讀取這八支原片，亦無法確認來自同一場。</p>
  ${povCodes.map((c,i)=>link('https://www.youtube.com/live/'+c,roles[i]+' ↗')).join('')}
  <h3>P5 太陽射線與無敵分配</h3><p>${rayExplain[0]}${rayExplain[1]}Tuufless ${rayExplain[2]}</p>${raySource.map(([href,s])=>link(href,s)).join('')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','日服野團・暗槍實例')}${link('https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/','Tuufless・P6 擋槍例外')}
- <h3>P2 擊破雙體</h3><p>M 倒下後才能傷害 F。血量條取自實戰畫面，取樣之間以估算值顯示。兩段影片的擊殺時機不同，本例採用宇宙記憶後轉火的場次。</p>${link(doc(2,'limit'),'Tuufless・協作程序LB')}${link(nicoUrl+'?from=255','實戰示例・宇宙記憶後轉火')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=242','另一場次・提早轉火')}
+ <h3>P2 擊破雙體</h3><p>先擊殺 M，再擊殺 F。</p>${link(doc(2,'limit'),'Tuufless・協作程序LB')}${link(nicoUrl+'?from=255','實戰示例・宇宙記憶後轉火')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=242','另一場次・提早轉火')}
  <h3>Δ 一傳・Lily Doll</h3><p>以巨集的「ハロワ散開」為準。圖中依點名安排無世界的藍線兩人接近傳，職位隨點名改變。</p>${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg','ふうc・一傳站位圖')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=605','日服實戰・近世界兩跳')}
+ <h3>你好，世界・起手八方</h3><p>以下是各圖解的八方示例。先在王圈內散開，再按本輪狀態分路。</p>
+ ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg','日服圖解・八方')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','莫古力・起手與分路')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg','Tuufless・八方')}
  <h3>判定站位對照</h3>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg','日服圖解・電視 TDH')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/monitors_02b.jpg','Tuufless・電視照東')}
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg','日服圖解・一傳後等易傷')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997','莫古力・一傳後等易傷')}

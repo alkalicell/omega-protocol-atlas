@@ -180,8 +180,7 @@ function drawStatus(id,s,k,v,f,pic){
    const holders=pic.bonds.map(b=>b[1])
    if(holders.length)show((holders.every(i=>i<2)?'已截線 ':'原持線 ')+people(holders),0,'sky')
   }
-  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶',now<p2Finish.male?'擊倒 M 解除護盾':now<p2Finish.female-1e-6?'轉火北側 F':'雙體已擊破'][s],0,'yellow')
-  if(s===6&&now<p2Finish.female-1e-6)show('擊殺時間依隊伍輸出而定',0,'sky')
+  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶',now<p2Finish.male?'擊殺 M':now<p2Finish.female-1e-6?'擊殺 F':'雙體已擊破'][s],0,'yellow')
  }else if(id==='arms'){
   if(now<violetHit-1e-6)show('紫圈 × 4',3425,'violet')
   if(now<whiteHit-1e-6){

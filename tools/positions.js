@@ -65,6 +65,14 @@
    assert(validDistance(spanOf(P[post[0][0]],P[post[1][0]])/unit,v))
   }
   stackCase=0
+  // The final instruction changes on M's kill. Never display estimated HP.
+  for(const [time,mark] of [[121.2,'M'],[122.29,'M'],[122.3,'F'],[145.19,'F']]){
+   const label=p2Burn(time)
+   assert(label.includes('data-burn="'+mark+'"')&&label.includes('擊殺 '+mark))
+   assert(!/體力|血量|%/.test(label))
+   assert(arenaTargets('limit',time,k,0,at('limit',time,k),'',6).rings.includes('data-target-ring="'+mark+'"'))
+  }
+  assert.equal(p2Burn(145.2),'')
   // P3. Individual white stacks, status ownership, every ring, and both sets of fists.
   for(const [j,t] of [14.3,16.4,18.4,20.4,22.4,24.5,26.6,28.7].entries()){
    for(const p of at('arms',t,k))assert(Math.abs(spanOf(p,O)/unit-(3+6*(j%4)))>3)
@@ -88,6 +96,36 @@
   }
   for(const [i,partner] of [[2,0],[1,4]])assert.deepEqual(nearby(at('arms',27.3,k),i,6),[partner])
   for(const i of [3,5,6,7])assert.equal(members(at('arms',28.4,k),i,6),1)
+  // Enter Hello World at clock spots before seeing colours, including
+  // the transition from the fists. Test the ring with an off-axis MT too.
+  const spread=k===1?[0,7,1,5,3,4,2,6]:[0,7,3,5,1,4,2,6]
+  const pre=at('arms',29.7,k),start=at('hw',41.3,k)
+  for(const t of [36.3,41.3,42.5]){
+   const P=t<41.3?pre.map((p,i)=>walk(p,start[i],t-29.7,0,11.6)):at('hw',t,k)
+   spread.forEach((i,j)=>assert(Math.abs(faceOffset(P[i],j*45))<1e-5))
+   assert(Math.abs(finalFacing(t,k,P))<1e-5)
+  }
+  const shifted=[pt(73,75),...start.slice(1)]
+  assert(!bridgeTargets('arms','hw',.2,k,0,shifted).includes('data-target-ring'))
+  assert(bridgeTargets('arms','hw',.25,k,0,shifted).includes('data-facing="73"'))
+  for(const t of [36.3,39,41.29])assert(Math.abs(finalFacing(t,k,shifted))<1e-5)
+  for(const t of [55.4,76.4,97.5,118.8]){
+   assert(Math.abs(finalFacing(t+9.99,k,shifted)-angleOf(at('hw',t,k)[0]))<1e-5)
+  }
+  // Scan through the last tower. The only uncoloured players allowed
+  // near a carrier are that round's assigned recipients after the tower.
+  const meetings=new Set()
+  for(let tick=4130;tick<=12880;tick++){
+   const {P,colours,n,pairs,tower,contact,last}=hwState(k,tick/100)
+   for(const i of all)if(colours[i]!==-1)for(const j of all){
+    if(colours[i]===colours[j]||spanOf(P[i],P[j])>2*unit)continue
+    const kind=colours[i],side=pairs[kind].indexOf(i)
+    assert(!last&&tick/100>tower&&tick/100<contact&&j===pairs[kind+2][side],
+      'Unexpected Hello World contact '+[k,tick,i,j].join('/'))
+    meetings.add([n,i,j].join('/'))
+   }
+  }
+  assert.equal(meetings.size,12)
   for(const t of [65.4,86.4,107.5,128.8]){
    const {P,pairs,towers}=hwState(k,t)
    for(const i of pairs[0])assert.equal(members(P,i,20),t===128.8?1:2)

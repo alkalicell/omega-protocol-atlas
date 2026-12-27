@@ -295,7 +295,10 @@ function positionShots(id){
   knock:[['協作程序PT・遠線換組',50,1,swaps]],
   limit:[['協作程序LB・東北與西南線',92.1,0,['南引弓・MT 西南順拉','北引弓・MT 東北逆拉','南引弓・MT 東北順拉']]],
   arms:[['機械臂・起手分組',10.54,0,['橫排・同類比順位','原地標攻擊、鎖鏈、禁止','橫排・同類比順位']]],
-  hw:[['你好，世界・分攤組路線',57.1,0,['分攤與大圈走王圈外','分攤走王圈，大圈在外','分攤與大圈走王圈外']]],
+  hw:[
+   ['你好，世界・起手八方',41.35,0,['東 H2・南 ST','東 ST・南 H2','東 H2・南 ST']],
+   ['你好，世界・分攤組路線',57.1,0,['分攤與大圈走王圈外','分攤走王圈，大圈在外','分攤與大圈走王圈外']]
+  ],
   tv:[
    ['探測式波動炮・排隊',162.8,1,['北往南・雙坦、輸出、雙補','4 往 3・H1 排頭、H2 排尾','北往南・雙補、雙坦、輸出']],
    ['王照西・小電視 2、3',170.8,1,['東側・分照北南',tvMirror?'東側・分照北南':'固定西側・分照北南','東側微斜・無標 2 靠中']]
@@ -1217,6 +1220,10 @@ function hwEvents(n){
  return {tower,last,contact,expiry,appear:tower-10,active:tower-(last?1.7:1.1),
   near:last?tower-1.3:tower+4.32,far:last?tower+4.7:tower+1.5}
 }
+// The cast spreads are independent of the debuff roll. Source examples:
+// fuucdayo p3-2-1, Moogle P3 07:38, Elemental hello_world_0_1.
+// Keep the angles signed so D1/D3 and D2/D4 use their respective sides.
+const hwStartAngles=k=>k===1?[0,90,-90,180,-135,135,-45,45]:[0,180,-90,90,-135,135,-45,45]
 const hwTracks=new Map()
 function hwPaths(k){
  if(hwTracks.has(k))return hwTracks.get(k)
@@ -1235,18 +1242,22 @@ function hwPaths(k){
    const key=(pair,time,angle,r,lane)=>add(pair[j],time,axis+angle*z,r,lane)
    const a=big[j],b=share[j],c=local[j],d=far[j]
    if(!n){
-    for(const [pair,angle] of [[big,69],[share,111],[local,24],[far,156]]){
-     key(pair,41.3,angle,12.5)
-     key(pair,44.3,angle,12.5)
+    const opening=hwStartAngles(k),radius=k===1?7.25:10.8
+    for(const i of [a,b,c,d]){
+     add(i,41.3,opening[i],radius)
+     add(i,42.5,opening[i],radius)
     }
-    key(local,45.35,24,8.3,'內')
-    key(far,46.08,156,4.6,'內')
+    // Separate radially before rotating. In the south-ST example ST
+    // takes the outer lane beyond H2, leaving space between the Nisis.
+    const outerPass=j===1&&k!==1
+    add(a,44.4,opening[a],outerPass?17.8:bigRing,'外')
+    add(b,44.4,opening[b],shareRing,'環')
+    add(c,44.4,opening[c],8.3,'內')
+    add(d,44.4,opening[d],4.6,'內')
     key(local,48,39,8.3,'內')
     key(far,48,150,4.6,'內')
-    key(big,45.3,69,bigRing,'外')
-    key(share,45.3,111,shareRing,'環')
-    key(big,48,84,bigRing,'外')
-    key(share,48,121,shareRing,'環')
+    key(big,48,outerPass?114:opening[a]*z,outerPass?17.8:bigRing,'外')
+    key(share,48,j?143:121,shareRing,'環')
    }
    for(const id of [a,b,c,d]){
     const old=paths[id].at(-1)
@@ -1490,9 +1501,12 @@ function openerView(now){
 const hwLocked=new Map()
 function finalFacing(now,k,P){
  if(now>172.09)return turnTo(0,angleOf(P[0]),ramp(now,172.09,172.6))
- if(now<41.3||now>=160.2)return 0
- let last=0
- for(const [start,end] of [[41.3,55.4],[64.4,76.4],[85.4,97.5],[106.5,118.8],[127.8,142.1],[150.1,160.2]]){
+ // Follow MT as soon as the boss is targetable. Freeze the current
+ // bearing for Hello World, each Latent Defect cast and Critical Error.
+ if(now<36.3)return angleOf(P[0])
+ if(now>=160.2)return 0
+ let last=angleOf(hwState(k,36.3).P[0])
+ for(const [start,end] of [[41.3,55.4],[65.4,76.4],[86.4,97.5],[107.5,118.8],[128.8,142.1],[150.1,160.2]]){
   if(now<start)return last
   if(now<end)return turnTo(last,angleOf(P[0]),ramp(now,start,start+.44))
   const key=k+'/'+end
@@ -1718,24 +1732,11 @@ function alphaFacing(now,P,k){
  }
  return 0
 }
-// Approximate remaining HP sampled from the selected POV, with interpolation
-// between samples. This affects only the display, never damage or enrage time.
-const p2Health=[
- [[111.3,12],[113.6,9],[115.6,8],[117.6,6],[119.6,3],[121.6,.2],[p2Finish.male,0]],
- [[p2Finish.male,40],[124.6,40],[126.6,34],[128.6,29],[130.6,24],[132.6,20],[134.6,18],[136.6,14],[138.6,9],[140.6,7],[142.6,4],[144.6,.6],[p2Finish.female,0]]
-]
+// Kill times only decide when the group switches targets.
 function p2Burn(now){
- const {male,female}=p2Finish
- if(now>=female-1e-6)return tag([0,75],'F 擊破・準備 P3',cyan)
- const second=now>=male-1e-6,target=second?'F':'M',samples=p2Health[+second]
- const next=samples.findIndex(([t])=>t>now)
- const [a,h]=samples[Math.max(0,next-1)], [b,j]=samples[Math.max(1,next)]
- const remaining=h+(j-h)*ramp(now,a,b)
- const pct=remaining<1?'＜1%':'約 '+Math.round(remaining)+'%'
- const bar=(y,v,c)=>rect(-119,y,238,5,'#354458',1,2)+rect(-119,y,Math.max(1.2,238*v),5,c,1,2)
- const hud=rect(-132,-23,264,46,'#0a1526',.96,8)+
-  txt([-84,-6],target+' 體力','#fff',16)+txt([77,-6],pct,'#ffaba9',16)+bar(9,remaining/100,'#f38286')
- return '<g data-burn="'+target+'">'+g([0,97],hud)+'</g>'
+ if(now>=p2Finish.female-1e-6)return ''
+ const target=now<p2Finish.male-1e-6?'M':'F'
+ return '<g data-burn="'+target+'">'+tag([0,97],'擊殺 '+target,cyan)+'</g>'
 }
 // Enemy nameplate. The cast fill advances with game time, independent
 // of playback speed, frame rate, step changes, and targetability.

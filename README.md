@@ -14,6 +14,8 @@ P1 至 P6 八人走位、Lily Doll／莫古力／Tuufless 對照與一圖流。�
 
 ## 維護
 
+[各機制的判定站位、原圖與影片時間](POSITIONS.md)
+
 - `docs/guide.js` 包含攻略、判定時間和說明。`docs/arena.js` 處理每位隊員的座標、線與場地判定。
 - `docs/effects.js` 控制減益與斷線提示。`docs/app.js` 處理播放和介面。`docs/names.js` 處理招式名稱。
 - 攻略比較表與一圖流的「僅顯示差異」共用 `positionShots` 的定格時間與場景參數。首領讀條採用 `enemyWindows` 的階段時間。來源與素材說明見站內「攻略來源」及 [credits.txt](docs/credits.txt)。

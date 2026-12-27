@@ -1,0 +1,219 @@
+// Resolve snapshots on the phase clock. Use independent expectations for the
+// example pull, in the source's local north (eye, monitor or beetle).
+{
+ const nearby=(P,i,r)=>all.filter(j=>i!==j&&spanOf(P[i],P[j])<r*unit-1e-6)
+ const same=(P,ids)=>ids.every(i=>spanOf(P[ids[0]],P[i])<1e-6)
+ const validDistance=(d,far)=>far?d>=35:d>=20&&d<=26
+ const at=(id,t,k,v=0)=>fightScripts[id].at(t,k,v).P
+ const members=(P,i,r)=>nearby(P,i,r).length+1
+ const opening=omegaCode
+ let diagrams=0
+ for(const k of [0,1,2]){
+  for(const it of data){
+   const times=timing[it.id].map(([,sec])=>sec)
+   for(const t of [...times,...times.slice(1).map((sec,j)=>(sec+times[j])/2)]){
+    const pic=fightScripts[it.id].at(t,k)
+    assert.equal(pic.P.length,8)
+    for(const p of pic.P)assert(Number.isFinite(spanOf(p,O)),it.id+' '+t)
+    for(const mini of [false,true]){
+     const art=drawPartyMembers(pic,pic.P,true,mini)
+     assert(!/NaN|Infinity|undefined/.test(art),it.id+' '+t)
+     for(const mark of art.matchAll(/data-(head|status-row)="[^"]+" transform="translate\(([^ ]+) ([^)]+)\)/g)){
+      assert.equal(+mark[2],0)
+      assert(mark[1]==='head'?+mark[3]<0:+mark[3]>0,it.id)
+     }
+     diagrams++
+    }
+   }
+  }
+  // P1. Three, four, one, two take the lines. Other players stay out of both blasts.
+  for(const [j,t] of [29.08,38.08,47.08,56.08].entries()){
+   const P=at('loop',t,k),pair=[[0,4],[6,3],[2,5],[1,7]][j]
+   for(const i of pair){
+    assert(spanOf(P[i],O)>18*unit)
+    assert.deepEqual(nearby(P,i,15),[])
+   }
+  }
+  for(const v of [0,1])for(rotation of [1,-1]){
+   for(const [j,t] of [81.3,87.3,93.3,99.3].entries()){
+    const P=at('panto',t,k,v)
+    for(const team of [[1,0,6,2],[3,5,7,4]]){
+     assert.equal(members(P,team[j],5),1)
+     assert(same(P,team.filter((_,n)=>n!==j)))
+    }
+   }
+  }
+  rotation=1
+  for(const t of [108,116.8]){
+   const P=at('kyrios',t,k)
+   assert(same(P,[0,1])&&P[0][1]<0)
+   assert.deepEqual(all.slice(2).sort((a,b)=>P[a][0]-P[b][0]),[[6,4,2,3,5,7],[6,2,4,5,3,7],[2,4,6,7,5,3]][k])
+  }
+  // P2. Check the weapon safe point, actual distances, and both four-person stacks.
+  const fire=at('fire',14.5,k)
+  for(const i of all)assert(fire[i][0]*(i%2?1:-1)>0&&fire[i][1]*(i<2?-1:1)>0)
+  for(weapon of [0,1,2,3])for(const v of [0,1]){
+   assert(same(at('party',41.3,k,v),all))
+   const P=at('party',47.7,k,v),{left,right}=partyPlan(k,!v)
+   for(const [j,i] of left.entries())assert(validDistance(spanOf(P[i],P[right[j]])/unit,!v))
+   for(const i of all)assert(!nearby(P,i,7).length&&Math.abs(P[i][0])>8*unit)
+  }
+  weapon=0
+  for(const v of [0,1])for(stackCase of [0,1,2,3]){
+   const {post,targets}=partyPlan(k,!!v),P=at('knock',59.1,k,v)
+   for(const side of post)assert(same(P,side)&&side.filter(i=>targets.includes(i)).length===1)
+   assert(validDistance(spanOf(P[post[0][0]],P[post[1][0]])/unit,v))
+  }
+  stackCase=0
+  // P3. Individual white stacks, status ownership, every ring, and both sets of fists.
+  for(const [j,t] of [14.3,16.4,18.4,20.4,22.4,24.5,26.6,28.7].entries()){
+   for(const p of at('arms',t,k))assert(Math.abs(spanOf(p,O)/unit-(3+6*(j%4)))>3)
+  }
+  for(const t of [26.4,28.9])for(const p of at('arms',t,k)){
+   for(const hand of arc(3,t<27?60:0,120,14.8*unit))assert(spanOf(p,hand)>11*unit)
+  }
+  for(const t of [17.8,18.46,19.2,26.64,26.85,27.24,27.3,27.35,28.4]){
+   const pic=fightScripts.arms.at(t,k)
+   assert.deepEqual(pic.P,at('arms',t,1))
+   for(const mini of [false,true]){
+    const art=drawPartyMembers(pic,pic.P,true,mini)
+    assert.equal((art.match(/data-player=/g)||[]).length,8)
+    assert(!art.includes('2人'))
+    for(const i of all){
+     const marks=playerMarks(pic,i,orderMarks('arms',k).find(m=>m.i===i))
+     assert.equal(marks.includes(statusSrc(3426)),[1,2].includes(i)&&t<27.3)
+     assert.equal(marks.includes(statusSrc(3425)),[3,5,6,7].includes(i)&&t<28.4)
+    }
+   }
+  }
+  for(const [i,partner] of [[2,0],[1,4]])assert.deepEqual(nearby(at('arms',27.3,k),i,6),[partner])
+  for(const i of [3,5,6,7])assert.equal(members(at('arms',28.4,k),i,6),1)
+  for(const t of [65.4,86.4,107.5,128.8]){
+   const {P,pairs,towers}=hwState(k,t)
+   for(const i of pairs[0])assert.equal(members(P,i,20),t===128.8?1:2)
+   for(const i of pairs[1])assert.equal(members(P,i,5),t===128.8?3:2)
+   for(const p of towers)assert.equal(P.filter(q=>spanOf(p,q)<6*unit).length,1)
+  }
+  // Each TV's actual half-plane must have exactly the two listed recipients.
+  for(const v of [0,1])for(const id of ['tv','dworld','oworld']){
+   omegaCode=omegaKit.change(omegaCode,5,v)
+   for(tvBlue of (id==='dworld'?[0,1,2,3]:[3]))for(tvMirror of (id==='tv'&&k===1?[false,true]:[false])){
+    const P=at(id,tvEnd(id),k,v)
+    for(const {owner,aim,origin,targets} of tvPlan(id,k,v)){
+     const [x,y]=origin||P[owner],[a,b]=pt(aim,1)
+     const struck=all.filter(i=>i!==owner&&(P[i][0]-x)*a+(P[i][1]-y)*b>1e-5)
+     assert.deepEqual(struck,targets.slice().sort(),[k,id,owner,aim].join('/'))
+     for(const i of struck)assert.equal(members(P,i,7),1)
+    }
+    if(id==='tv'&&k!==1){
+     const {free}=tvProfile(k,v)
+     assert(spanOf(P[free[1]],O)<(k===2?2:5)*unit)
+     if(k===0)assert(P[free[4]][1]>18*unit)
+    }
+   }
+  }
+  tvMirror=false
+  // P4. Each side has one marked player at resolution.
+  for(const t of [27,37.3,47.6]){
+   const P=at(t===27?'blue':'rings',t,k),{targets,left,right}=bluePattern(t)
+   for(const team of [left,right])assert(same(P,team)&&team.filter(i=>targets.includes(i)).length===1)
+   assert(P[left[0]][0]<0&&P[right[0]][0]>0)
+  }
+  // P5. Check the real contact, not just a timer, and both turret layouts.
+  const [a,b]=k===2?[6,7]:[4,5]
+  for(const d of [-.01,.01]){
+   const pic=fightScripts.dworld.at(deltaSecond(k)+d,k)
+   assert.equal(spanOf(pic.P[a],pic.P[b])>2*unit,d<0)
+   assert.equal(pic.bonds.length,d<0?1:0)
+  }
+  assert.equal(tetherPrompt('dworld',k,94.05).join(' ').includes('2 秒'),k===2)
+  assert(!tetherPrompt('hw',k,hwEvents(0).far+patchDuration+.05).join(' ').includes('線剩約 2 秒'))
+  const wait=at('dworld',93.96,k)
+  if(k!==2)assert(wait[a][0]<-6*unit&&wait[b][0]>6*unit)
+  if(k===0)assert(wait[0][1]<0&&wait[3][1]>19*unit)
+  if(k===1)assert(all.filter(i=>spanOf(wait[i],O)<6*unit).length===6)
+  for(const id of ['sigma','stower'])for(const v of [0,1]){
+   const P=at(id,id==='sigma'?143.8:156.4,k,v)
+   for(const [i,j] of sigmaPairs)assert(validDistance(spanOf(P[i],P[j])/unit,v))
+   if(id==='stower')for(const [angle,n] of sigmaTowers(k,v)){
+    assert.equal(P.filter(q=>spanOf(q,pt(angle,17*unit))<=3*unit).length,n.length)
+   }
+  }
+  for(const [id,t] of [['dworld',87],['sworld',180.6],['oworld',245.8],['olast',263.4]]){
+   for(const v of [0,1])for(let bug=0;bug<4;bug++){
+    omegaCode=omegaKit.change(omegaKit.change(omegaCode,5,v),6,bug)
+    const pic=fightScripts[id].at(t,k,v),P=pic.P
+    const n=worldHops(P,pic.badges.indexOf('近'),false),f=worldHops(P,pic.badges.indexOf('遠'),true)
+    assert.equal(new Set([...n,...f]).size,6)
+    for(const chain of [n,f])for(const [j,i] of chain.entries())assert.equal(members(P,i,j?4:8),1)
+    if(id==='olast'||id==='oworld'){
+     const order=worldOrder(id,k)
+     assert.deepEqual(n.map(i=>order.indexOf(i)),k===1?[4,7,6]:[4,6,7])
+     assert.deepEqual(f.map(i=>order.indexOf(i)),k===1?[5,3,2]:[5,2,3])
+     if(id==='olast'){
+      const before=at(id,261.6,k)
+      for(const i of order.slice(0,2)){
+       assert.equal(members(before,i,15),1)
+       if(k===2)assert(spanOf(P[i],O)<spanOf(before[i],O)-2*unit)
+      }
+     }
+    }
+   }
+  }
+  // P6. Sets of arrows, both waves and both dives.
+  for(const id of ['arrow','agun'])for(const v of [0,1])for(let n=0;n<2;n++){
+   const lanes=(n?!v:v)?[15,7.5,2.5,2.5,7.5,12.5,17.5]:[0,7.5,12.5,17.5]
+   for(const [beat,d] of lanes.entries()){
+    const P=at(id,(id==='arrow'?84.2:160.7)+2*(n+beat),k,v)
+    for(const p of P)for(const z of p)assert(Math.abs(Math.abs(z/unit)-d)>(beat?2.5:5))
+   }
+  }
+  const clock=[[0,7,3,5,1,4,2,6],[0,7,1,5,3,4,2,6],[6,7,3,5,1,4,2,0]][k]
+  for(const [id,time,stack] of [['exa',136,144.3],['agun',169.9,178.2]])for(const v of [0,1]){
+   const spread=at(id,time,k,v),P=at(id,stack,k,v)
+   clock.forEach((i,n)=>assert(Math.abs(faceOffset(spread[i],n*45))<.01))
+   assert(same(P,[0,1])&&same(P,all.slice(2)))
+   assert(spanOf(P[0],O)<spanOf(P[2],O))
+   assert(Math.abs(faceOffset(P[2],k===2?90:180))<.01)
+   if(k===2)assert(spanOf(P[2],O)<12*unit)
+  }
+  for(const [id,t] of [['arrow',99.3],['dive',212.4]]){
+   const P=at(id,t,k)
+   assert(same(P,all.slice(2)))
+   for(const i of [0,1])assert(spanOf(P[i],O)<spanOf(P[2],O)&&members(P,i,8)===1)
+  }
+  for(const v of [0,1]){
+   const P=at('meteor',254.7,k,v)
+   assert.equal(members(P,0,1),5)
+   assert.equal(Math.sign(P[0][1]),v?-1:1)
+  }
+ }
+ omegaCode=opening
+ console.log('OK P1–P6 resolutions, contact distances, receiver order and '+diagrams+' rendered samples')
+}
+
+// A safe tile must be outside both weapon hazards and the simultaneous sweep.
+// Project the snapshot onto the clones' axes to test all 256 two-wave layouts.
+{
+ const saved=omegaCode
+ let layouts=0
+ for(let m=0;m<4;m++)for(let turn=0;turn<2;turn++){
+  for(let one=0;one<4;one++)for(let two=0;two<4;two++)for(let axis=0;axis<2;axis++){
+   omegaCode=[m,turn,one,two,axis,0,0].join('')
+   const second=(m+(turn?3:1))%4
+   for(const [j,t] of [228.8,232.7].entries()){
+    const [x,y]=omegaPosition(t).map(n=>n/unit)
+    const angle=(45+90*(j?second:m))*Math.PI/180
+    const along=x*Math.sin(angle)-y*Math.cos(angle)
+    const across=x*Math.cos(angle)+y*Math.sin(angle)
+    const d=Math.hypot(along-10,across),w=j?two:one
+    assert(w<2?d<10:d>10,omegaCode+' M')
+    assert(w===1||w===2?Math.abs(across)>5&&Math.abs(along+10)>5:Math.abs(across)<4,omegaCode+' F')
+    assert(!!(axis^j)?Math.abs(x)>Math.sqrt(3)*Math.abs(y):Math.abs(y)>Math.sqrt(3)*Math.abs(x),omegaCode+' sweep')
+   }
+   layouts++
+  }
+ }
+ omegaCode=saved
+ console.log('OK both weapon snapshots in '+layouts+' Omega combinations')
+}

@@ -205,7 +205,7 @@ for(const k of [0,1,2]){
   for (const [t,expect] of [[78,'holdLine'],[80,'moveLine'],[93.99,'holdLine'],[94.02,'moveLine']]){
     assert.equal(tetherPrompt('dworld',k,t)[2],expect)
   }
-  for (const [t,count] of [[79.69,2],[deltaFirst(k)+.01,1],[94.01,1],[deltaSecond+.01,0]]) {
+  for (const [t,count] of [[79.69,2],[deltaFirst(k)+.01,1],[94.01,1],[deltaSecond(k)+.01,0]]) {
     assert.equal(fightScripts.dworld.at(t,k).bonds.filter(b=>b[2]==='local').length,count)
   }
   if(k===1)assert(fightScripts.dworld.at(73.6,k).P[2][0]>0)

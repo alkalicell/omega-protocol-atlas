@@ -18,14 +18,25 @@ const tower=(p,c=gold,r=38)=>g(p,circle(O,r,c,6,c+'31',.5,'filter="url(#glow)"')
 const tether=(p,q,c=purple)=>line(p,q,c,9,.27)+line(p,q,c,3.4)+line(p,q,'#ffffff',1.3,.9,'5 7')
 const boss=(p=O,label='Ω',c='#ff7283')=>g(p,'<g data-enemy="true">'+circle(O,22,'#0a1421',2,'#371726')+circle(O,20,c,1.8,'url(#enemy)')+circle(O,17.5,'#ffb4bf',.75,'none',.42)+txt(O,label,'#ffeced',label.length===1?20:label.length>3?10:13.5)+'</g>')
 const symbolColor={'○':'#ff514d','×':'#32e6ff','△':'#8aff4e','□':'#d95bff'}
-const badge=(s,c='#e3efff',anchor=[14,-14])=>{
- if(s&&s.way)return g([13,-17],'<title>'+s.label+'</title>'+sprite(s.src,-13,-13,26,26))
- if(typeof s==='object')return g(s.anchor||[14,-16],'<title>'+s.label+'</title>'+sprite(s.src,-10.5,-14,21,28))
+// Labels are in screen coordinates, even when the arena or player turns.
+// Party signs and encounter markers go above the role. A single row of
+// status icons is centred below it, including simultaneous World + In Line.
+const headMark=(art,lift=28,scale=1)=>'<g data-head="true" transform="translate(0 -'+lift+') scale('+scale+')">'+art+'</g>'
+const statusTile=(n,count=1)=>({src:statusSrc(n,count),label:effectInfo[n][1]+(n===3444?' '+count+' 層':'')})
+function statusRow(icons){
+ if(!icons.length)return ''
+ return '<g data-status-row="'+icons.length+'" transform="translate(0 29)">'+icons.map(({src,label,number},j)=>{
+  const mid=(j-(icons.length-1)/2)*22
+  return '<g'+(number?' data-number="'+number+'"':'')+'><title>'+label+'</title>'+sprite(src,mid-10.5,-14,21,28)+'</g>'
+ }).join('')+'</g>'
+}
+function badge(s,c='#e3efff'){
+ if(s.way)return '<title>'+s.label+'</title>'+sprite(s.src,-13,-13,26,26)
  if(symbolColor[s]){
   const glyph={'○':'M 0 -8 A8 8 0 1 1 -.01 -8Z','×':'M-7 -7 7 7M-7 7 7 -7','△':'M-9 -7 0 8 9 -7Z','□':'M-7.6 -7.6H7.6V7.6H-7.6Z'}[s]
-  return g(anchor[1]===0?anchor:[11,-18],`<g fill="none"><path d="${glyph}" stroke="#050910" stroke-width="5.8"/><path d="${glyph}" stroke="${symbolColor[s]}" stroke-width="3"/></g>`)
+  return '<g fill="none"><path d="'+glyph+'" stroke="#050910" stroke-width="5.8"/><path d="'+glyph+'" stroke="'+symbolColor[s]+'" stroke-width="3"/></g>'
  }
- return g(anchor,circle(O,s.length>1?12:10,'#0b1322',1.8,c)+txt(O,s,'#07101c',s.length>1?10.5:13.5))
+ return circle(O,s.length>1?12:10,'#0b1322',1.8,c)+txt(O,s,'#07101c',s.length>1?10.5:13.5)
 }
 // One pair of countercurves. The phase is tied to the encounter clock,
 // including pause, frame advance, seeking, and stills in the field guide.
@@ -98,7 +109,7 @@ function roleBadge(src,text,color='#e8bf67',size=33){
  const top=font*.352
  return sprite(src,-size/2,-size/2,size,size)+`<text text-anchor="middle" x="0" y="${top}" font-size="${font}" font-family="Arial, sans-serif" font-weight="bold" stroke="#39271e" stroke-width="${size*.066}" stroke-linejoin="round" paint-order="stroke fill" fill="${color}">${text}</text>`
 }
-const player=(idx,pos,b='',color,anchor)=>g(pos,'<title>'+roles[idx]+'</title>'+(follow===idx?circle(O,21,'white',2.2,'none'):'')+roleBadge(memberIcon(idx),roles[idx])+(b?badge(b,color,anchor):''))
+const player=(idx,pos)=>g(pos,'<title>'+roles[idx]+'</title>'+(follow===idx?circle(O,21,'white',2.2,'none'):'')+roleBadge(memberIcon(idx),roles[idx]))
 const arc=(n,a,step,r)=>seq(n).map(i=>pt(a+step*i,r))
 const clockOrders=[[0,7,3,5,1,4,2,6],[0,7,1,5,3,4,2,6],[6,7,3,5,1,4,2,0]]
 const twoCols=(x=92,dy=68)=>[-x,x].flatMap(a=>seq(4).map(i=>[a,(i-1.5)*dy]))
@@ -197,36 +208,25 @@ function psAggregate(ids,p,label,c){
  const title=ids.map(i=>roles[i]).join('、')
  return g(p,'<title>'+title+'</title>'+(focused?circle(O,21,'white',2.2,'none'):'')+roleBadge(focused?memberIcon(follow):partyIcon(ids.every(i=>i>=4)?3:8),focused?roles[follow]:label,focused?undefined:c))
 }
-function assignment(pic,i,still){
+function assignment(pic,i){
  const b=pic.badges[i],id=pic.mechanic
- if(id==='fire'&&b){const n=b==='M'?3499:3500;return {src:statusSrc(n),label:effectInfo[n][1],anchor:[i%2?18:-18,-14]}}
+ if(id==='fire'&&b)return statusTile(b==='M'?3499:3500)
  if(id==='hw'&&b&&typeof b==='string'){
   const live=pic.bonds.some(([a,z,_,active])=>active&&(a===i||z===i))
   const early=pic.now<44.3
   const code={'大':early?3437:3525,'分':early?3436:3524,'近':live?3529:3503,'遠':live?3530:3441}[b]
-  if(code)return {src:statusSrc(code),label:effectInfo[code][1],anchor:[pic.P[i][0]<0?-16:16,-15]}
+  if(code)return statusTile(code)
  }
  if(id==='stower'&&b)return {src:waySrc(b),label:'散開時的地標 '+b,way:true}
  if((id==='loop'||id==='panto')&&b){
   const n=numbers[Number(b)-1]
-  if(n)return {src:statusSrc(n),label:'麻將 '+b+'・'+effectInfo[n][1],anchor:[pic.P[i][0]>0?-16:16,-16]}
+  if(n)return {...statusTile(n),label:'麻將 '+b+'・'+effectInfo[n][1]}
  }
- if(id==='arms'){
-  if(!b)return ''
-  const n=b==='紫'?3425:3426
-  return {src:statusSrc(n),label:effectInfo[n][1],anchor:pic.k===1?[0,26]:[0,-26]}
- }
+ if(id==='arms'&&b)return statusTile(b==='紫'?3425:3426)
  if(['sworld','oworld','olast'].includes(id)&&['攻1','攻2','攻3','攻4','手','線','電視'].includes(b))return ''
- if((id==='delta'||id==='dworld'&&pic.step<2)&&i<2&&!b){
-  const anchor=id==='dworld'&&pic.step===1&&tvBlue===i?[tvSide(i)===3452?-23:23,0]:null
-  return {src:statusSrc(3442+i),label:effectInfo[3442+i][1],anchor}
- }
  const world=['dworld','sworld','oworld','olast'].includes(id)
- if(world&&(b==='近'||b==='遠')){
-  const code=b==='近'?3442:3443
-  return {src:statusSrc(code),label:effectInfo[code][1]}
- }
- if(world&&['1','2','3'].includes(b))return {src:statusSrc(3444,+b),label:'潛能量高漲 '+b+' 層'}
+ if(world&&(b==='近'||b==='遠'))return statusTile(b==='近'?3442:3443)
+ if(world&&['1','2','3'].includes(b))return statusTile(3444,+b)
  return b
 }
 // Aim angles use map north = 0, clockwise positive. Shoulder is actor-relative.
@@ -284,7 +284,7 @@ function positionShots(id){
   return swap.length?swap.map(i=>roles[i]).join(' ↔ '):'原組'
  })
  const grid=['A MT・B H2・C ST・4 D3','A MT・B ST・C H2・4 D3','A D3・B H2・C ST・4 MT']
- const front=['南 C・雙坦在前','南 C・雙坦在前','東 B・雙坦在前']
+ const front=['南 C・雙坦在前','南 C・雙坦在前','東 B 王圈內・雙坦在前']
  const shots={
   panto:[['全能之主・正東西安地',74.6,1,['高順位 B、低順位 D','高順位 D、低順位 B','高順位 D、低順位 B']]],
   kyrios:[['波動炮P・從西經南到東',107.985,0,kyriosOrder.map(ids=>ids.map(i=>roles[i]).join(' '))]],
@@ -298,7 +298,7 @@ function positionShots(id){
   hw:[['你好，世界・分攤組路線',57.1,0,['分攤與大圈走王圈外','分攤走王圈，大圈在外','分攤與大圈走王圈外']]],
   tv:[
    ['探測式波動炮・排隊',162.8,1,['北往南・雙坦、輸出、雙補','4 往 3・H1 排頭、H2 排尾','北往南・雙補、雙坦、輸出']],
-   ['王照西・小電視 2、3',170.8,1,['東側・分照北南',tvMirror?'東側・分照北南':'固定西側・分照北南','東側・稍偏外']]
+   ['王照西・小電視 2、3',170.8,1,['東側・分照北南',tvMirror?'東側・分照北南':'固定西側・分照北南','東側微斜・無標 2 靠中']]
   ],
   delta:[
    ['Δ・藍線與同色拳',53.55,0,['蟲側內長外短・內換','光頭側內長外短・外換','蟲側外長內短・內換']],
@@ -320,11 +320,11 @@ function positionShots(id){
   ],
   oworld:[
    ['Ω・電視分標',244.8,0,['攻擊 1、2 引電視・3、4 外','禁止優先、鎖鏈補位','攻擊 1、2 引電視・禁止南北']],
-   ['Ω・三傳',247.47,0,['面向電視・遠右內','面向電視・遠左內','遠固定南內']]
+   ['Ω・三傳',247.47,0,['面向電視・遠右內','面向電視・遠左內、近後偏右','遠固定南內']]
   ],
   olast:[
    ['Ω・蟲線分標',260.8,0,['攻擊 1、2 接線・3、4 外','禁止 1、2 接線・攻擊繞後','攻擊 1、2 接線・禁止在外']],
-   ['Ω・四傳',265.48,0,['遠右內・攻擊 3、4 在外','遠左內・攻擊 1～4 繞後','遠右內・禁止 1、2 在外']]
+   ['Ω・四傳',265.48,0,['遠右內・攻擊 3、4 在外','近後偏右・遠左內・攻擊繞後','近後偏左・遠右內・禁止在外']]
   ],
   exa:[['地火・八方散開',135.96,0,grid],['波動炮・擋槍',144.38,0,front]],
   agun:[
@@ -343,15 +343,10 @@ function positionDiagram(id,time,k,v){
 // Teaching overlays. Planes are centred on the actor, never on the illustrated panels.
 function tvLayers(pic,P,mini){
  const {mechanic:id,now,k,v}=pic
- const anchors=[],empty={under:'',over:'',anchors}
+ const empty={under:'',over:''}
  if(!tvActive(id,now))return empty
  const rows=tvPlan(id,k,v),dt=now-tvEnd(id)
  const hit=dt>=-1e-6,ready=tvReady(id,now),focus=!ready?-1:mini?(pic.onlyScreen??-1):tvFocus
- if(id==='tv'&&pic.step>0){
-  const {free:u}=tvProfile(k,v)
-  anchors[u[1]]=[fixedTV(k)?-15:v?-15:15,-15]
-  if(fixedTV(k))for(const i of [u[0],u[3],u[4]])anchors[i]=[v?18:-18,-10]
- }
  const wave=.5+.5*Math.sin((dt+10)*5.7),u=Math.max(0,dt/tvHold(id))
  const intensity=hit?1:wave,boost=hit?Math.max(0,1-u):0
  let beams='',glints='',panels='',pointers=''
@@ -405,11 +400,13 @@ function tvLayers(pic,P,mini){
   const token=`<title>${main?'王電視':roles[owner]+' '+(status===3452?'右':'左')+'側小電視，面向'+tvDirection(looking)}，照${tvDirection(heading)}</title>`
   panels+=`<g data-monitor="${owner}" data-status="${status}" data-aim="${heading}" data-face="${looking}" opacity="${muted ? .43 : 1}">${token}${g(src,bank+indicator,heading)}</g>`
   if(!main){
-   anchors[owner]=pic.step===0?[status===3452?-18:18,-11]:pt(heading+(status===3452?135:-135),21)
-   pointers+=g(src,`<path d="M-9 -17 L0 -${ready?only?42:35:29} L9 -17 L0 -20 Z" fill="#fff" stroke="#071325" stroke-width="2.1" stroke-linejoin="round"/>`,looking)
+   // The rank sits at twelve o'clock. Keep the facing cue visible beyond it.
+   if(id==='tv'&&pic.step===0)continue
+   const above=id==='tv'&&Math.cos(looking*Math.PI/180)>.9
+   pointers+=g(src,`<path d="M-9 -${above?38:17} L0 -${above?54:ready?only?42:35:29} L9 -${above?38:17} L0 -${above?41:20} Z" fill="#fff" stroke="#071325" stroke-width="2.1" stroke-linejoin="round"/>`,looking)
   }
  }
- return {anchors,under:'<g clip-path="url(#clip)">'+beams+glints+'</g>',over:panels+pointers}
+ return {under:'<g clip-path="url(#clip)">'+beams+glints+'</g>'+panels,over:pointers}
 }
 // A target sign is a party assignment. A numbered status always belongs to the actor.
 // Slot order: baits, outer sides, Near / Distant, last pair. Resolve into party IDs once.
@@ -452,83 +449,34 @@ const orderMarks=(id,k,v)=>{
 function signSprite(key,x,y,w){
  return '<g data-sign="'+key+'"><title>'+signName(key)+'</title>'+sprite(signFile(key),x-w/2,y-w/2,w,w).replace('none','xMidYMid meet')+'</g>'
 }
-function numberSprite(n,x,y,w){
- return '<g data-number="'+n+'"><title>麻將 '+n+'</title>'+sprite(statusSrc(numbers[n-1]),x-w/2,y-w*2/3,w,w*4/3)+'</g>'
+// Keep the original formation coordinates. In the two close-spaced Sigma
+// queues the symbol occupies the gap between the two adjacent role names.
+function sigmaQueue(pic){
+ return pic.mechanic==='sigma'&&pic.k!==1 ? 1-ramp(pic.now,136.5,137.15) : 0
 }
-// Only the status anchors rotate. Player positions never change in the renderer.
-function sigmaNames(pic){
- const t=pic.now-170.6,dir=pic.v?1:-1,order=worldOrder('sworld',pic.k)
- const jobs=sigmaJobs(pic.k,pic.v),anchors=[]
- const angle={
-  advance:pic.k===2?112:sigmaCross?102:174+152*ramp(t,3.65,5.72),
-  back:-42,north:90,chase:sigmaCross?-82:72+80*ramp(t,4.05,5.64),
-  outside:180+85*ramp(t,3.21,6.25),inner:5,centre:26,
-  next:180,last:159,second:180,south:158
+function playerMarks(pic,i,rank){
+ const id=pic.mechanic,b=assignment(pic,i),icons=[]
+ let head=''
+ if(id==='dworld'&&b==='0')return '<g data-status-row="0" transform="translate(0 27)"><title>潛能量高漲 0 層</title>'+badge('0')+'</g>'
+ if(b?.src&&!b.way)icons.push(b)
+ else if(b){
+  const q=sigmaQueue(pic)
+  const tvLine=id==='tv'?1-ramp(pic.now,163.5,164.3):0
+  head=headMark(badge(b,pic.colors[i]),28-q*(pic.k===0?14.5:13.5)-7*tvLine,1-.38*q-.2*tvLine)
  }
- jobs.forEach((job,j)=>{
-  const i=order[j]
-  anchors[i]=pt(angle[job]*dir,25+4*ramp(t,5,9))
- })
- return {anchors}
-}
-
-function headSigns(pic,positions,compact,mini,sigmaLabels){
- const id=pic.mechanic,s=pic.step
- const sigma=id==='sworld',omega=id==='oworld'||id==='olast',arms=id==='arms'
- if(!sigma&&!omega&&!arms||sigma&&s>=3||omega&&s>=2||arms&&pic.now>=violetHit+.36)return ''
- const assignments=orderMarks(id,pic.k,pic.v)
- const stack=new Set()
- let out=''
- for(const [ids] of compact){
-  if(arms){
-   const [x,y]=positions[ids[0]],waiting=ids.length===8
-   const cards=ids.map(i=>assignments.find(m=>m.i===i))
-   const by=waiting?-66:y+54
-   const w=28,hasSigns=cards.some(m=>m.key&&pic.now>=armSignAt(m.i))
-   ids.forEach(i=>stack.add(i))
-   if(!waiting&&pic.now>=whiteHit+.36)continue
-   const row=cards.map(({i,key,effect},n)=>{
-    const mid=(n-(cards.length-1)/2)*w
-    const status=effect&&pic.now<(effect===3425?violetHit:whiteHit)?sprite(statusSrc(effect),mid-10,-14,20,28):''
-    const sign=key&&pic.now>=armSignAt(i)?signSprite(key,mid,waiting?-30:0,25):''
-    return '<g data-ranked="'+i+'"><title>'+roles[i]+'</title>'+sign+(waiting||!key?status:'')+'</g>'
-   }).join('')
-   const wide=cards.length*w+4
-   const base=waiting?rect(-wide/2,hasSigns?-47:-17,wide,hasSigns?64:34,'#091424',.91,7):''
-   out+=g([x,by],base+row)
-   if(!waiting&&hasSigns&&pic.now<whiteHit)out+=g([x,y],sprite(statusSrc(3426),-10,17,20,28))
-   continue
+ if((id==='delta'||id==='dworld'&&pic.step<2)&&i<2)icons.push(statusTile(3442+i))
+ if(rank){
+  const {key,number,effect}=rank
+  const active=id!=='arms'||pic.now>=armSignAt(i)&&pic.now<(effect===3425?violetHit:whiteHit)+.36
+  if(key&&active){
+   const tight=id==='arms'&&i===3?1-ramp(pic.now,armMove,armMove+.7):0
+   head+=headMark(signSprite(key,0,0,26),28-tight*6,1-tight*.26)
   }
-  const [x,y]=positions[ids[0]],span=30
-  const width=ids.length*span+6,height=34
-  const len=Math.max(1,Math.hypot(x,y))
-  const cx=Math.max(-239+width/2,Math.min(239-width/2,x-55*x/len)),cy=y-55*y/len
-  const entries=ids.map((i,j)=>{
-   stack.add(i)
-   const mid=(j-(ids.length-1)/2)*span,m=assignments.find(r=>r.i===i)
-   return '<g data-ranked="'+i+'"><title>'+roles[i]+'</title>'+
-    (m.key?signSprite(m.key,mid,0,26):m.effect?sprite(statusSrc(m.effect),mid-11,-15,22,30):txt([mid,0],roles[i],'#e3f1ff',13))+'</g>'
-  })
-  // Keep the group centre exact. Place the roster on its inward side.
-  const side=Math.abs(y)<Math.abs(x)&&width>100
-  const anchor=side?[Math.max(-239+width/2,Math.min(239-width/2,x)),y+(y>0?-1:1)*49]:[cx,cy]
-  out+=g(anchor,rect(-width/2,-height/2,width,height,'#091424',.94,7)+entries.join(''))
+  if(number)icons.push({...statusTile(numbers[number-1]),number})
+  if(key&&active||number)return '<g data-ranked="'+i+'">'+head+statusRow(icons)+'</g>'
  }
- for(const {i,key,number,effect} of assignments){
-  if(stack.has(i)||arms&&(pic.now<armSignAt(i)||pic.now>=(effect===3425?violetHit:whiteHit)+.36))continue
-  const [x,y]=positions[i]
-  let parts=''
-  if(arms){
-   if(key)parts+=signSprite(key,i===5?-27:i===3?27:0,i===5||i===3?0:-27,26)
-  }else{
-   if(key)parts+=sigmaLabels?signSprite(key,...sigmaLabels.anchors[i],26):signSprite(key,0,-27,26)
-   if(number)parts+=numberSprite(number,effect?-16:24,effect?-17:-16,22)
-  }
-  if(parts)out+='<g data-ranked="'+i+'" opacity="'+(mini||follow<0||follow===i?1:.56)+'"><title>'+roles[i]+'</title>'+g([x,y],parts)+'</g>'
- }
- return out
+ return head+statusRow(icons)
 }
-
 
 // Each pair shares one world position. Render the two role labels around that point.
 const arrowPairs=k=>k===1?[[0,6],[1,7],[2,4],[3,5]]:[[0,6],[3,7],[2,4],[1,5]]
@@ -665,34 +613,35 @@ function headCues(pic,pos,groups,mini){
  const {kind,ids,start,end}=c,t=Math.max(0,now-start)
  const phase=t%1,light=(1+Math.cos(phase*2*Math.PI))*.5
  const enter=1-ramp(t,0,.21),leave=1-ramp(now,end-.15,end)
- const still=mini?1:leave
+ const still=mini?1:leave,exchange=blueChange(pic)
  let out=''
  for(const i of ids){
   const group=groups.find(([members])=>members.includes(i))?.[0]||[i]
   const signs=group.filter(n=>ids.includes(n))
   const focus=follow<0||mini||group.includes(follow)
-  let [x,y]=pos[i],art=''
+  const [x,y]=pos[i]
+  let art=''
   const many=signs.length>1
-  if(many)x+=(signs.indexOf(i)-(signs.length-1)/2)*38
-  const high=Math.max(-220-y,-33-10*enter)
+  const second=!!symbolColor[pic.badges[i]]||exchange.includes(i)
+  const high=Math.max(-224-y,(second?-49:-33)-8*enter)
   const name=kind==='flare'?'核爆':kind==='stack'?'分攤':'波動炮'
   if(kind==='stack'){
    const size=mini?68:77-16*phase
    art=ffSign('stack',O,size,mini?1:.73+.27*Math.sin(phase*Math.PI))
    const bright=mini?1:(.82+.18*light)*(1-ramp(now,end-.38,end-.085))
-   art+='<g opacity="'+bright+'">'+cueImage('stack',0,high-4-3*light,32,30)+'</g>'
+   art+='<g opacity="'+bright+'">'+cueImage('stack',0,high-4-3*light,second?25:32,second?24:30)+'</g>'
   }else if(kind==='wave'||kind==='lock'){
    const wave=kind==='wave'
    // The pulse briefly encircles the marker, above the role tile.
-   const queue=wave&&pic.k!==1?1-ramp(now,136.5,137.15):0
-   if(queue)x+=(i%2?1:-1)*(pic.k===2?-27:29)*queue
-   const h=wave?Math.max(-226-y,(-30.5-3*enter)*(1-queue)+queue*(-3.5-3*enter)):high
+   const queue=wave?sigmaQueue(pic):0
+   const h=wave?Math.max(-226-y,(-30.5-3*enter)*(1-queue)-queue*(pic.k===0?13.5:14.5)):high
+   const shrink=1-.49*queue
    const halo=wave?phase*1.24:phase
-   if(halo<.64)art+='<ellipse cy="'+(h+4)+'" rx="'+(8+18*halo)+'" ry="'+(4+9*halo)+'" fill="none" stroke="#ff9354" stroke-width="2" opacity="'+(.85*(1-halo/.64))+'"/>'
-   art+='<g opacity="'+(mini?1:.79+.21*light)+'">'+cueImage(kind,0,h,28+2*light,wave?27:32)+'</g>'
+   if(queue<.5&&halo<.64)art+='<ellipse cy="'+(h+4)+'" rx="'+(8+18*halo)+'" ry="'+(4+9*halo)+'" fill="none" stroke="#ff9354" stroke-width="2" opacity="'+(.85*(1-halo/.64))+'"/>'
+   art+='<g opacity="'+(mini?1:.79+.21*light)+'">'+cueImage(kind,0,h,(28+2*light)*shrink,(wave?27:32)*shrink)+'</g>'
   }else{
-   const y0=many?Math.max(-217-y,high-9):0
-   const size=(many?46:73)+(mini?0:5*light)
+   const y0=Math.max(-220-y,high-7)
+   const size=(many?45:51)+(mini?0:4*light)
    art=ffSign('player-prox',[0,y0],size)
   }
   out+='<g data-cue="'+kind+'" data-owner="'+roles[i]+'" '+(kind==='wave'?'data-wave-target="'+i+'" ':'')+'opacity="'+((focus?1:.76)*still)+'"><title>'+roles[i]+' '+name+'</title>'+g([x,y],art)+'</g>'
@@ -753,7 +702,9 @@ function renderLayer(layer,markup){
 }
 
 function drawPartyMembers(pic,positions,merge,mini=false){
- const sigmaLabels=pic.mechanic==='sworld'&&pic.step<3?sigmaNames(pic):null
+ const {mechanic:id,step}=pic
+ const ranked=id==='arms'||id==='sworld'&&step<3||(id==='oworld'||id==='olast')&&step<2
+ const ranks=ranked?orderMarks(id,pic.k,pic.v):[]
  const screens=tvLayers(pic,positions,mini)
  let result=screens.under
  if(pic.mechanic==='olast'&&pic.now>=exitClock.cut+.39)return ''
@@ -769,12 +720,12 @@ function drawPartyMembers(pic,positions,merge,mini=false){
    const focus=ids.includes(follow),at=positions[ids[0]]
    const title=ids.map(i=>roles[i]).join('、')
    const duo=ids.length===2
-   const note=focus?roles[follow]:label,w=duo?75:56
+   const note=focus?roles[follow]:label,w=56
    const fill=duo?'#2c1b42':'#111e31'
    const card=rect(-w/2,-16,w,32,fill,1,9)+
      '<rect x="'+(-w/2)+'" y="-16" width="'+w+'" height="32" rx="9" stroke="'+(focus?'white':c)+'" fill="none" stroke-width="2.2"/>'+
-     txt([duo?11:0,0],note,'#ffffff',15.2)
-   result+=g(at,'<title>'+title+'</title>'+card+(duo?sprite(statusSrc(3006),-34,-15,22,30):''))
+     txt(O,note,'#ffffff',15.2)
+   result+=g(at,'<title>'+title+'</title>'+card+(duo?statusRow([statusTile(3006)]):''))
   }else if(pic.mechanic==='blue'||pic.mechanic==='rings'){
    const p=positions[ids[0]]
    result+=psAggregate(ids,p,label,c)
@@ -783,29 +734,25 @@ function drawPartyMembers(pic,positions,merge,mini=false){
   }else{
    result+=psAggregate(ids,positions[ids[0]],label,c)
    if(pic.mechanic==='fire'&&pic.badges[ids[0]]){
-    result+=g(positions[ids[0]],badge(assignment(pic,ids[0],mini)))
+    result+=g(positions[ids[0]],statusRow([assignment(pic,ids[0])]))
    }
   }
  }
  const exchange=blueChange(pic)
  const activeCues=tellWindow(pic.mechanic,pic.now,pic.k,pic.v)
+ let labels=''
  const priority=i=>(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
  solo.sort((a,b)=>priority(a)-priority(b)).forEach(i=>{
-  const status=assignment(pic,i,mini)
-  if(sigmaLabels&&status?.src)status.anchor=sigmaLabels.anchors[i]
-  const fist=pic.mechanic==='delta'&&pic.badges[i]&&pic.step<=2
-  const sign=Math.sign(positions[i][0])*(i<2||i>=6?1:-1)
-  const anchor=pic.mechanic==='sigma'&&pic.k!==1?[Math.sign(positions[i][0]||1)*(pic.k===2?-28:29),0]:fist?[sign*9,Math.sign(positions[i][1]||-1)*21]:screens.anchors[i]
-  let token=player(i,positions[i],status,pic.colors[i],anchor)
-  if(pic.mechanic==='delta'&&i<2&&pic.badges[i])token+=g(positions[i],sprite(statusSrc(3442+i),sign*23-10.5,-14,21,28))
-  result+='<g data-player="'+i+'" opacity="'+(mini||follow<0||follow===i?1:.62)+'">'+token+'</g>'
+  const marks=playerMarks(pic,i,ranks.find(m=>m.i===i))
+  const opacity=mini||follow<0||follow===i?1:.62
+  result+='<g data-player="'+i+'" opacity="'+opacity+'">'+player(i,positions[i])+'</g>'
+  if(marks)labels+='<g data-mark-for="'+i+'" opacity="'+opacity+'"><title>'+roles[i]+'</title>'+g(positions[i],marks)+'</g>'
  })
  for(const i of exchange){
   const side=bluePattern(pic.now).left.includes(i)?-1:1
-  const anchor=[side*11,22]
-  result+='<g data-exchange="'+roles[i]+'"><title>'+roles[i]+' 換到'+(side<0?'左':'右')+'組</title>'+g(positions[i],badge('換',cyan,anchor))+'</g>'
+  result+='<g data-exchange="'+roles[i]+'"><title>'+roles[i]+' 換到'+(side<0?'左':'右')+'組</title>'+g(positions[i],headMark(badge('換',cyan)))+'</g>'
  }
- return result+hitFeedback(pic,positions,mini)+screens.over+headSigns(pic,positions,compact,mini,sigmaLabels)+headCues(pic,positions,compact,mini)
+ return result+hitFeedback(pic,positions,mini)+screens.over+labels+headCues(pic,positions,compact,mini)
 }
 // The M at B is the one that changed form, not the shield clone.
 let lbFrom=1
@@ -977,8 +924,8 @@ function armsFrame(now,k){
  // 12–18 band on both third pulses. Step in only after its resolution.
  const radius=19.48-3.0*(ramp(now,18.52,19.02)-ramp(now,20.53,21.03))
  // Moogle assigns signs in place, without forming the priority line.
- const bearings=k===1?[-8,8,-18.5,98,18.5,-98,-142,142]:[-13.25,13.25,-13.25,98,13.25,-98,-142,142]
- const finish=k===1?[-43,43,-55,77,55,-77,-163,163]:[-49,49,-49,77,49,-77,-163,163]
+ const bearings=[-8,8,-18.5,98,18.5,-98,-142,142]
+ const finish=[-43,43,-55,77,55,-77,-163,163]
  const crowd=[[-17,-52],[30,-39],[-67,-33],[82,32],[79,-14],[-86,29],[-33,47],[22,54]]
  return bearings.map((a,i)=>{
   const dest=pt(a,radius*unit)
@@ -999,7 +946,18 @@ function armsFrame(now,k){
 // rotation in field coordinates (positive = clockwise).
 // Eye-north drawing positions from Lily 25-27, Moogle 02:45, 05:24,
 // 07:15 and Kinda Awk 01, 03, 04. Only blue pairs differ in length.
-const deltaClear=79.7,deltaWorldClear=89+5,deltaSecond=deltaWorldClear+2.5/runSpeed
+const deltaClear=79.7,deltaWorldClear=89+5
+// Local positions after the final jump. Lily's reference returns to the
+// two sides of the ring. Moogle's recording holds both slightly south.
+// Elemental specifies the debuff timer only. Keep the example's midpoint.
+const deltaWait=[
+ [[0,-6.6],[-3.6,6.3],[-1.2,6.1],[1,19.3],[-6.75,0],[6.75,1.15],[1,4.8],[1.6,7.4]],
+ [[-1.25,1.35],[.5,1],[1,3.75],[-1.1,3.7],[-8,2.2],[8.4,4.7],[2.1,4.6],[-2.25,2.55]]
+]
+function deltaSecond(k){
+ const gap=k===2?7:spanOf(deltaWait[k][4],deltaWait[k][5])
+ return deltaWorldClear+(gap-2)/(2*runSpeed)
+}
 const deltaFirst=k=>deltaClear+(2*Math.abs(deltaAnchor(k)[1])/unit-2)/runSpeed
 // 3 is the west-side intercardinal. The holders wait through the monitor hit.
 function deltaAnchor(k){
@@ -1614,7 +1572,9 @@ function omegaFormation(id,k){
   return [[117,-78],[117,78],[-20,-194],[-20,194],[-97,-21],[-20,97],[-185,-27],[-185,44]].map(([x,y])=>[x*mirror,y])
  }
  const head=last?[[-93,-168],[93,-168]]:[[-107,-140],[107,-140]]
- const slots=[...head,[-194,12],[194,12],[0,102],[k===1?-102:102,8],[-24,190],[39,190]]
+ // The Moogle diagrams at 11:55 and 14:03 pass Near to the rear right
+ // first. The offset rotates with the monitor / beetle, not true north.
+ const slots=[...head,[-194,12],[194,12],[k===1?20:0,102],[k===1?-102:102,last&&k===2?25:8],[-24,190],[39,190]]
  return id==='sworld'?slots:slots.map(p=>spinPoint(p,angle))
 }
 // The monitor and beetle use independent local norths. Keep each player's
@@ -1792,7 +1752,7 @@ function overheadCasts(id,now,k,v){
   const progress=ramp(now,start,end)
   // Keep a constant baseline while an effect is active. Reserve extra
   // headroom for the monitor panels, the north tank, or an occupied stack.
-  const rise=actor==='deltaTV'?46:actor==='sigmaF'?86:actor==='pair'&&name==='協作程序PT'?74:
+  const rise=id==='oworld'&&name==='探測式波動炮'?7:actor==='deltaTV'?46:actor==='sigmaF'?86:actor==='pair'&&name==='協作程序PT'?74:
    name==='循環程序'?Math.max(0,-approach(now).P[openingTarget][1]-9):
    ({'協作程序LB':70,'合成盾':52,'擴散波動炮':34,'潛在錯誤':69,'探測式波動炮':35,'盲信':86})[name]||0
   const add=(p,label=name,source=actor,width=108,shift=0)=>{
@@ -2248,9 +2208,6 @@ function picture(id,s,k,v,f){
  const purples=armDeal.filter(m=>m.effect===3425).map(m=>m.i)
  const beats=[14.3,16.4,18.4,20.4,22.4,24.5,26.6,28.7]
  P=armsFrame(now,k)
- if(k!==1)for(const pair of [[2,0],[1,4]]){
-  if(spanOf(P[pair[0]],P[pair[1]])<.0001)groups.push([pair,'2人',gold])
- }
  if(now<whiteHit-1e-6)mark(whites,'白')
  if(now<violetHit-1e-6)mark(purples,'紫','#d2a3ff')
  beats.forEach((t,i)=>{if(pulse(t,.53))fx+=circle(O,(3+6*(i%4))*unit,red,6*unit,'none',.38)})
@@ -2331,9 +2288,15 @@ function picture(id,s,k,v,f){
    const pin=1.2*unit,ring=12.502*unit,axis=Math.sqrt(ring*ring-pin*pin)
    on(tv,[[-5.85*unit,-18.3*unit],[-13.2*unit,-5.4*unit],[-13.2*unit,5.4*unit]].map(mirror))
    on(other,[[-pin,-axis],[3.4*unit,0],[15.4*unit,0],[-pin,axis],[-pin,19.58*unit]].map(mirror))
+  }else if(k===0){
+   // TDH, with the north/south line just outside the boss monitor.
+   const yards=([a,b])=>mirror([a*unit,b*unit])
+   on(tv,[[-9.65,-12.2],[-14,-4.8],[-14,5.9]].map(yards))
+   on(other,[[-1.1,-16.6],[4.3,0],[15.8,0],[-1.1,9.9],[-1.1,18.8]].map(yards))
   }else{
+   // Elemental: #2 just off centre, #3 close to B/D.
    on(tv,[[-85,-138],[-151,-43],[-151,43]].map(mirror))
-   on(other,[[-10,-168],[79,24],[154,-6],[-10,81],[-10,166]].map(mirror))
+   on(other,[[-10,-168],[17,0],[133,0],[-10,81],[-10,166]].map(mirror))
   }
   P=P.map((p,i)=>walk(queue[i],p,now,163.5,169.66))
  }
@@ -2497,7 +2460,7 @@ function picture(id,s,k,v,f){
  on(near,k===0?[safe,safe]:k===1?[edge,safe]:[safe,edge])
  on([2,3],k===0?[[-35,154],[10,198]]:[[105,164],[105,164]])
  mark([0,1],['近','遠'],gold)
- if(now<deltaSecond-1e-6)bond(...far,'local')
+ if(now<deltaSecond(k)-1e-6)bond(...far,'local')
  if(now<deltaBreak-1e-6)bond(...near,'local')
  if(s===2){
   const pre=picture('dworld',1,k,v,1).P
@@ -2517,12 +2480,12 @@ function picture(id,s,k,v,f){
   P[holder]=walk(safe,P[holder],now,through)
  }
  if(s===3&&now>=90.42){
-  const mid=between(P[far[0]],P[far[1]],.5)
-  // Last world hit at 89. Keep 7y between the partners through its full 5s.
-  on(far,far.map(i=>{
-   const wait=between(mid,P[i],3.5*unit/spanOf(mid,P[i]))
-   return now<deltaWorldClear?walk(P[i],wait,now,90.42):walk(wait,mid,now,deltaWorldClear)
-  }))
+  const centre=between(P[far[0]],P[far[1]],.5)
+  const wait=k===2?P.map((p,i)=>far.includes(i)?between(centre,p,3.5*unit/spanOf(centre,p)):p):
+   deltaWait[k].map(([x,y])=>[x*unit,y*unit])
+  const meet=between(wait[far[0]],wait[far[1]],.5)
+  P=P.map((p,i)=>now<deltaWorldClear?walk(p,wait[i],now,90.42):
+   far.includes(i)?walk(wait[i],meet,now,deltaWorldClear):wait[i])
  }
  for(const ids of [near,far,[2,3]]){
   if(spanOf(P[ids[0]],P[ids[1]])<1e-6)groups.push([ids,'2人',cyan])
@@ -2607,6 +2570,16 @@ function picture(id,s,k,v,f){
    if(now<timeMap('olast',.77)-1e-8)bond(run.src,actual[now+1e-8<hit?old:i],'blast')
    else if(f<.9)fx+=circle(P[i],15*unit,purple,2,purple,.28)
   })
+ }
+ // Elemental 05c, steps 7–9. Near moves clear of Distant. Wait until
+ // the two Blasters resolve before the holders and Distant step in.
+ if(last&&k===2&&s<2){
+  const to=(i,q,t)=>P[i]=walk(P[i],spinPoint(q,omegaActive().bug),now,t)
+  const clear=timeMap('olast',.77)+.16
+  to(4,[-39,95],260.82)
+  to(5,[102,5],clear)
+  to(0,[-98,-133],clear)
+  to(1,[98,-133],clear)
  }
  if(s<(sigma?3:2)){
   mark([0,1],sigma?(k===1?['攻2','攻3']:k===2?'手':['攻1','攻2']):last?'線':'電視',cyan)
@@ -2746,7 +2719,8 @@ function picture(id,s,k,v,f){
   }else cluster(all,p,'8人')
  }else if(gun){
   const east=k===2,along=d=>east?[d,0]:[0,d]
-  const front=along(arrows?71:60),final=along(arrows?142:161)
+  // Elemental 2-6 / 3-11 stack inside the ring, with tanks in front.
+  const front=along(east?4.5*unit:arrows?71:60),final=along(east?10.5*unit:arrows?142:161)
   const wave=!arrows?(pulse(136)?[0,1,3,4]:pulse(138)?[2,5,6,7]:[]):[]
 
   on(clockOrders[k],seq(8).map((n)=>{
@@ -2778,7 +2752,7 @@ function picture(id,s,k,v,f){
    }else{
     const approach=(a,b)=>walk(a,b,now,96.42,impact-.42)
     const start=pt(angle,7.5*unit*Math.SQRT2)
-    cluster(rest,retreat(approach(start,pt(angle,k===1?13*unit:158)),pt(angle,86)),'6人')
+    cluster(rest,retreat(approach(start,k===2?start:pt(angle,k===1?13*unit:158)),pt(angle,86)),'6人')
     on([0,1],[0,1].map(i=>retreat(approach(pt(i?135:315,7.5*unit*Math.SQRT2),pt(i?90:0,72)),i?autoST():pt(0,68))))
    }
    if(pulse(impact,.64)){areas([0,1],8*unit);fx+=halo(P[2],6*unit,gold)}

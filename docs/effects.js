@@ -122,8 +122,8 @@ function tetherPrompt(id,k,now){
   if(now>=74.9&&now<deltaClear)return wait(first+'等全隊破滅之印：貳消失',2534)
   if(now>=deltaClear&&now<deltaFirst(k))return move(k===2?'印已消失，內組靠近合斷（線剩約 15 秒）':'印已消失，危險側靠近合斷')
   if(now>=87&&now<deltaWorldClear)return wait('最後一對保持距離，等全隊魔法受傷加重消失',3516)
-  if(now>=deltaWorldClear&&now<deltaSecond)return move('易傷已消失，靠近合斷紅綠線')
-  if(now>=deltaSecond&&now<deltaSecond+.82)return move('最後一條紅綠線已斷')
+  if(now>=deltaWorldClear&&now<deltaSecond(k))return move(k===2?'易傷已消失，線剩約 2 秒時合斷':'易傷已消失，靠近合斷紅綠線')
+  if(now>=deltaSecond(k)&&now<deltaSecond(k)+.82)return move('最後一條紅綠線已斷')
  }
  return null
 }
@@ -247,7 +247,7 @@ function drawStatus(id,s,k,v,f,pic){
     show('近 '+name('近',false),3442,'mint');show('遠 '+name('遠',true),3443,'yellow')
    }
   }
-  if(id==='dworld'&&s===3){if(now<deltaSecond)show('紅綠線',3529,'local');else show('魔法受傷加重',3516,'red')}
+  if(id==='dworld'&&s===3){if(now<deltaSecond(k))show('紅綠線',3529,'local');else show('魔法受傷加重',3516,'red')}
  }else if(id==='omega'){
   const n=now>=omegaTime.hit1+.055?1:0,r=omegaActive().rounds[n]
   if(now<omegaTime.pair1){show('Ⅰ 電視時結算',3004,'sky');show('Ⅱ 蟲線時結算',3005,'violet')}

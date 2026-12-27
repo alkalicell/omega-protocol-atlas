@@ -298,7 +298,7 @@ th,td{padding:12px}#transport{gap:16px}
 #legend{align-items:start}
 #role{cursor:pointer;align-self:start;border:1px solid #30415a;border-radius:7px;background:#132033;color:#e0eaf7;font-weight:600;font-size:.875rem;line-height:1.2;font-family:inherit;padding:6px 4px;width:68px;min-height:32px;margin-top:5px}
 #role:focus-visible{outline:2px solid var(--cyan)}
-#team [data-player]{pointer-events:visiblePainted;cursor:pointer}
+#team [data-player],#team [data-mark-for]{pointer-events:visiblePainted;cursor:pointer}
 #stage{touch-action:pan-y pinch-zoom}
 #browse{display:flex;justify-content:space-between;gap:10px;margin-top:15px}
 #browse button{padding:12px 15px;display:grid;gap:3px;text-align:left;justify-items:start;background:#111a2a;border:1px solid #2b3b52;border-radius:10px;font-size:.96rem}

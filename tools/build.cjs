@@ -7,7 +7,7 @@ const game = ['guide','arena','floor','effects'].map(name => fs.readFileSync('do
 const read = file => fs.readFileSync(path.join(__dirname,file),'utf8')
 if(process.argv.includes('--test')){
   const test = `const assert=require('node:assert/strict'), svgStub={},document={querySelector:q=>(svgStub[q]??={})}, follow=-1\n`
-  Function('require',test+game+'\n'+read('scenarios.js'))(require)
+  Function('require',test+game+'\n'+read('scenarios.js')+'\n'+read('positions.js'))(require)
 } else {
   fs.mkdirSync('.build',{recursive:true})
   Function('require',game+'\n'+read('sheets.js'))(require)

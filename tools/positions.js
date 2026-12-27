@@ -14,6 +14,7 @@
    for(const t of [...times,...times.slice(1).map((sec,j)=>(sec+times[j])/2)]){
     const pic=fightScripts[it.id].at(t,k)
     assert.equal(pic.P.length,8)
+    assert(!/團減|團滅|全隊減傷|補盾承受/.test(pic.art+it.steps[pic.step][0]),it.id+' '+t)
     for(const p of pic.P)assert(Number.isFinite(spanOf(p,O)),it.id+' '+t)
     for(const mini of [false,true]){
      const art=drawPartyMembers(pic,pic.P,true,mini)
@@ -65,10 +66,29 @@
    assert(validDistance(spanOf(P[post[0][0]],P[post[1][0]])/unit,v))
   }
   stackCase=0
+  // Protection belongs to the central M, not the shield clone. Check
+  // both sword layouts, the clone casts and the exact change of target.
+  for(const v of [0,1])for(const t of [72.2,85.5,87.399,87.4,90.1,95.6,106.7,110,111.3,114.9,120.3,122.299,122.3,122.301,145.2]){
+   const pic=fightScripts.limit.at(t,k,v),guard=t>=87.4&&t<122.3
+   assert.equal(pic.art.includes('data-guard="M"'),guard)
+   assert.equal(pic.art.includes('data-invulnerable="F"'),guard)
+   assert.equal(pic.art.includes('>無敵</text>'),guard)
+   assert.equal(pic.art.includes('data-caster="F" data-cast="激光驟雨"'),t>=87.4&&t<145.2)
+   if(t>=111.3&&t<145.2)assert(pic.art.includes(guard?'>優先擊殺 M</text>':'>擊殺 F</text>'))
+  }
+  for(const [id,t] of [['limit',116],['limit',121.4],['limit',122.3],['ray',39],['memory',60],['memory',66]]){
+   const pic=fightScripts[id].at(t,k)
+   drawStatus(id,pic.step,k,0,timeMap(id,t,true)-pic.step,pic)
+   const hud=svgStub['#hud'].innerHTML
+   assert(!/團減|團滅|全隊減傷/.test(pic.art+hud))
+   if(t===121.4)assert(hud.includes('優先擊殺 M'))
+   if(t===122.3)assert(hud.includes('擊殺 F'))
+   if(t===66)assert(hud.includes('坦克三級極限技'))
+  }
   // The final instruction changes on M's kill. Never display estimated HP.
   for(const [time,mark] of [[121.2,'M'],[122.29,'M'],[122.3,'F'],[145.19,'F']]){
    const label=p2Burn(time)
-   assert(label.includes('data-burn="'+mark+'"')&&label.includes('擊殺 '+mark))
+   assert(label.includes('data-burn="'+mark+'"')&&label.includes(mark==='M'?'優先擊殺 M':'擊殺 F'))
    assert(!/體力|血量|%/.test(label))
    assert(arenaTargets('limit',time,k,0,at('limit',time,k),'',6).rings.includes('data-target-ring="'+mark+'"'))
   }

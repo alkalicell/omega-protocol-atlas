@@ -1732,11 +1732,23 @@ function alphaFacing(now,P,k){
  }
  return 0
 }
-// Kill times only decide when the group switches targets.
 function p2Burn(now){
- if(now>=p2Finish.female-1e-6)return ''
- const target=now<p2Finish.male-1e-6?'M':'F'
- return '<g data-burn="'+target+'">'+tag([0,97],'擊殺 '+target,cyan)+'</g>'
+ const target=p2Target(now)
+ return target?'<g data-burn="'+target+'">'+tag([0,97],p2Kill[target],cyan)+'</g>':''
+}
+function p2Protection(m,f,now,v){
+ // A short white shield on the central M remains visible around the party
+ // stack. Keep the invulnerability badge attached to F, clear of the cast.
+ const lift=ramp(now,p2Finish.cast,p2Finish.cast+.28)
+ const wing='<path d="M-17 27 L-33 13 -37 -19 -27 -28 -29 9Z" fill="#162945" fill-opacity=".9" stroke="#bbdfff" stroke-width="1.6" stroke-linejoin="round"/>'+
+  '<path d="M-27 -28 -37 -19 -33 13 -17 27 M-34 5 -22 1" fill="none" stroke="#f2fcff" stroke-width="2.6" stroke-linejoin="round"/>'
+ const shield=g(m,'<g data-guard="M" transform="translate(0 '+(1-lift)*7+')">'+wing+'<g transform="scale(-1 1)">'+wing+'</g></g>')
+ // Put the label opposite the north sword so its tether never crosses the text.
+ const side=v?1:-1
+ const immune=g(f,'<g data-enemy="true" data-invulnerable="F">'+
+  '<path transform="scale('+side+' 1)" d="M22 -14 H66 Q74 -14 74 -6 V6 Q74 14 66 14 H22Z" fill="#112743" stroke="#a3d9ff" stroke-width="1.6"/>'+
+  txt([48*side,0],'無敵','#ecfaff',16)+circle(O,23.5,'#a3d9ff',2.8,'#112743')+txt(O,'F','#ecfaff',20)+'</g>')
+ return shield+immune
 }
 // Enemy nameplate. The cast fill advances with game time, independent
 // of playback speed, frame rate, step changes, and targetability.
@@ -1832,14 +1844,17 @@ function arenaTargets(id,now,k,v,P,core,s){
   }
   const separated=now>=85.5
   const m=O,f=separated?[0,-10*unit]:O
-  if(now>=p2Finish.female-1e-6)return {core:'',rings:''}
-  if(now>=p2Finish.male-1e-6){
+  const target=p2Target(now)
+  if(!target)return {core:'',rings:''}
+  if(target==='F'){
    add('F',f,5.01,180)
    return {core:boss(f,'F',red),rings}
   }
   add('M',m,5.01,separated?180:0)
-  if(now<87.4)add('F',f,5.01,separated?180:0)
-  core=(separated?boss(f,'F',red)+boss(m,'M',red):boss(O,'M/F',red))+core
+  const guarded=p2GuardActive(now)
+  if(!guarded)add('F',f,5.01,separated?180:0)
+  const female=guarded?p2Protection(m,f,now,v):boss(f,'F',red)
+  core=(separated?female+boss(m,'M',red):boss(O,'M/F',red))+core
  }else if(id==='arms'||id==='hw'||id==='tv'){
   if(now>=32.3)add('final',O,12.502,finalFacing(now,k,P))
  }else if(id==='blue'||id==='rings'){
@@ -2199,7 +2214,6 @@ function picture(id,s,k,v,f){
   if(spanOf(north,O)<1e-6)groups.push([all,'8人',cyan])
   else groups.push([melee,'4人',cyan],[back,'4人',cyan])
   if(pulse(120.3,.86))fx+=halo(O,20*unit,purple)
-  if(now<121.2)point(180,'團減',cyan,175)
   front+=p2Burn(now)
  }
  break}
@@ -2357,7 +2371,7 @@ function picture(id,s,k,v,f){
  break}
  case 'ray':{
  P=solarSlots(id,k)
- if(s>=2){on(all,all.map(()=>O));if(pulse(40))fx+=halo(O,20*unit,purple);point(0,'團減')}
+ if(s>=2){on(all,all.map(()=>O));if(pulse(40))fx+=halo(O,20*unit,purple)}
  break}
  case 'delta':case 'dworld':{
  const x=k===1?-1:1,at=(a,b)=>[a*x,b]

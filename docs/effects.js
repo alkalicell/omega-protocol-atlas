@@ -180,7 +180,7 @@ function drawStatus(id,s,k,v,f,pic){
    const holders=pic.bonds.map(b=>b[1])
    if(holders.length)show((holders.every(i=>i<2)?'已截線 ':'原持線 ')+people(holders),0,'sky')
   }
-  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶',now<p2Finish.male?'擊殺 M':now<p2Finish.female-1e-6?'擊殺 F':'雙體已擊破'][s],0,'yellow')
+  show([now<62.2?'分攤後回場中':now<67.68?'MT 拉 M 回中・F 原地':now<77.4?'M 與 F 重合':'全員引弓','雙坦截線','弓箭與扇形',now<106.7?'兩坦引盾':roles[shieldTank]+' 中盾',roles[shieldTank]+' 繞外・'+roles[1-shieldTank]+' 回中','宇宙記憶',p2Kill[p2Target(now)]||'雙體已擊破'][s],0,'yellow')
  }else if(id==='arms'){
   if(now<violetHit-1e-6)show('紫圈 × 4',3425,'violet')
   if(now<whiteHit-1e-6){
@@ -274,7 +274,7 @@ function drawStatus(id,s,k,v,f,pic){
    show(now>=meteorClock.hit?'核爆＋五人分攤':v?'D3 無核爆・五人北 A':'D3 有核爆・五人南 C',0,'yellow')
   }else if(id==='memory'&&s===0){
    show('潛能量 × 3',3444,'yellow')
-   show(now<59?'MT 往 A，ST 往 2 外':now<61.8?'護盾與團減':now<64.25?'宇宙記憶讀條':now<67.8?tankLabel(k)+' ・ 坦克三級極限技':'宇宙記憶',0,'sky')
+   show(now<61.8?'MT 往 A，ST 往 2 外':now<64.25?'宇宙記憶讀條':now<67.8?tankLabel(k)+' ・ 坦克三級極限技':'宇宙記憶',0,'sky')
   }
   else if(id==='magic'&&(s===1||s===2&&f>=.48))show('魔數 · 補三級極限技清除',3532,'red')
   else if(id==='magic'&&s===3)show('光輝 · 不回充',3448,'silver')

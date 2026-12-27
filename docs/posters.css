@@ -120,7 +120,7 @@ article.common h3 span,article.common .frames strong{color:#e0e6ed}
 .tankTools .tankHead b{font-size:1.03rem;color:var(--ac)}
 .tankTools .selection{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
 .tankTools .selection select{width:100%;min-width:0;min-height:40px;flex:1 1 12em;font-size:.95rem}
-.tankTools .selection:has(#pairMenu) #axisMenu{flex:0 1 9em}
+.tankTools .selection:has(#pairMenu) #roundMenu{flex:0 1 9em}
 .tankTools .selection #pairMenu{flex:2 1 15em}
 .tankTools #rayLinks{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .tankTools .rayHeading,.tankTools #rayLinks a{display:grid;grid-template-columns:minmax(5em,1fr) minmax(5.5em,1fr) minmax(0,2fr);align-items:center;gap:8px;padding:9px 13px;line-height:1.4;text-align:left}
@@ -131,7 +131,7 @@ article.common h3 span,article.common .frames strong{color:#e0e6ed}
 .tankTools #rayLinks span{color:#e0e9f2;word-break:normal;overflow-wrap:anywhere}
 .tankTools small{letter-spacing:0;font-size:.84rem}
 @media(max-width:520px){
- .tankTools .selection:has(#pairMenu) #axisMenu{flex:1 0 100%}
+ .tankTools .selection:has(#pairMenu) #roundMenu{flex:1 0 100%}
  .tankTools .rayHeading,.tankTools #rayLinks a{grid-template-columns:4.1em 5em minmax(0,1fr);font-size:.83rem;gap:5px;padding-inline:9px}
 }
 .foldCommon .omegaTool :is(.omegaActions,.omegaSub,#omegaAnswer,small),.foldCommon #omegaOptions .omegaRow:not(:has([data-omega="5"],[data-omega="6"])){display:none}
@@ -139,15 +139,15 @@ article.common h3 span,article.common .frames strong{color:#e0e6ed}
 .tankTools #rayLinks b{overflow-wrap:anywhere;min-width:0;white-space:normal}
 
 .tankTools .selection{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:8px;align-items:end}
-.tankTools .selection:has(#axisMenu){grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr) minmax(0,1fr)}
+.tankTools .selection:has(label:not([hidden]) #roundMenu){grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr) minmax(0,1fr)}
 .tankTools .selection label{display:grid;gap:5px;min-width:0;font-size:.91rem;text-align:left;color:#c9daf0}
 .tankTools .selection select{height:44px;font-size:1rem;padding-inline:8px}
 .tankTools .selection option:disabled{color:#8698a8}
 .tankTools #reverseJobs{width:42px;height:44px;min-height:44px;padding:0;margin:0;font-size:1.3rem;color:var(--ac)}
 #pairSource:not(:empty){font-size:.93rem;line-height:1.55;color:#d2e5f3;margin-block:10px}
 @media(max-width:560px){
- .tankTools .selection,.tankTools .selection:has(#axisMenu){grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:5px}
- .tankTools .selection label:has(#axisMenu){grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+ .tankTools .selection,.tankTools .selection:has(label:not([hidden]) #roundMenu){grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:5px}
+ .tankTools .selection label:has(#roundMenu){grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:10px}
  .tankTools .selection select{padding-inline:4px}
 }
 article{scroll-margin-top:108px}
@@ -206,3 +206,5 @@ article,h2{scroll-margin-top:120px}
 }
 @media(max-width:335px){.links #foldShared i{display:none}}
 @media print{.top,.otherGuides{display:none}.positionShot{break-inside:avoid}}
+
+.tankTools .selection label[hidden]{display:none}

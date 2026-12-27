@@ -19,16 +19,26 @@ const tether=(p,q,c=purple)=>line(p,q,c,9,.27)+line(p,q,c,3.4)+line(p,q,'#ffffff
 const boss=(p=O,label='Ω',c='#ff7283')=>g(p,'<g data-enemy="true">'+circle(O,22,'#0a1421',2,'#371726')+circle(O,20,c,1.8,'url(#enemy)')+circle(O,17.5,'#ffb4bf',.75,'none',.42)+txt(O,label,'#ffeced',label.length===1?20:label.length>3?10:13.5)+'</g>')
 const symbolColor={'○':'#ff514d','×':'#32e6ff','△':'#8aff4e','□':'#d95bff'}
 // Labels are in screen coordinates, even when the arena or player turns.
-// Party signs and encounter markers go above the role. A single row of
-// status icons is centred below it, including simultaneous World + In Line.
+// Signs stay centred above the role. Status icons attach to its upper-right
+// corner, in the same local coordinates for live play and still diagrams.
 const headMark=(art,lift=28,scale=1)=>'<g data-head="true" transform="translate(0 -'+lift+') scale('+scale+')">'+art+'</g>'
-const statusTile=(n,count=1)=>({src:statusSrc(n,count),label:effectInfo[n][1]+(n===3444?' '+count+' 層':'')})
-function statusRow(icons){
+const statusTile=(n,count=1)=>({src:statusSrc(n,count),label:effectInfo[n][1]+(n===3444||count>1?' '+count+' 層':''),id:n,count})
+function statusRow(icons,halfWidth=16.5,hasHead=false,paired=false){
  if(!icons.length)return ''
- return '<g data-status-row="'+icons.length+'" transform="translate(0 29)">'+icons.map(({src,label,number},j)=>{
-  const mid=(j-(icons.length-1)/2)*22
-  return '<g'+(number?' data-number="'+number+'"':'')+'><title>'+label+'</title>'+sprite(src,mid-10.5,-14,21,28)+'</g>'
+ const x=paired?13.75:halfWidth+(hasHead?1.25:.25),y=paired?-19:hasHead?-16.5:-17.5
+ const w=paired?13.5:hasHead?16.5:18
+ const stacked=!icons[0].brief&&icons.at(-1).brief
+ return '<g data-status-row="'+icons.length+'" transform="translate('+x+' '+y+')">'+icons.map(({src,label,number,id,count},j)=>{
+  const above=stacked&&j>0,width=above?16:w,height=width*4/3
+  const dx=above?(j-icons.length/2)*width:j*w,dy=above?-20.5:0
+  return '<g'+(number?' data-number="'+number+'"':'')+(id?' data-effect-id="'+id+'" data-stacks="'+count+'"':'')+'><title>'+label+'</title>'+sprite(src,dx-width/2,dy-height/2,width,height)+'</g>'
  }).join('')+'</g>'
+}
+function hwExtra(pic){
+ const mode=hwWindow(hwEvents(hwRound(pic.now),pic.k),pic.now)
+ if(!mode)return []
+ const tiles=mode==='tower'?[statusTile(2941)]:[statusTile(2530,2),statusTile(3516,2)]
+ return tiles.map(icon=>({...icon,brief:true}))
 }
 function badge(s,c='#e3efff'){
  if(s.way)return '<title>'+s.label+'</title>'+sprite(s.src,-13,-13,26,26)
@@ -120,12 +130,9 @@ const tankNames=['戰士','騎士','暗黑騎士','絕槍戰士']
 let openingChoice=-1,firstMagic=-1,jobPair=[1,3]
 function tankCast(k,late=false){
  if(!k)return late?0:1
- if(k===1)return late?firstMagic:openingChoice
- const [a,b]=jobPair
- if(a===b||a<0||b<0)return -1
- return late?Number(b===2):Number(b<a)
+ return late?firstMagic:openingChoice
 }
-const tankLabel=k=>tankCast(k)<0?(k===1?'雙坦議定':'依職業') : roles[tankCast(k)]
+const tankLabel=k=>tankCast(k)<0?(k===1?'雙坦議定':'依職業順位') : roles[tankCast(k)]
 let weapon=0,shieldTank=0
 function weapons(which,mini=false){
  const shield=which<2,staff=which===1||which===2
@@ -459,8 +466,9 @@ function sigmaQueue(pic){
 }
 function playerMarks(pic,i,rank){
  const id=pic.mechanic,b=assignment(pic,i),icons=[]
+ const paired=id==='arms'&&[0,1,2,4].includes(i)
  let head=''
- if(id==='dworld'&&b==='0')return '<g data-status-row="0" transform="translate(0 27)"><title>潛能量高漲 0 層</title>'+badge('0')+'</g>'
+ if(id==='dworld'&&b==='0')return '<g data-status-row="0" transform="translate(17.5 -18) scale(.86)"><title>潛能量高漲 0 層</title>'+badge('0')+'</g>'
  if(b?.src&&!b.way)icons.push(b)
  else if(b){
   const q=sigmaQueue(pic)
@@ -468,17 +476,18 @@ function playerMarks(pic,i,rank){
   head=headMark(badge(b,pic.colors[i]),28-q*(pic.k===0?14.5:13.5)-7*tvLine,1-.38*q-.2*tvLine)
  }
  if((id==='delta'||id==='dworld'&&pic.step<2)&&i<2)icons.push(statusTile(3442+i))
+ if(id==='hw')icons.push(...hwExtra(pic))
  if(rank){
   const {key,number,effect}=rank
   const active=id!=='arms'||pic.now>=armSignAt(i)&&pic.now<(effect===3425?violetHit:whiteHit)+.36
   if(key&&active){
    const tight=id==='arms'&&i===3?1-ramp(pic.now,armMove,armMove+.7):0
-   head+=headMark(signSprite(key,0,0,26),28-tight*6,1-tight*.26)
+   head+=headMark(signSprite(key,0,0,paired?21:icons.length||number?23:26),paired?30:28-tight*6,1-tight*.26)
   }
   if(number)icons.push({...statusTile(numbers[number-1]),number})
-  if(key&&active||number)return '<g data-ranked="'+i+'">'+head+statusRow(icons)+'</g>'
+  if(key&&active||number)return '<g data-ranked="'+i+'">'+head+statusRow(icons,16.5,!!head,paired)+'</g>'
  }
- return head+statusRow(icons)
+ return head+statusRow(icons,16.5,!!head,paired)
 }
 
 // Each pair shares one world position. Render the two role labels around that point.
@@ -570,45 +579,46 @@ function hitTargets(pic){
    for(const i of [0,far])add(i,at,n+1,'阿爾法歐米茄',5)
   }else{
    const part=id==='omega'||id==='oworld'?'sworld':id
-   const r=solarRound(part,k)
+   const r=solarRound(part)
    const owner=at<solarHits[part][0]?r.first:r.second
    add(owner,at,id==='oworld'?9:n+1,part==='ray'||part==='dworld'?'M':'F')
   }
  })
  return targets
 }
-// P5 downloadable sheets cannot follow the reader's chosen invulnerability plan.
-function swingLabel(id,shots,mini=false){
- const {owner,source}=shots[0]
+function swingLabel(id,shots){
+ if(!shots.length)return ''
  if(id==='fire'||id==='limit')return shots.map(h=>h.source+' 普攻 → '+roles[h.owner]).join('　')
- if(p6Swings.includes(id))return '普攻 → '+shots.map(h=>roles[h.owner]).join('、')
- const target=mini&&['M','F'].includes(source)?'一仇坦克':'坦克 '+roles[owner]
- return '普攻 → '+target
+ return '普攻 → '+shots.map(h=>roles[h.owner]).join('、')
+}
+// Separate only the artwork of the opening stack. Everyone's world position,
+// tether intercepts and the boss bearing still use the shared C-side point.
+function pullIcons(pic,P){
+ if(pic.mechanic!=='pull')return P
+ const offset=[[0,-24],[0,0],[-27,-24],[27,-24],[-27,0],[27,0],[-14,24],[14,24]]
+ return P.map(([x,y],i)=>{
+  const f=i===openingTarget?ramp(pic.now,13.1,14.2):1
+  return [x+offset[i][0],y+offset[i][1]*f]
+ })
 }
 function hitFeedback(pic,positions,mini){
  const id=pic.mechanic,shots=hitTargets(pic)
  if(!shots.length)return ''
  // A merged token, an overlapping icon or even the tips of a spark can
  // suggest splash damage. Keep the text off the party for the whole hit.
- const hits=shots.map(({owner,source,number,at,radius,duration})=>{
+ return shots.map(({owner,source,number,at,radius,duration})=>{
   const p=positions[owner],u=mini?.23:ramp(pic.now-at,0,duration)
   const nearest=Math.min(...positions.map((q,i)=>i===owner?Infinity:spanOf(p,q)))
-  const alpha=(1-ramp(u,.37,1))*ramp(nearest,60,70)
+  const tight=id==='pull'&&number>3
+  const alpha=(1-ramp(u,.37,1))*(tight?1:ramp(nearest,60,70))
   const attrs=`data-auto-hit="${number}" data-owner="${owner}" data-source="${source}" data-range="${radius}"`
-  const sparks=alpha?seq(8).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6)).join(''):''
-  const flash=alpha?g(p,'<g opacity="'+alpha+'">'+rect(-17,-17,34,34,'#ffcb8a',.32*(1-u),6)+sparks+'</g>'):''
-  const title=(id==='fire'||id==='limit'?'':source+' ')+swingLabel(id,[{owner,source}],mini)
+  const sparks=alpha?(tight?[-1,0,1]:seq(8)).map(i=>line(pt(i*45,20+u*6),pt(i*45,28+u*10),'#fff1ca',2.6)).join(''):''
+  const rim=tight?'<rect x="-15.5" y="-15.5" width="31" height="31" rx="6" fill="none" stroke="#ffda85" stroke-width="2.5"/>':''
+  const flash=alpha?g(p,'<g data-hit-flash="'+roles[owner]+'" opacity="'+alpha+'">'+rect(-16,-16,32,32,'#ffcb8a',.32*(1-u),6)+rim+sparks+'</g>'):''
+  const title=(id==='fire'||id==='limit'?'':source+' ')+swingLabel(id,[{owner,source}])
   return '<g '+attrs+'><title>'+title+'</title>'+flash+'</g>'
  }).join('')
- // Live role controls occupy the lower left. In the sheets use that corner.
- const lines=swingLabel(id,shots,mini).split('　')
- const cue=lines.map((label,i)=>{
-  const y=215-(lines.length-1-i)*35
-  return g([mini?-159:159,y],'<rect x="-75" y="-16" width="150" height="32" rx="7" fill="#0b1728" stroke="#ffcb8a" stroke-width="1.6"/>'+txt(O,label,'#ffda95',17))
- }).join('')
- return hits+'<g data-hit-label="true">'+cue+'</g>'
 }
-
 
 function headCues(pic,pos,groups,mini){
  const key=pic.mechanic,now=pic.now,c=tellWindow(key,now,pic.k,pic.v)
@@ -706,6 +716,7 @@ function renderLayer(layer,markup){
 
 function drawPartyMembers(pic,positions,merge,mini=false){
  const {mechanic:id,step}=pic
+ positions=pullIcons(pic,positions)
  const ranked=id==='arms'||id==='sworld'&&step<3||(id==='oworld'||id==='olast')&&step<2
  const ranks=ranked?orderMarks(id,pic.k,pic.v):[]
  const screens=tvLayers(pic,positions,mini)
@@ -728,7 +739,7 @@ function drawPartyMembers(pic,positions,merge,mini=false){
    const card=rect(-w/2,-16,w,32,fill,1,9)+
      '<rect x="'+(-w/2)+'" y="-16" width="'+w+'" height="32" rx="9" stroke="'+(focus?'white':c)+'" fill="none" stroke-width="2.2"/>'+
      txt(O,note,'#ffffff',15.2)
-   result+=g(at,'<title>'+title+'</title>'+card+(duo?statusRow([statusTile(3006)]):''))
+   result+=g(at,'<title>'+title+'</title>'+card+(duo?statusRow([statusTile(3006)],w/2):''))
   }else if(pic.mechanic==='blue'||pic.mechanic==='rings'){
    const p=positions[ids[0]]
    result+=psAggregate(ids,p,label,c)
@@ -736,6 +747,10 @@ function drawPartyMembers(pic,positions,merge,mini=false){
    result+=arrowTiles(ids,positions,pic.k,mini,pic.now)
   }else{
    result+=psAggregate(ids,positions[ids[0]],label,c)
+   if(id==='hw'){
+    const shared=hwExtra(pic)
+    if(shared.length)result+=g(positions[ids[0]],'<g data-status-group="'+ids.join(',')+'">'+statusRow(shared)+'</g>')
+   }
    if(pic.mechanic==='fire'&&pic.badges[ids[0]]){
     result+=g(positions[ids[0]],statusRow([assignment(pic,ids[0])]))
    }
@@ -744,10 +759,10 @@ function drawPartyMembers(pic,positions,merge,mini=false){
  const exchange=blueChange(pic)
  const activeCues=tellWindow(pic.mechanic,pic.now,pic.k,pic.v)
  let labels=''
- const priority=i=>(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
+ const priority=i=>(id==='pull'&&i===openingTarget?8:0)+(i===follow?4:0)+(exchange.includes(i)?2:0)+(activeCues?.ids.includes(i)?1:0)
  solo.sort((a,b)=>priority(a)-priority(b)).forEach(i=>{
   const marks=playerMarks(pic,i,ranks.find(m=>m.i===i))
-  const opacity=mini||follow<0||follow===i?1:.62
+  const opacity=mini||follow<0||follow===i||id==='pull'&&i===openingTarget?1:.62
   result+='<g data-player="'+i+'" opacity="'+opacity+'">'+player(i,positions[i])+'</g>'
   if(marks)labels+='<g data-mark-for="'+i+'" opacity="'+opacity+'"><title>'+roles[i]+'</title>'+g(positions[i],marks)+'</g>'
  })
@@ -1101,57 +1116,60 @@ const solarHits={fire:[14.5],ray:[23.6,26.8],dworld:[105.2,108.5],sworld:[194.3,
 const rayIds=['ray','dworld','sworld','olast'],rayWhen=['Δ 前','Σ 前','Ω 前','盲信前']
 const invuln=['死鬥','神聖領域','行屍走肉','超火流星']
 const jobShort=['戰','騎','暗','槍']
-let mogPlan=0
-const rayJobs=()=>jobPair
-const jpPair=()=>jobPair.slice().sort().join('')
-const mogAllowed=(axis,pair)=>axis===0||(axis===1?pair.includes(0):!pair.includes(1))
-const rayAtStep=(id,i)=>id==='ray'||(id==='dworld'||id==='sworld')&&i===4||id==='olast'&&i===2
-function rayPlan(k){
- const jobs=rayJobs(k)
- const [first,second]=[1,3,2,0].filter(i=>jobs.includes(i))
- // Only the PLD/GNB and DRK/GNB Japanese samples are documented.
- if(!k)return jpPair()==='23'?[null,3,2,null]:[first,second,null,null]
- if(k===1){
-  if(mogPlan===1)return [first,null,0,null]
-  if(mogPlan===2)return [null,first,second,null]
-  return [first,second,null,null]
- }
- if(second===0)return first===2?[null,2,0,null]:[first,null,0,null]
- return [first,second,null,null]
+// Keys use job IDs in ascending order. Only an explicit choice of a pair
+// of invuln rounds overrides the first documented example for those jobs.
+// A swap starts on the current enmity holder. The next tank takes the second hit.
+const rayOptions={
+ '01':['13','12'], '02':['23','12'], '03':['23','13','12'],
+ '12':['12','13'], '13':['12'], '23':['23','12']
 }
-function solarRounds(k){
- const jobs=rayJobs(k),plan=rayPlan(k)
- // For a swap at the pull, finish the swap on the next invuln owner.
- let owner=plan[0]!==null?jobs.indexOf(plan[0]):plan[1]!==null?1-jobs.indexOf(plan[1]):0
+const pairCode=jobs=>[...jobs].sort().join('')
+const rayChoices=(jobs=jobPair)=>rayOptions[pairCode(jobs)]
+let chosenRounds=''
+const rayChoice=(jobs=jobPair,choice=chosenRounds)=>rayChoices(jobs).includes(choice)?choice:rayChoices(jobs)[0]
+const rayTimingLabel=code=>'第 '+code[0]+'、'+code[1]+' 組'
+const rayAtStep=(id,i)=>id==='ray'||(id==='dworld'||id==='sworld')&&i===4||id==='olast'&&i===2
+function rayPlan(jobs=jobPair,choice=chosenRounds){
+ const [first,second]=[1,3,2,0].filter(i=>jobs.includes(i))
+ const [one,two]=rayChoice(jobs,choice)
+ const plan=[null,null,null,null]
+ plan[one-1]=first
+ plan[two-1]=second
+ return plan
+}
+function solarRounds(jobs=jobPair,choice=chosenRounds){
+ const plan=rayPlan(jobs,choice)
+ let owner=plan[0]!==null?jobs.indexOf(plan[0]):1-jobs.indexOf(plan[1])
  return plan.map((job,n)=>{
   const swap=job===null,previous=owner
   const first=swap?owner:jobs.indexOf(job),second=swap?1-first:first
   owner=second
   const skill=swap?'減傷換坦':invuln[job]
-  return {n,previous,first,second,job,skill,swap,prepare:previous!==first,
+  const handoff=plan[n+1]!=null&&jobs.indexOf(plan[n+1])!==owner?1-owner:-1
+  return {n,previous,first,second,job,skill,swap,handoff,prepare:previous!==first,
     label:swap?roles[first]+' → '+roles[second]+' 換坦':roles[first]+' '+skill,
     summary:swap?'換坦':roles[first]+' 無敵'}
  })
 }
-const solarRound=(id,k)=>solarRounds(k)[rayIds.indexOf(id)]
-const solarFirst=(id,k=0)=>solarRound(id,k).first
-function solarSlots(id,k){
- const {first,swap}=solarRound(id,k)
+const solarRound=id=>solarRounds()[rayIds.indexOf(id)]
+const solarSlots=id=>{
+ const {first,swap}=solarRound(id)
  const rear=[0,67]
  return all.map(i=>swap&&i<2?[i?71:-71,-98]:!swap&&i===first?[0,-82]:rear)
 }
-function solarAdvice(id,k){
- const {n,previous,first,second,skill,swap,prepare}=solarRound(id,k)
+function solarAdvice(id){
+ const {previous,first,second,skill,swap,prepare,handoff}=solarRound(id)
  const a=roles[first],b=roles[second]
- const pre=prepare?'讀條前由 '+roles[previous]+' 把一仇交給 '+a+'。':a+' 保持一仇。'
- return pre+(swap?b+' 在讀條中挑釁，'+a+' 退避。兩坦分開開減傷，'+a+' 接第一擊，約 3 秒後 '+b+' 接第二擊。':a+' 在正北用'+skill+'覆蓋兩擊。'+roles[1-first]+' 留在王背後和人群一起，不挑釁。')
+ const pre=prepare?'本組讀條前，'+roles[previous]+' 已把一仇交給 '+a+'。':a+' 以一仇起手。'
+ const post=handoff<0?'':id==='dworld'&&pairCode(jobPair)==='03'?'本例絕槍戰士再接兩次普攻，戰士才挑釁接回。':'兩擊結束後、下一組讀條前，由 '+roles[handoff]+' 挑釁接手。'
+ return pre+(swap?b+' 在讀條中挑釁，'+a+' 退避。兩坦分開開減傷，'+a+' 接第一擊，約 3 秒後 '+b+' 接第二擊。':a+' 在正北用'+skill+'覆蓋兩擊。'+roles[1-first]+' 留在王背後和人群一起，兩擊之間不挑釁。')+post
 }
-function solarMit(id,k){
- const {n,swap}=solarRound(id,k)
- if(!swap)return ''
- if(k===0&&jpPair()==='13')return n===2?'騎士開全減傷，絕槍戰士吃支援並保留星雲。Σ 遠近世界時可提早開鐵壁。':'絕槍戰士開全減傷，騎士搭配隊友支援。'
- if(k===2&&!rayJobs(k).includes(0))return n===2?'Σ 手臂雷射判定時提早開鐵壁。MT 配補師支援，ST 加開 30% 減傷。':'雙坦再開鐵壁。MT 加開 30% 減傷，ST 配補師支援。'
- return k===2||k===1&&mogPlan?'兩坦各自開足減傷。':''
+const raySummary=(jobs=jobPair,choice=chosenRounds)=>solarRounds(jobs,choice).map(r=>r.swap?'換坦':jobShort[r.job]+'無敵').join(' → ')
+function rayNote(){
+ const code=pairCode(jobPair)+rayChoice()
+ if(['0113','1312'].includes(code))return '無敵輪次有排軸資料，換坦時的先後為示例。'
+ if(['0223','0323','1212','1213','2323'].includes(code))return '依實戰紀錄示範。換坦組在讀條中挑釁，無敵組由同一人吃完兩擊。'
+ return '依職業冷卻與公開排軸示範。換坦時的先後為示例。'
 }
 function solarAt(id,now,k=0){
  const times=solarHits[id]
@@ -1162,7 +1180,7 @@ function solarAt(id,now,k=0){
   const hold=simultaneous?.99:index?.66:.56
   if(now<start-1e-6||now>=impact+hold-1e-6)continue
   const hit=now>=impact-1e-6
-  const round=simultaneous?{}:solarRound(id,k)
+  const round=simultaneous?{}:solarRound(id)
   return {...round,index,simultaneous,hit,targets:simultaneous?[0,1]:[index?round.second:round.first],impact,start,progress:index?1:ramp(now,start,impact),
           casting:!index&&!hit,provoke:!!round.swap&&!index&&!hit&&now>=start+1.5-1e-6,
           age:ramp(now,impact,impact+hold),name:simultaneous?'太陽射線':index?'太陽射線・第二擊':'太陽射線・第一擊'}
@@ -1211,14 +1229,78 @@ const hwPairs=n=>hwJobs.map(name=>{
  const i=hwCycle.findIndex(row=>row[n]===name)
  return [2*i,2*i+1]
 })
-function hwEvents(n){
- const tower=hwTimes[n],last=n===3
- // Only the tower and cast have fixed times. The contact, patch and rot times
- // below follow the route in this example. A fresh colour lives for 27 seconds.
- const contact=last?Infinity:tower+1.5
- const expiry=n?hwTimes[n-1]+1.5+27:41.3+3+27
- return {tower,last,contact,expiry,appear:tower-10,active:tower-(last?1.7:1.1),
-  near:last?tower-1.3:tower+4.32,far:last?tower+4.7:tower+1.5}
+// Example runs calibrated against the two hits in each round of Moogle P3.
+// The 23/44/65/86 second timers are fixed. Route departures are illustrative.
+// Measure actual separation along each path, never use an arrival as a break.
+const hwRange=9,hwFirstCheck=.13,hwPatchDelay=.09,patchDuration=.96
+const hwDeparture=[1.25,1.6,1.12,1.1],hwReturn=[3.5,3.34,3.94]
+const hwRound=t=>hwTimes.reduce((j,T,i)=>t>=T-10-1e-6?i:j,0)
+const hwPickup=n=>hwTimes[n]+hwDeparture[n]+.5
+function hwPlan(n){
+ const tower=hwTimes[n],last=n===3,active=41.3+23+21*n
+ const expiry=(n?hwPickup(n-1):44.3)+27
+ // T is the big circle / stack hit. The tower effect follows it.
+ const towerStatus=tower+.53,clear=tower+patchDuration
+ return {tower,towerStatus,last,expiry,active,clear,appear:tower-10,contact:last?Infinity:hwPickup(n),
+  leave:Math.max(clear,tower+hwDeparture[n])}
+}
+const hwSchedules=new Map()
+function hwEvents(n,k=0){
+ const key=4*k+n
+ if(hwSchedules.has(key))return hwSchedules.get(key)
+ const plan=hwPlan(n),paths=hwPaths(k)
+ const events=hwPairs(n).slice(2).map((ids,index)=>{
+  const kind=index?'remote':'local'
+  const ends=t=>ids.map(i=>hwPosition(paths[i],t).p)
+  const crossed=t=>{
+   const [a,b]=ends(t),d=spanOf(a,b)/unit
+   return index?d>hwRange:d<hwRange
+  }
+  const from=plan.active+hwFirstCheck
+  let at=from
+  if(!crossed(from)){
+   let lo=from
+   while(at<plan.active+10&&!crossed(at)){lo=at;at+=1/30}
+   if(!crossed(at))throw Error('Unresolved Hello World '+kind+' '+n)
+   for(let i=0;i<20;i++){
+    const mid=(lo+at)/2
+    if(crossed(mid))at=mid
+    else lo=mid
+   }
+  }
+  const hit=at+hwPatchDelay
+  return {kind,ids,at,ends:ends(at),hit,clear:hit+patchDuration}
+ })
+ const [local,remote]=events
+ const schedule={...plan,events,local,remote,near:local.at,far:remote.at}
+ hwSchedules.set(key,schedule)
+ return schedule
+}
+function hwWindow(e,t){
+ if(t>=e.tower-1e-6&&t<e.clear-1e-6)return 'tower'
+ return e.events.find(x=>t>=x.hit-1e-6&&t<x.clear-1e-6)?.kind
+}
+// Detach at the measured endpoints. The broken ends recoil away from the
+// middle and the sparks originate on the two players, never a new ground AoE.
+function hwBreakArt(ev,t){
+ const age=t-ev.at
+ if(age<-.000001||age>=.74)return ''
+ const u=ramp(age,0,.74),snap=ramp(age,0,.24),fade=(1-u*u)
+ const remote=ev.kind==='remote',colours=remote?['#5cb4ff','#bcf5ff']:['#ff6b6b','#50ffac']
+ let art=''
+ for(let i=0;i<2;i++){
+  const p=ev.ends[i],q=ev.ends[1-i]
+  if(snap<1){
+   const tail=between(p,q,.31*(1-snap))
+   art+=line(p,tail,colours[i],7,.9)+line(p,tail,'#ffffff',2,.92)
+  }
+  const r=18+28*(1-(1-u)**3)
+  for(let j=0;j<8;j++){
+   const a=45*j+22.5+i*20,sz=(.85+.15*(j%2))
+   art+=g(p,'<path d="M-2.6 '+(-r*sz)+' l2.6 '+(-13*(1-u)-2)+' 2.6 '+(13*(1-u)+2)+' -2.6 4Z" stroke="#e8fcff" stroke-width="1" fill="'+colours[(i+j)%2]+'"/>',a)
+  }
+ }
+ return '<g data-patch-break="'+ev.kind+'" opacity="'+fade+'" pointer-events="none">'+art+'</g>'
 }
 // The cast spreads are independent of the debuff roll. Source examples:
 // fuucdayo p3-2-1, Moogle P3 07:38, Elemental hello_world_0_1.
@@ -1236,7 +1318,7 @@ function hwPaths(k){
  const bigRing=15.6,shareRing=k===1?12.502:14.6
  for(let n=0;n<4;n++){
   const [big,share,local,far]=hwPairs(n)
-  const {tower:T,appear:S,expiry:X,near,contact,last}=hwEvents(n)
+  const {tower:T,appear:S,expiry:X,active,leave,contact,last}=hwPlan(n)
   for(let j=0;j<2;j++){
    const z=j?1:-1,axis=hwAxis[n]
    const key=(pair,time,angle,r,lane)=>add(pair[j],time,axis+angle*z,r,lane)
@@ -1273,14 +1355,14 @@ function hwPaths(k){
    if(last)key(far,T-2.02,161,9.65,'內')
    key(far,T-(last?1.25:1.76),168.5,12.502,'內')
    if(last){
-    key(local,T-2,167,7.2,'內')
-    key(local,near,180,8.3,'合')
-    key(local,near+.12,180,8.3,'合')
+    // Already inside the break distance when the fourth pair goes live.
+    key(local,T-2,167,8.3,'內')
+    key(local,active+.24,167,8.3,'內')
     key(local,T-.2,168.5,12.502,'內')
    }else key(local,T-1.84,72.5,14.7,'內')
    for(const id of [a,b,c,d]){
     const p=paths[id].at(-1)
-    add(id,T+.24,p.a,p.r)
+    add(id,T+.53,p.a,p.r)
    }
    if(!last){
     // In the marker example the big circle steps back to the nearest waymark.
@@ -1289,13 +1371,15 @@ function hwPaths(k){
     key(big,T+1.05,45,meet,'交')
     key(local,contact,45,meet,'交')
     key(local,contact+.12,45,meet,'交')
-    key(far,T+1,168.5,12.502)
+    key(far,leave,168.5,12.502)
     key(far,contact,155,12.502,'交')
-    key(far,T+3.15,118,12.502,'交')
-    key(local,T+3.07,45,8.25,'退')
-    key(local,near,0,5.5,'合')
-    key(local,near+.13,0,5.5,'合')
-    key(local,T+5.28,23,6.75,'退')
+    key(far,contact+1.35,118,12.502,'退')
+    // Wait out the blue pair's two hits before closing the remaining gap.
+    const inward=Math.max(T+hwReturn[n],contact+patchDuration+hwPatchDelay)
+    key(local,inward,45,8.25,'退')
+    key(local,inward+1.2,0,5.5,'合')
+    key(local,inward+1.31,0,5.5,'合')
+    key(local,inward+1.9,23,6.75,'退')
     // Clear the old carriers' 5y bursts before changing lanes.
     key(big,X+.24,45,meet)
     key(share,X+.24,155,12.502)
@@ -1307,10 +1391,9 @@ function hwPaths(k){
     key(far,X+1.28,118,shareRing,'環')
    }else{
     key(local,T+1.8,149,4.9,'退')
-    key(far,T+2.9,168.5,12.502)
-    key(far,T+3.82,166,8.15,'退')
-    key(far,T+4.7,140,8.15,'退')
-    key(far,T+6.45,119,12.502,'退')
+    key(far,leave,168.5,12.502)
+    key(far,leave+1.36,133,12.502,'退')
+    key(far,T+4.4,119,12.502,'退')
     for(const id of [a,b,c,d]){
      const pos=paths[id].at(-1)
      add(id,137,pos.a,pos.r)
@@ -1329,16 +1412,14 @@ function hwPosition(path,t){
  }
  const x=path[i-1],y=path[i]
  const route=Math.hypot((y.a-x.a)*Math.PI/180*Math.max(x.r,y.r),y.r-x.r)
- // Finish the contact / final stretch on the break instead of arriving
- // early and displaying a live strand across players already together.
- const breaking=y.lane==='合'||y.t===hwTimes[3]+4.7
- const u=route<1e-5?0:ramp(t,x.t,breaking?y.t:Math.min(y.t,x.t+route/runSpeed))
+ // The handoff is a planned meeting. Breaking the tether is independent.
+ const u=route<1e-5?0:ramp(t,x.t,y.lane==='交'?y.t:Math.min(y.t,x.t+route/runSpeed))
  const a=x.a+(y.a-x.a)*u,r=x.r+(y.r-x.r)*u
  return {a,r,p:pt(a,r*unit),lane:y.lane}
 }
 function hwState(k,now){
- const n=hwTimes.reduce((index,time,i)=>now>=time-10-1e-6?i:index,0)
- const e=hwEvents(n),pairs=hwPairs(n),axis=hwAxis[n],paths=hwPaths(k)
+ const n=hwRound(now)
+ const e=hwEvents(n,k),pairs=hwPairs(n),axis=hwAxis[n],paths=hwPaths(k)
  const xy=paths.map(path=>hwPosition(path,now))
  const P=xy.map(o=>o.p)
  if(now>137){
@@ -1491,10 +1572,7 @@ function approach(now){
 }
 function openerView(now){
  const {P,centre,face}=approach(now)
- const view=''
- const together=spanOf(P[openingTarget],P[1])<1e-6
- const groups=together?[[all,'8 人',cyan]]:[[all.slice(1),'7 人',cyan]]
- return {P,centre,face,view,groups}
+ return {P,centre,face,view:'',groups:[]}
 }
 
 
@@ -1506,7 +1584,7 @@ function finalFacing(now,k,P){
  if(now<36.3)return angleOf(P[0])
  if(now>=160.2)return 0
  let last=angleOf(hwState(k,36.3).P[0])
- for(const [start,end] of [[41.3,55.4],[65.4,76.4],[86.4,97.5],[107.5,118.8],[128.8,142.1],[150.1,160.2]]){
+ for(const [start,end] of [[41.3,55.4],[64.4,76.4],[85.4,97.5],[106.5,118.8],[127.8,142.1],[150.1,160.2]]){
   if(now<start)return last
   if(now<end)return turnTo(last,angleOf(P[0]),ramp(now,start,start+.44))
   const key=k+'/'+end
@@ -1696,7 +1774,7 @@ function phase5Target(now,k,P){
   now>=91.1&&now<124.7?'dworld':now>=15.6&&now<43?'ray':null
  if(!cycle)return null
  const name=cycle==='ray'||cycle==='dworld'?'M':'F'
- const {previous,first,second}=solarRound(cycle,k)
+ const {previous,first,second}=solarRound(cycle)
  const [impact]=solarHits[cycle]
  const lead=cycle==='ray'?impact-5:{dworld:93.65,sworld:185.3,olast:267.7}[cycle]
  const current=now<lead?previous:now<impact?first:second
@@ -1939,7 +2017,7 @@ function picture(id,s,k,v,f){
   const tankHits=id==='dworld'||id==='sworld'
   const [first,second]={dworld:[105.2,108.5],sworld:[194.3,197.4],exa:[149.3,152.5],agun:[183.2,186.4]}[id]
   const old=picture(id,3,k,v,.999)
-  P=tankHits?solarSlots(id,k):[[0,-67],autoST(),...all.slice(2).map(()=>[-56,71])]
+  P=tankHits?solarSlots(id):[[0,-67],autoST(),...all.slice(2).map(()=>[-56,71])]
   P=P.map((p,i)=>walk(old.P[i],p,now,timeMap(id,4),first-.45))
   if(tankHits)badges=old.badges.slice()
   else groups.push([all.slice(2),'6人',cyan])
@@ -2251,15 +2329,16 @@ function picture(id,s,k,v,f){
   break
  }
  const ready=now>=active-1e-6,after=now>=T-1e-6
- if(now>=appear-1e-6&&now<T+.22)towers.forEach((p,i)=>fx+=tower(p,i<2?A:B,6*unit))
+ if(now>=appear-1e-6&&now<h.towerStatus)towers.forEach((p,i)=>fx+=tower(p,i<2?A:B,6*unit))
  const next=now>=expiry+.18&&!last
  const assignments=next?hwPairs(n+1):pairs
  assignments.forEach((ids,j)=>mark(ids,['大','分','近','遠'][j],tones[j]))
  if(after&&!next){
   mark(big,'',A);mark(share,'',B)
   if(!last){mark(local,'大',A);mark(remote,'分',B)}
-  else{mark(local,'',green);mark(remote,'','#84bbff')}
+  else{mark(local,'',green);mark(remote,now<far-1e-6?'遠':'','#84bbff')}
  }
+ if(last&&now>=near-1e-6)mark(local,'',green)
  if(now>=appear-5&&now<near-1e-6)bond(...local,'local',ready)
  if(now>=appear-5&&now<far-1e-6)bond(...remote,'remote',ready)
  if(pulse(T,.54)){
@@ -2267,7 +2346,7 @@ function picture(id,s,k,v,f){
   areas(share,5*unit,B)
  }
  if(pulse(expiry,.74)){areas(big,5*unit,A);areas(share,5*unit,B)}
- if(pulse(near,.46)||pulse(far,.46))fx+=circle(O,20*unit,pulse(near,.46)?green:'#84bbff',3.8)
+ for(const ev of h.events)front+=hwBreakArt(ev,now)
  for(const i of all){
   const j=colours[i]
   if(j<0)continue
@@ -2285,7 +2364,7 @@ function picture(id,s,k,v,f){
    givers.forEach((i,j)=>mergeWhenTogether(i,receivers[j],now>=contact-1e-6?'接毒':'靠近',c))
   }
  }
- if(Math.abs(now-near)<.74)mergeWhenTogether(...local,now>=near-1e-6?'斷線':'合線',green)
+ if(!last&&after&&now<expiry)mergeWhenTogether(...local,'2人',green)
  break}
 
  case 'tv':{
@@ -2366,11 +2445,11 @@ function picture(id,s,k,v,f){
   ;[29.5,31.6,33.7,35.8,47.1,49.3,51.4,53.5].forEach((e,i)=>{
    if(pulse(e,.45))fx+=circle(O,(3+6*(i%4))*unit,red,6*unit,'none',.37)
   })
-  if(now>=51.75){groups.length=0;P=P.map((p,i)=>walk(p,solarSlots('ray',k)[i],now,51.75));point(0,'體力 ＜ 20%',cyan)}
+  if(now>=51.75){groups.length=0;P=P.map((p,i)=>walk(p,solarSlots('ray')[i],now,51.75));point(0,'體力 ＜ 20%',cyan)}
  }
  break}
  case 'ray':{
- P=solarSlots(id,k)
+ P=solarSlots(id)
  if(s>=2){on(all,all.map(()=>O));if(pulse(40))fx+=halo(O,20*unit,purple)}
  break}
  case 'delta':case 'dworld':{
@@ -2608,7 +2687,7 @@ function picture(id,s,k,v,f){
  if(last&&s===2){
   core=boss(O,'F')
   // World slots have not yet been remapped to real party members.
-  const slots=solarSlots(id,k)
+  const slots=solarSlots(id)
   P=actual.map(i=>slots[i])
   if(now>=280.56)point(180,'體力 ＜ 20%',cyan,153)
  }

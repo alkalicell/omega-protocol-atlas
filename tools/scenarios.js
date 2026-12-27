@@ -15,7 +15,7 @@ assert(p2Finish.female<p2Finish.deadline)
 for(const [id,start,end,count] of [
  ['pull',11,15,1],['loop',21.1,29,1],['panto',64.2,69.2,1],
  ['fire',3.4,6.4,2],['fire',9.5,14.5,2],['party',27.9,30.9,2],
- ['limit',77.4,82.4,1],['hw',36.3,41.3,1],['hw',55.4,65.4,1],
+ ['limit',77.4,82.4,1],['hw',36.3,41.3,1],['hw',55.4,64.4,1],
  ['tv',161.4,171.4,1],['blue',16.4,21.4,1],['rings',53.6,61.6,1],
  ['ray',18.6,23.6,1],['dworld',100.2,105.2,1],['sworld',189.3,194.3,1],['olast',271.8,276.8,1],
  ['memory',61.8,67.8,1],['arrow',91.3,99.3,1],['dive',204.4,212.4,1],['magic',291.9,321.9,1]
@@ -114,24 +114,36 @@ for(let k=0;k<3;k++){
  }
  for(let a=0;a<4;a++)for(let z=0;z<4;z++)if(a!==z){
   jobPair=[a,z]
-  for(mogPlan of (k===1?[0,1,2].filter(i=>mogAllowed(i,jobPair)):[0])){
+  const defaults={'01':'11 10 00 01','02':'02 22 00 02','03':'03 33 00 03','12':'11 22 21 12','13':'11 33 31 13','23':'23 33 22 23'}
+  const mapJobs=()=>solarRounds().map(r=>''+jobPair[r.first]+jobPair[r.second]).join(' ')
+  chosenRounds=''
+  assert.equal(mapJobs(),defaults[pairCode(jobPair)])
+  const lb=[tankCast(k),tankCast(k,true)]
+  for(chosenRounds of rayChoices()){
+   assert.deepEqual([tankCast(k),tankCast(k,true)],lb)
+   assert.equal(solarRounds().filter(r=>!r.swap).map(r=>r.n+1).join(''),chosenRounds)
+   for(const r of solarRounds()){
+    if(r.handoff>=0)assert.equal(r.handoff,solarRounds()[r.n+1].first)
+    if(r.swap)assert.notEqual(r.first,r.second)
+    else assert.equal(r.first,r.second)
+   }
    for(const id of [...rayIds,'omega','oworld']){
     const part=id==='omega'||id==='oworld'?'sworld':id
-    const round=solarRound(part,k)
+    const round=solarRound(part)
     for(const at of normalSwings[id]){
      const pic=fightScripts[id].at(at+.12,k)
      const tank=at<solarHits[part][0]?round.first:round.second
      assert.deepEqual(hitTargets(pic).map(x=>x.owner),[tank])
-     const label='普攻 → 坦克 '+roles[tank]
-     assert(drawPartyMembers(pic,pic.P,true).includes('>'+label+'</text>'))
-     assert(drawPartyMembers(pic,pic.P,true,true).includes('>普攻 → 一仇坦克</text>'))
+     const label='普攻 → '+roles[tank]
+     assert(!drawPartyMembers(pic,pic.P,true).includes('data-hit-label'))
      drawStatus(id,pic.step,k,0,timeMap(id,pic.now,true)-pic.step,pic)
-     assert(svgStub['#hud'].innerHTML.includes(label))
+     assert.equal(svgStub['#autoTarget'].textContent,label)
+     assert(!svgStub['#hud']?.innerHTML?.includes('普攻 →'))
      assert.equal(hitTargets(fightScripts[id].at(at+.64,k)).length,0)
     }
    }
    for(let id of rayIds){
-    const r=solarRound(id,k),slots=solarSlots(id,k)
+    const r=solarRound(id),slots=solarSlots(id)
     assert.equal(slots.filter(p=>spanOf(p,slots[2])<1e-7).length,r.swap?6:7)
     const t=normalSwings[id].at(-1)+.12,pic=fightScripts[id].at(t,k)
     assert.equal(hitTargets(pic)[0]?.owner,r.second,id+' '+t)
@@ -151,11 +163,23 @@ for(const [id,times] of Object.entries(normalSwings)){
   if(id==='fire')assert.deepEqual(hits.map(e=>[e.source,e.owner]),[['F',1],['M',0]])
   if(id==='limit')assert.deepEqual(hits.map(e=>e.owner),[extra.includes(t)?0:1])
   if(['pull','hw','tv'].includes(id))assert.deepEqual(hits.map(e=>e.owner),[0])
-  const cue=feedback.split('data-hit-label=')[1]
+  const cue=swingLabel(id,hits)
+  assert(!cue.includes('坦克'))
+  assert(!feedback.includes('data-hit-label'))
+  if(id==='pull'){
+   const drawing=drawPartyMembers(pic,pic.P,true)
+   assert.equal((drawing.match(/data-player="/g)||[]).length,8)
+   assert(drawing.includes('data-hit-flash="MT"'))
+   assert(!drawing.includes('8 人'))
+   if(hits[0].number>=4){
+    assert(pic.P.every(p=>spanOf(pic.P[0],p)<1e-5))
+    assert.equal(new Set(pullIcons(pic,pic.P).map(p=>p.join(','))).size,8)
+   }
+  }
   assert.equal((feedback.match(/data-auto-hit=/g)||[]).length,hits.length)
   for(const {owner} of hits){
    assert(cue.includes(roles[owner]))
-   if(pic.P.some((p,i)=>i!==owner&&spanOf(p,pic.P[owner])<60))assert(!feedback.includes('<path'))
+   if(id!=='pull'&&pic.P.some((p,i)=>i!==owner&&spanOf(p,pic.P[owner])<60))assert(!feedback.includes('<path'))
   }
  }
 }
@@ -194,10 +218,33 @@ for(const k of [0,1,2]){
     if(k<2)for(const side of [L,R])side.forEach((i,n)=>assert(Math.abs(Math.abs(faceOffset(spread[i],0))-(67.5+22.5*n))<1e-5))
   }
   for(const [n,T] of hwTimes.entries()){
-    const {far,near}=hwEvents(n)
+    const e=hwEvents(n,k),{far,near,remote,local}=e
+    const at=t=>fightScripts.hw.at(t,k)
+    const marks=t=>{const pic=at(t);return drawPartyMembers(pic,pic.P,true)}
+    assert(T<e.towerStatus&&e.towerStatus<e.clear&&e.clear<far)
+    const status='data-effect-id="2941"'
+    assert(!marks(T-.01).includes(status))
+    assert(marks(T+.04).includes(status)&&!marks(e.clear+.01).includes(status))
+    if(n<3)assert(remote.clear<near&&far<e.contact)
+    else assert(local.clear<T&&near===e.active+hwFirstCheck)
+    for(const {kind,at:cut,hit,clear,ids} of e.events){
+     const has=t=>at(t).bonds.some(x=>x[2]===kind)
+     const distance=t=>spanOf(...ids.map(i=>at(t).P[i]))/unit
+     assert(has(cut-.002)&&!has(cut+.002))
+     if(n!==3||kind==='remote')assert.equal(distance(cut-.01)>hwRange,kind==='local')
+     assert.equal(distance(cut+.01)>hwRange,kind==='remote')
+     assert(at(hit+.01).art.includes('data-patch-break="'+kind+'"'))
+     assert(!at(cut-.01).art.includes('data-patch-break="'+kind+'"'))
+     assert(!at(clear).art.includes('data-patch-break="'+kind+'"'))
+     for(const icon of ['219862.png','218022.png']){
+      assert(!marks(hit-.01).includes(icon))
+      assert(marks(hit+.03).includes(icon)&&marks(clear-.01).includes(icon))
+      assert(!marks(clear+.01).includes(icon))
+     }
+    }
     if(n<3){
       assert.equal(tetherPrompt('hw',k,far+.5)[2],'holdLine')
-      assert.equal(tetherPrompt('hw',k,far+1.2)[2],'moveLine')
+      assert.equal(tetherPrompt('hw',k,remote.clear+.02)[2],'moveLine')
       for(const i of hwPairs(n)[0])assert(Math.abs(spanOf(hwState(k,far).P[i],O)/unit-13)<.001)
       assert(near>far+patchDuration)
     }else assert(near<T&&far>T+1)

@@ -8,7 +8,7 @@
 
 | 判定 | 核對結果 |
 |---|---|
-| P1 開場、循環程序 | MT 拉向 A，讀條後鎖面向。北側起順時針分別找塔與空位。四輪踩塔 1、2、3、4，接線 3、4、1、2。3 號從南側人群往前攔線。|
+| P1 開場、循環程序 | MT 拉向 A，讀條後鎖面向。讀條前三次、讀完後兩次普攻都鎖定 MT。後兩次 MT 已回 C 側，職位圖示略微錯開，判定仍在同一點。北側起順時針分別找塔與空位。四輪踩塔 1、2、3、4，接線 3、4、1、2。3 號從南側人群往前攔線。|
 | 全能之主 | [莫古力示範](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=665)與 [Tuufless](https://ffxiv.tuufless.com/elemental/top/01_omega/) 在正東西安地採高西低東，Lily Doll 採高東低西。四輪皆一人放導彈、三人分攤。|
 | 波動炮P | 雙坦北。西經南到東依序為 Lily Doll 的 D3 D1 H1 H2 D2 D4、莫古力的 D3 H1 D1 D2 H2 D4、Tuufless 的 H1 D1 D3 D4 D2 H2。|
 | P2 防禦程序、太陽射線 | 兩坦各在自己王的北側，同組三人在南側。兩次傷害共用一次讀條。|
@@ -20,11 +20,28 @@
 | 探測式波動炮 | [Lily Doll 圖解](https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg) 按坦、輸出、補排序，無標 2 在王照側內圈，4 和 5 偏安全側，5 貼近南緣。[莫古力固定式](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1053) 小電視 2、3 在西，無標 2、3 在東。[Tuufless](https://ffxiv.tuufless.com/elemental/top/03_omega_reconfigured/) 無標 2 略離場心，3 靠 B 或 D。四面各照兩人。|
 | P4 速射式波動炮與藍屏 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1360) 和 Lily Doll 的遠程對正 D、B，近戰對 3、2。[Tuufless](https://ffxiv.tuufless.com/elemental/top/04_blue_screen/) 順序相同。三輪分攤在 C 左右各四人，雙標同側由南側點名與對面近戰換。|
 
+### P3 你好，世界的斷線與狀態
+
+大圈與分攤命中時，受擊者獲得約 1 秒的魔法受傷加重（狀態 2941）。[莫古力紅綠線視角](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=5&t=126)也能看見紅色十字。站在塔外的人仍會被大圈打中。[戰士視角](https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=339)第二輪約在影片 361.73 秒出現十字，362.33 秒才見塔的狀態。前三輪藍線等十字消失後才往外拉。穿過塔主傳毒與線斷開的判定各自獨立。
+
+每條線斷開時兩端各判定一次。全隊短暫得到兩層破滅之印：叁（2530）和兩層魔法受傷加重（3516）。紅綠線組等兩個圖示都消失再靠近。第四輪先讓紅綠線組就位，線轉實後立即合斷，等雙狀態消失再接分攤。分攤後補血，等十字消失再拉開藍線。
+
+| [莫古力實戰](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=663) | 先出現斷線狀態 | 後出現斷線狀態 |
+|---|---|---|
+| 第 1 輪 | 藍線 668.0 秒 | 紅綠線 670.2 秒 |
+| 第 2 輪 | 藍線 689.47 秒 | 紅綠線 691.10 秒 |
+| 第 3 輪 | 藍線 709.97 秒 | 紅綠線 712.70 秒 |
+| [第 4 輪](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=727) | 紅綠線 728.20 秒 | 藍線 731.03 秒 |
+
+[日服影片](https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=338)第一輪藍線約在 341.20 秒消失，雙狀態約在 341.30 至 342.27 秒出現。第四輪紅綠線約在 401.43 秒合斷，分攤後約在 405.63 秒才斷藍線。[Tuufless 步驟 5 至 11](https://ffxiv.tuufless.com/elemental/top/03_omega_reconfigured/)也採前三輪先遠後近、末輪先近後遠。畫面時間含客戶端顯示延遲。
+
+三套動畫採用同一組莫古力實戰節奏作為示例，沿各自路線計算距離。藍線向外越過門檻、紅綠線靠入門檻即斷。公開模擬資料有 9 與 10 公尺兩種設定。本例採 [StandaloneSim 的 9 公尺](https://github.com/Evernow/StandaloneSim/blob/main/AnoMech/Scenarios/Top/TopConstants.cs#L532)、[首次檢查與延遲](https://github.com/Evernow/StandaloneSim/blob/main/AnoMech/Scenarios/Top/P3HelloWorld/TopP3HelloWorldScenario.cs#L42-L48)及[兩種狀態](https://github.com/Evernow/StandaloneSim/blob/main/AnoMech/Scenarios/Top/TopActions.cs#L368-L378)，按畫面約 1 秒的持續時間顯示。未取得官方距離值或伺服器紀錄，各團斷線秒數隨走位改變。
+
 ## P5
 
 | 判定 | 核對結果 |
 |---|---|
-| 四次太陽射線 | [莫古力的無敵軸](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=54) 和 [Tuufless 職業表](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_delta/) 有多種配置。無敵者在正北，另一坦在人群。換坦時兩坦分站。日服未明列的配裝採示例。 |
+| 四次太陽射線 | 三套攻略共用雙坦設定。無敵者在正北，另一坦在人群。換坦時兩坦分站，讀條開始時的一仇接第一擊，二仇在讀條中挑釁接第二擊。[雙坦組合與實戰紀錄](#p5-四組太陽射線) |
 | Δ 火箭飛拳 | 眼為北。Lily Doll 和 Tuufless 藍在蟲側，同色內換，前者內長，後者外長。莫古力藍在光頭側、內長、同色外換。長藍斷後靠短藍。|
 | Δ 電視與一傳 | 檢查旋轉手、電視與 210° 蟲炮。Lily Doll 的[一傳](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg)示例近傳 MT → H1 → H2，遠傳 ST → D2 → D1。[傳完後](https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg)最後一對站王圈外兩側。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997) 兩人偏南，其餘六人回圈內。等全隊易傷消失後靠攏。Tuufless 第 9 步只指定剩約 2 秒合斷，等候位置採示例。|
 | Σ 圖形散開、擊退塔 | Lily Doll 北側 M 前兩列，[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=225) 北側兩橫列，[Tuufless](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_sigma/) 兩手之間兩列。雙標先南北後西東。核對散開、兩種塔數、各塔人數與搭檔距離。|
@@ -32,6 +49,23 @@
 | Ω 男女連擊 | [兩輪武器](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/) 對照中央掃射。盾刀近男、劍刀近女、盾杖男側中距、劍杖男側遠點。測試涵蓋 256 種組合。|
 | Ω 電視與三傳 | Lily Doll 採主文攻擊 1、2 引電視，3、4 在兩側外圈。另有鎖鏈版。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=715) 以電視為北，近世界後偏右，先傳後右再後左。Tuufless 禁止固定南北，遠世界在南內。|
 | Ω 拉線、四傳與盲信 | 以蟲為北。Lily Doll 遠右內、近後內。[莫古力](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=843) 遠左內，近先給攻擊 3 再給 2。Tuufless [線炸](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_08.jpg)後接線者退回，遠世界移到正右，近世界在[後方偏左](https://ffxiv.tuufless.com/images/ultimates/top/05c/run_dynamis_omega_09.jpg)。檢查四個蟲方位、兩次跳躍和六名不同受擊者。盲信在場景切換前擊退。|
+
+### P5 四組太陽射線
+
+每一格的箭頭表示同一組第一擊、第二擊的目標。無敵時兩擊都由同一人承受。職業欄的先後與 MT、ST 無關。交換 MT、ST 後，動畫與網頁一圖流會同步換成該職業所在的職位。下表列出網站預設示例，沒有足夠樣本推算野團使用比例。
+
+| 雙坦 | Δ 前 | Σ 前 | Ω 前 | 盲信前 | 核對來源 |
+|---|---|---|---|---|---|
+| 戰騎 | 騎無敵 | 騎 → 戰 | 戰無敵 | 戰 → 騎 | [職業表](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_delta/)與[戰士冷卻說明](https://note.com/lucky_godwit669/n/n535c2e52ae7e)。兩組換坦先後按一仇延續示範。 |
+| 戰暗 | 戰 → 暗 | 暗無敵 | 戰無敵 | 戰 → 暗 | [Seto Laurant](https://jp.finalfantasyxiv.com/lodestone/character/38362597/blog/5312163/)記錄戰士等第二組第二擊落下後才挑釁。 |
+| 戰槍 | 戰 → 槍 | 槍無敵 | 戰無敵 | 戰 → 槍 | [戰士視角](https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=537)與[絕槍戰士筆記](https://jp.finalfantasyxiv.com/lodestone/character/30283229/blog/5221743/)。 |
+| 騎暗 | 騎無敵 | 暗無敵 | 暗 → 騎 | 騎 → 暗 | [騎士筆記](https://note.com/holy_arnica7721/n/n601e31067391)與[騎士 MT 字幕實戰](https://www.bilibili.com/video/BV15N411z7bf/?t=570)。 |
+| 騎槍 | 騎無敵 | 槍無敵 | 槍 → 騎 | 騎 → 槍 | [じおじお](https://note.com/jiojio1020/n/n315a268bdf1e)與[ばにもな](https://note.com/vani_mona/n/n5450968bd4a4)確認無敵輪次。後兩組換坦先後按一仇延續示範。 |
+| 暗槍 | 暗 → 槍 | 槍無敵 | 暗無敵 | 暗 → 槍 | [Haine Estelle](https://jp.finalfantasyxiv.com/lodestone/character/29354207/blog/5174745/)、[日服野團](https://www.bilibili.com/video/BV1bm4y117cr/?p=1)、[絕槍視角](https://www.nicovideo.jp/watch/sm42940584?from=553)與[賢者視角](https://www.bilibili.com/video/BV1Yr421g74J/?t=558)。 |
+
+- [戰槍交接](https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=621)中，絕槍戰士在約 622.8 秒開超火流星。第二組後的兩次普攻仍鎖定絕槍，約 634.27 秒才轉仇恨給戰士。戰士約在 714.6 和 717.8 秒以死鬥吃第三組。
+- 騎暗也有第 1、3 組無敵的實例。[莫古力開場](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=42)騎士單吃，[第二組](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=10)騎士換暗騎，[第三組](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=12)暗騎單吃，[第四組](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=1158)暗騎換騎士。[日服白魔視角](https://www.bilibili.com/video/BV18z42187cz/?t=393)也能看到相同安排。另一場騎士 MT 則在影片 09:32、10:54 依次用神聖領域、行屍走肉，12:20、13:43 換坦。
+- [莫古力的分配表](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=54)將後續的擋槍與宇宙龍炎一起排入冷卻。不同隊伍可因擊殺時間、無敵冷卻或後續的安排而調整。網站的無敵輪次選項包含實戰與配軸範例。P6 的極限技及擋槍分工獨立處理。
 
 ## P6
 

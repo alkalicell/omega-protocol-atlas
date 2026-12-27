@@ -9,7 +9,7 @@ function posterEffects(id,frames){
   panto:s===0?[[3004,'第一'],[3005,'第二'],[3006,'第三'],[3451,'第四']]:[[3424,'跟蹤導彈P'],[3507,'大功率波動炮P']],
   fire:filters,party:s>=3?[v?mid:remote]:s===2?[]:[...filters,mid,remote],knock:frames[1][2]!==v?[mid,remote]:[v?remote:mid],
   arms:[[3425,'紫圈單吃'],[3426,'白圈分攤']],
-  hw:s===2||s===3?[[3526,'紅毒'],[3429,'藍毒'],[3516,'魔法受傷加重']]:s===10?[[3529,'紅綠線'],[3530,'藍線'],[3432,'紅毒免疫'],[3433,'藍毒免疫']]:[[3525,'大圈'],[3524,'分攤'],[3503,'近線預兆'],[3441,'遠線預兆']],
+  hw:s===2||s===3||s===10?[[2530,'破滅之印：叁',2],[3516,'魔法受傷加重',2],[2941,'大圈與分攤易傷']]:[[3525,'大圈'],[3524,'分攤'],[3503,'近線預兆'],[3441,'遠線預兆']],
   tv:s===3?[]:[[3452,'小電視 · 左右圖示相同，看角色身側的面板']],
   delta:[[3440,'近線預兆'],[3504,'遠線預兆'],[3529,'近線'],[3530,'遠線'],...worlds],
   dworld:s===4?[stack(1)]:s===1?[[3452,'小電視'],[3529,'近線'],...worlds]:s===2?[[2534,'破滅之印：貳'],[3529,'近線'],...worlds]:[[3529,'近線'],[3516,'魔法受傷加重'],...worlds,stack(1)],
@@ -32,19 +32,11 @@ const box=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" f
 const fit=(v,max=925,sz=29)=>Math.min(sz,Math.floor(max/[...v].reduce((x,c)=>x+(c.charCodeAt(0)<128?.65:1),.2)))
 const prefix=(s,p)=>s.replace(/id="([\w-]+)"/g,'id="'+p+'$1"').replaceAll('url(#','url(#'+p).replaceAll('href="#','href="#'+p)
 const fade='#a7bbd3',white='#f1f6ff'
-function jpSource(){
- const pair=rayJobs(0).slice().sort().join('')
- const detail=pair==='13'?'日服筆記示例，騎士先開無敵，絕槍戰士接第二組。':
-  pair==='23'?'日服野團實戰示例，第二組結束後把一仇交給暗黑騎士。':
-  '自訂示例，請雙坦先確認無敵冷卻與換坦順序。'
- return 'Lily Doll 巨集未指定無敵順序。'+detail
-}
 function posterLB(late){
- const i=tankCast(2,late),who=t=>roles[t]+' '+tankNames[rayJobs(2)[t]]
- return late?who(i)+' → H1 → '+who(1-i)+' → H2。':'由 '+who(i)+' 開坦克三級極限技。開場順位為戰士、騎士、暗黑騎士、絕槍戰士。'
+ return late?'暗黑騎士優先，其次 MT、ST。補師依 H1 → H2 施放。':'開場坦克三級極限技順位為戰士 ＞ 騎士 ＞ 暗黑騎士 ＞ 絕槍戰士。'
 }
 function build(k){
- jobPair=[1,3];mogPlan=0
+ jobPair=[1,3];chosenRounds=''
  const lily=k===0,title=guides[k],accent=k===1?'#ffba90':lily?'#67e8f3':'#b4b3ff',key=['lily','moogle','tuufless'][k],base=dist+key
  const blocks=[],phaseAnchors=[],map=[],chunks=[],W=1000
  let y=0,part=0,defs='',ix=0
@@ -74,35 +66,28 @@ function build(k){
   return g([cx,y+343],'<g transform="scale(.94)">'+prefix(body,'p'+part)+'</g>')
  }
  const rayRow=(id,emit=row)=>{
-  const r=solarRound(id,k),n=r.n,one=roles[r.first],two=roles[r.second]
+  const r=solarRound(id),n=r.n,one=roles[r.first],two=roles[r.second]
   const frames=solarHits[id].map((sec,i)=>{
    const s=n?[0,4,4,2][n]:i
    return [(i?'第二擊　'+two:'第一擊　'+one),s,0,poseAt(id,s,sec+.08)]
   })
   const lines=[]
   if(!n){
-   lines.push('本圖以 MT '+tankNames[rayJobs(k)[0]]+'、ST '+tankNames[rayJobs(k)[1]]+'示範。四組各讀條一次，兩擊約隔 3 秒。')
-   if(k===0)lines.push(jpSource())
-   if(k===1)lines.push('方案一全組合　無敵 → 無敵 → 減傷換坦 → 減傷換坦。','方案二　有戰士　無敵 → 減傷換坦 → 無敵 → 減傷換坦。','方案三　槍暗、暗戰、槍戰　減傷換坦 → 無敵 → 無敵 → 減傷換坦。','開無敵的人選與起手一仇由雙坦約定。換坦時在讀條中挑釁。')
-   if(k===2)lines.push('騎槍、騎暗、槍暗　依騎、槍、暗先後各開無敵，再換坦兩組。','戰騎、戰槍　搭檔無敵 → 換坦 → 戰士無敵 → 換坦。','戰暗　換坦 → 暗黑騎士無敵 → 戰士無敵 → 換坦。','戰騎速推若神聖領域未轉好，另議第一組，作者建議戰士改第二組。')
+   lines.push('本圖以 MT '+tankNames[jobPair[0]]+'、ST '+tankNames[jobPair[1]]+'示範。四組各讀條一次，兩擊約隔 3 秒。')
+   lines.push(raySummary()+'。'+rayNote())
   }
   if(n)lines.push(['','六人一層。準備 Σ。','四人兩層、四人一層。準備 Ω。','全員三層。補滿接線者，盲信結束前將 F 壓到 20% 以下。'][n])
-  if(k===1&&!n)lines.push('下列四組使用方案'+'一二三'[mogPlan]+'。')
   if(r.prepare)lines.push('上一組兩擊都結束後，讀條前將一仇交給 '+one+'。')
-  lines.push(r.swap?'雙坦分開開減傷。'+two+' 讀條中挑釁，'+one+' 退避。第二擊不再讀條。':one+' 在正北開'+r.skill+'吃兩擊。'+roles[1-r.first]+' 在王背後跟人群站，不挑釁。')
+  lines.push(r.swap?'雙坦分開開減傷。'+two+' 讀條中挑釁，'+one+' 退避。第二擊不再讀條。':one+' 在正北開'+r.skill+'吃兩擊。'+roles[1-r.first]+' 在王背後跟人群站，兩擊之間不挑釁。')
   lines.push('兩擊後仍有普攻。圖中由 '+two+' 接續承受。')
-  if(solarMit(id,k))lines.push(solarMit(id,k))
-  emit(id,frames,lines,'太陽射線　'+rayWhen[n]+'・'+(r.swap?'換坦':'無敵'))
+  if(r.handoff>=0)lines.push('兩擊結束後，下一組讀條前由 '+roles[r.handoff]+' 挑釁接回一仇。')
+  emit(id,frames,lines,'太陽射線　'+rayWhen[n]+'・'+(r.swap?'換坦':'無敵'),true)
  }
 
 
  const row=(id,frames,lines,heading,common=false)=>{
   const item=data.find(a=>a.id===id)
   phase(item.p)
-  if((id==='exa'||id==='agun')&&frames[1][1]===3){
-   if(k===1)lines.push('方案一、二在兩次擋槍各排一次無敵。方案三改排擋槍二與宇宙龍炎二。')
-   if(k===2)lines.push('本例騎士 MT、絕槍 ST，改由騎士在第一次擋槍開無敵，第二次換絕槍。')
-  }
   if(k===1){
 
    if(id==='kyrios')lines[1]='由西經南到東　D3、H1、D1、D2、H2、D4'
@@ -117,9 +102,13 @@ function build(k){
    '搭配團減與護盾。之後才獲得個人回充，開場坦仍可負責魔數。',
    '本例 MT 北內、ST 在 2 號標點稍外接普攻，六人西南內。']
   if(id==='magic')lines[0]=['MT → H1 → ST → H2。','雙坦先議定順序，H1 再 H2。暗黑騎士採復活打法時先開。',posterLB(true)][k]
-  frames=frames.map(([cap,s,v=0,f=.67,w=0])=>[cap+'  ·  '+atTime(id,s+f),s,v,f,w])
+  frames=frames.map(([cap,s,v=0,f=.67,w=0])=>{
+   const shots=hitTargets(capture(id,s,v,f,w))
+   const hits=shots.length?swingLabel(id,shots):''
+   return [cap+(hits?'・'+hits:'')+'  ·  '+atTime(id,s+f),s,v,f,w]
+  })
 
-  if(['exa','agun'].includes(id)&&frames[1][1]===3)lines.splice(k?-1:lines.length,0,'分攤後 ST 回到 2 號標點稍外側，與 MT 接兩次普攻。')
+  if(['exa','agun'].includes(id)&&frames[1][1]===3)lines.push('分攤後 ST 回到 2 號標點稍外側，與 MT 接兩次普攻。')
   ix++
   const effects=posterEffects(id,frames), gap=effects.length?55:0
   const h=628+gap+lines.length*43,name=(heading||item.title)+(common?' ・ 共通':'')
@@ -151,8 +140,8 @@ function build(k){
  const order='H1 → MT → ST → D1 → D2 → D3 → D4 → H2'
  chunks.push(box(0,0,W,302,'#0b1220'),box(39,41,9,142,accent,4),label(75,75,'最終幻想 XIV　/　絕境戰',25,accent),label(72,145,'歐米茄絕境驗證戰',59,white),label(74,191,title+'　P1 – P6   一圖流',32,accent),label(42,244,'基本順位　'+order,28,white),label(42,280,'時間從機制動畫起算。站位依攻略圖文示範，未取得八人同場軌跡。',24,fade))
  y=302
- row('pull',[['一仇在 A 側・普攻 2',0,0,poseAt('pull',0,pullHits[1]+.1)],['MT 讀條中回人群',1,0,.79]],['MT 穿過場心，讓王面朝 A。七人留在 C 側。','開場三次普攻都打在一仇身上。讀條開始後 MT 回到人群。'],'開場普攻與循環程序',true)
- row('pull',[['MT 在 C 側・普攻 4',2,0,poseAt('pull',2,pullHits[3]+.1)],['普攻 5',2,0,poseAt('pull',2,pullHits[4]+.1)]],['王從起讀到第四塔結束都朝 A。讀完後，MT 在 C 側再接兩次普攻。'],'循環程序　讀條後',true)
+ row('pull',[['A 側・第 2 次',0,0,poseAt('pull',0,pullHits[1]+.1)],['MT 讀條中回人群',1,0,.79]],['MT 穿過場心，讓王面朝 A。七人留在 C 側。','開場三次普攻都打在一仇身上。讀條開始後 MT 回到人群。'],'開場普攻與循環程序',true)
+ row('pull',[['C 側・第 4 次',2,0,poseAt('pull',2,pullHits[3]+.1)],['第 5 次',2,0,poseAt('pull',2,pullHits[4]+.1)]],['王從起讀到第四塔結束都朝 A。讀完後，MT 在 C 側再接兩次普攻。'],'循環程序　讀條後',true)
  row('loop',[['八人先在南側集合',0,0,.025],['3 號一起往正前方攔線',0,0,.16]],['每個麻將號碼各有兩人。先確認自己的號碼和同號搭檔。','3 號站在人群和王之間，其餘六人原地等。','同號只比兩人　'+order],'循環程序　南側起手',true)
  row('loop',[['兩名 3 號都已接到線',0,0,.24],['1 號踩塔，3 號拉開',0]],['北 → 東 → 南 → 西，找兩座塔與兩個空位。A 稍偏西也算北塔。','同號高順位取第一個，低順位取第二個。3 號各截一條線再往外拉。','踩塔順序　1 → 2 → 3 → 4　　　接線順序　3 → 4 → 1 → 2'],undefined,true)
  row('loop',[['4 號走入原來的線',1,0,.15],['線頭轉交，再往空位拉',1,0,.25]],['等上一輪線爆炸，4 號切進王與 3 號之間。看線頭改連自己再拉開。','本例 D3 接 MT 的線拉南，H2 接 D1 的線拉西。ST 踩北，D4 踩東。','接線後生命上限暫降至 1%。兩輪後要踩塔，先確認已補血。'],'循環程序　交接',true)
@@ -204,7 +193,7 @@ function build(k){
   '左組往西。右組中線往南，遠線往東。落地後四人重疊分攤，保持配對距離。'
  ],'協作程序PT　擊退分攤',true)
  row('limit',[['MT 拉 M，F 留在中央',0,0,.28],['兩王在場中重合',0,0,.42]],['擊退分攤後先確認仇恨。原本負責 M 的坦克接回 M，穿過場心將 M 拉中。','F 本來就在中央。協作程序LB 後，F 自行移到北方讀條。'],'協作程序LB　雙體回場',true)
- row('limit',[['M 向 MT 普攻',0,0,poseAt('limit',0,66.12)],['M 停手，F 繼續普攻',0,0,poseAt('limit',0,74.32)]],['兩王回場後，M 和 F 各打自己的一仇。M 準備護盾時，F 仍會攻擊另一坦。'],'協作程序LB　雙坦普攻',true)
+ row('limit',[['第一組',0,0,poseAt('limit',0,66.12)],['M 停手',0,0,poseAt('limit',0,74.32)]],['兩王回場後，M 和 F 各打自己的一仇。M 準備護盾時，F 仍會攻擊另一坦。'],'協作程序LB　雙坦普攻',true)
  row('limit',[[k===1?'A 側引弓':'真南引弓',1,0,poseAt('limit',1,87.48)],['雙坦拉開劍線',1,0,poseAt('limit',1,90.56)]],[
   ['真南引弓。MT 接西半含 A，ST 接東半含 C。','真北 A 側引弓。MT 接北半往 A，ST 接南半往 C。','真南引弓。MT 接北半，ST 接南半。'][k],
   ['此例 MT 接西南，ST 接東北，兩坦順時針拉。','此例 MT 接東北，ST 接西南，兩坦逆時針拉。','此例 MT 接東北，ST 接西南，兩坦順時針拉。'][k]
@@ -239,22 +228,22 @@ function build(k){
   hwTraffic[k]+(lily?'先到先選塔。':''),
   '本例藍毒配大圈，紅毒配分攤。找同色塔，避開其他帶毒的人。'],
   k===1?'你好，世界　分攤沿王圈':'你好，世界　塔組繞王圈外',false)
- const firstHW=hwEvents(0),lastHW=hwEvents(3)
- row('hw',[hwShot('塔判定，接下輪任務',firstHW.tower+.04),hwShot('塔後，等易傷消失',firstHW.tower+.83)],[
+ const firstHW=hwEvents(0,k),lastHW=hwEvents(3,k)
+ row('hw',[hwShot('大圈與分攤，接下輪任務',firstHW.tower+.04),hwShot('等分攤易傷消失',firstHW.tower+.83)],[
   '紅綠線在塔外吃大圈。藍線夾在兩座分攤塔之間，各跟一人分攤。',
   '吃到大圈或分攤就接手下輪任務。紅毒和藍毒要碰到塔主才會傳。'],'你好，世界　前 3 輪',true)
- row('hw',[hwShot('碰到塔主，藍線拉斷',firstHW.contact+.02),hwShot('紅綠線往內，藍線穿出',firstHW.contact+1.5)],[
+ row('hw',[hwShot('拉開藍線，穿過分攤接毒',firstHW.remote.hit+.14),hwShot('破滅之印與易傷消失',firstHW.remote.clear+.06)],[
   hwHandover[k],'本例 D1 找 MT、D2 找 ST。D3、D4 等易傷消失，再分別穿過 H1、H2。'],'你好，世界　接毒',true)
- row('hw',[hwShot('易傷消失後合紅綠線',firstHW.near+.04),hwShot('原塔主留在原處等毒爆',firstHW.expiry+.06)],[
-  '紅綠線接毒後折返內側，等魔法受傷加重消失才碰斷。',
+ row('hw',[hwShot('從內側合斷紅綠線',firstHW.local.hit+.11),hwShot('原塔主留在原處等毒爆',firstHW.expiry+.06)],[
+  '藍線斷後全隊有兩層破滅之印和兩層魔法受傷加重。都消失再合紅綠線。',
   '離開原塔主周圍 5 公尺，舊毒炸完再換路。新毒各自倒數 27 秒。'],'你好，世界　避開舊毒',true)
  row('hw',[hwShot('第 2 輪・看新塔位置',hwTimes[1]-.65),hwShot('第 3 輪・看新塔位置',hwTimes[2]-.65)],[
   '大圈改藍線，分攤改紅綠線。上一輪紅綠線接大圈，藍線接分攤。',
   '每輪重新看塔色與位置，圖中方位僅為示例。'],'你好，世界　輪替',true)
- row('hw',[hwShot('先合紅綠線',lastHW.near+.04),hwShot('大圈單吃，兩組三人分攤',lastHW.tower+.04)],[
-  '兩個大圈各自單吃，另外六人在分攤側。紅綠線先合斷，再分到兩邊。',
-  '第四輪已有免疫，不用再傳毒。'],'你好，世界　第四輪',true)
- row('hw',[hwShot('分攤後拉斷藍線',lastHW.far+.04),hwShot('避開最後一輪舊毒',lastHW.expiry+.06)],[
+ row('hw',[hwShot('紅綠線一生效就斷',lastHW.local.hit+.11),hwShot('大圈單吃，兩組三人分攤',lastHW.tower+.04)],[
+  '兩個大圈各自單吃，另外六人在分攤側。紅綠線先靠攏，線一生效就斷。',
+  '破滅之印和易傷消失後，兩組各三人分攤。第四輪不用再傳毒。'],'你好，世界　第四輪',true)
+ row('hw',[hwShot('分攤易傷消失後拉斷藍線',lastHW.remote.hit+.11),hwShot('避開最後一輪舊毒',lastHW.expiry+.06)],[
   '分攤後補血，等魔法受傷加重消失再拉斷藍線。原塔主分開等毒爆。',
   '全員集合補血，確認有上溢免疫抵消嚴重錯誤的大圈。'],'你好，世界　結束',true)
  const tvShot=(caption,sec,v=0,w=0)=>still34('tv',caption,sec,v,w)
@@ -275,7 +264,7 @@ function build(k){
  row('tv',[tvShot(who+' 左側・面'+tvDirection(two.aim+90),170.8,0,1),tvShot(who+' 右側・面'+tvDirection(two.aim-90),170.8,0,2)],[
   '白箭頭指角色正面，藍箭頭指小電視照向。2 照北，3 照南。',
   '本例只標出 2 號小電視的半場。'+who+' 兩種面向都照到 '+duo+'。'],'小電視　左右轉身',true)
- row('tv',[tvShot('四面電視，各中兩人',171.54),tvShot('電視後・坦克接普攻',174.76)],[
+ row('tv',[tvShot('四面電視，各中兩人',171.54),tvShot('電視後',174.76)],[
   '每面照兩人，每人只中一次。保持面向到結算，別站進別人的圓。',
   '電視後仍有兩次普攻，留意一仇坦克血量。'],'探測式波動炮　結算',true)
  const p4Shot=(caption,sec)=>still34(sec<29?'blue':'rings',caption,sec)
@@ -440,7 +429,7 @@ function build(k){
   'MT 直接往北穿過場心，ST 在 2 號標點稍外接最遠普攻。六人直走西南內圈。',
   ...(lily?['巨集原文為 ST 東外。本例往 2 號側調整，方便治療。']:[])
  ],'宇宙記憶　開場站位',true)
- row('memory',[at6('memory','坦克三級極限技',65.12),at6('memory','主仇恨與最遠者接普攻',72.85)],[],'宇宙記憶　開場坦克分工')
+ row('memory',[at6('memory','坦克三級極限技',65.12),at6('memory','一仇與最遠',72.85)],[],'宇宙記憶　開場坦克分工')
  row('arrow',[at6('arrow','天箭內先亮',81.88),at6('arrow','第一次宇宙龍炎',99.38)],[
   '六人西南，雙坦分角。圖中 MT 西北，ST 東南。',
   '宇宙龍炎時 MT 北內、ST 東內吃最近，六人留西南最遠。普攻前 ST 退到 2 號稍外。'
@@ -464,7 +453,7 @@ function build(k){
  row('dive',[at6('dive','第六圈鎖定後，雙坦切入',208.6),at6('dive','原方向分攤',212.48)],[
   '第六圈固定後面向王，MT 走左前、ST 走右前。六人留在外側分攤。'
  ],'地火與宇宙龍炎',true)
- row('dive',[at6('dive','第一次普攻',220.2),at6('dive','第二次普攻',223.3)],[
+ row('dive',[at6('dive','第一次',220.2),at6('dive','第二次',223.3)],[
   '本例安地在北。六人原方向往內，ST 沿原方向退到目標圈外。主仇恨和最遠者接普攻。'
  ],'第二次宇宙龍炎後　兩次普攻',true)
  row('meteor',[at6('meteor','D3 北、MT 西北',234.99),at6('meteor','法系瞄準中央五顆小隕石',237.62)],[
@@ -516,49 +505,35 @@ function positionsEdition(k,key,title,accent,defs){
 }
 function web({key,title,k,defs,blocks,accent,rayRow,capture}){
  const combos=[0,1,2,3].flatMap(j=>[0,1,2,3].filter(l=>l!==j).map(l=>[j,l]))
- const legal=Object.fromEntries(combos.map(pair=>[pair.join(''),[0,1,2].filter(i=>mogAllowed(i,pair))]))
- const lb=blocks.filter(o=>k===2&&(o.id==='magic'||o.id==='memory'&&o.frames[1].url.includes('step=3')))
+ const choicesByJobs=Object.fromEntries(combos.map(pair=>[pair.join(''),rayChoices(pair)]))
  const templates=[],plans={}
  const rows=blocks.filter(o=>o.name.startsWith('太陽射線　')&&o.p===5)
- const guns=blocks.filter(o=>k&&['exa','agun'].includes(o.id)&&o.frames[1].cap.includes('雙坦'))
  const remember=svg=>{
   let n=templates.indexOf(svg)
   if(n<0)n=templates.push(svg)-1
   return n
  }
- for(const index of k===1?[0,1,2]:[0]){
-  for(const pair of combos){
-   if(!mogAllowed(index,pair))continue
-   jobPair=pair;mogPlan=index
-   const code=(k===1?String(index):'')+pair.join('')
-   const option={axis:index,team:'MT '+tankNames[rayJobs(k)[0]]+' ／ ST '+tankNames[rayJobs(k)[1]],r:[],guns:''}
-   option.label=solarRounds(k).map(r=>[r.summary,r.swap?roles[r.first]+' → '+roles[r.second]:r.skill])
+ for(const pair of combos){
+  for(const choice of rayChoices(pair)){
+   jobPair=pair;chosenRounds=choice
+   const code=pair.join('')+choice
+   const option={r:[],source:rayNote(),omegaTank:roles[solarRound('sworld').second]}
+   option.label=solarRounds().map(r=>[r.summary,r.swap?roles[r.first]+' → '+roles[r.second]:r.skill])
    for(const id of rayIds)rayRow(id,(id,frames,lines,name)=>{
     const pics=frames.map(([caption,s,v,f])=>{
      const pic=capture(id,s,v,f,0)
      const svg=prefix('<use href="#floor"/>'+pic.art+linkedPlayers(pic,pic.P,f)+drawPartyMembers(pic,pic.P,true,true),'p5')
      return [caption+'  ·  '+atTime(id,s+f),remember(svg)]
     })
-    option.r.push({lines,name,pics})
-   })
-   if(k===1)option.guns=mogPlan===2?'方案三　第一次擋槍用減傷，第二次擋槍與第二次宇宙龍炎各用一次無敵。':'兩次宇宙龍炎用減傷，兩次擋槍各安排一坦開無敵。'
-   if(k===2)option.guns=code==='13'?'騎士 MT 先開無敵，絕槍 ST 第二次開，另一坦搭配減傷。':'通常由 ST 先開無敵，MT 第二次開，另一坦搭配減傷。'
-   if(!k)option.source=jpSource()
-   option.lb=lb.map(({id,ix,frames})=>{
-    const u=new URLSearchParams(frames[0].url.split('#')[1])
-    const f=+u.get('at'),pic=capture(id,+u.get('step')-1,+u.get('v'),f,0)
-    const svg=prefix('<use href="#floor"/>'+pic.art+linkedPlayers(pic,pic.P,f)+drawPartyMembers(pic,pic.P,true,true),'p6')
-    const second=new URLSearchParams(frames[1].url.split('#')[1]),b=capture(id,+second.get('step')-1,+second.get('v'),+second.get('at'),0)
-    return [id+'-'+ix,posterLB(id==='magic'),remember(svg),remember(prefix('<use href="#floor"/>'+b.art+drawPartyMembers(b,b.P,true,true),'p6'))]
+    option.r.push({lines,name:name+' ・ 共通',pics})
    })
    plans[code]=option
   }
  }
- mogPlan=0;jobPair=[1,3]
- const choices=['方案一','方案二','方案三']
+ chosenRounds='';jobPair=[1,3]
  const select=(id,title,labels)=>'<label>'+title+'<select id="'+id+'" aria-label="'+title+'">'+labels.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select></label>'
- const tankControls=`<section class="tankTools"><div class="tankHead"><b>太陽射線 · 雙坦分工</b><a href="#${rows[3].id}-${rows[3].ix}">盲信前 ↓</a></div><div class="selection">${select('mtJob','MT',tankNames)}<button type="button" id="reverseJobs" aria-label="交換 MT 與 ST 職業" title="交換 MT 與 ST 職業">⇄</button>${select('stJob','ST',tankNames)}${k===1?select('axisMenu','無敵軸',choices):''}</div><div id="pairSource" aria-live="polite"></div><div class="rayHeading"><span>時機</span><span>處理</span><span>技能或換坦順序</span></div><div id="rayLinks"></div><small>點選組別跳至判定圖。下載長圖採用騎士與絕槍戰士的預設示例。</small></section>`
- const planData=JSON.stringify({k,legal,plans,templates,rows:rows.map(o=>o.id+'-'+o.ix),guns:guns.map(o=>o.id+'-'+o.ix)})
+ const tankControls=`<section class="tankTools"><div class="tankHead"><b>太陽射線 · 雙坦分工</b><a href="#${rows[3].id}-${rows[3].ix}">盲信前 ↓</a></div><div class="selection">${select('mtJob','MT',tankNames)}<button type="button" id="reverseJobs" aria-label="交換 MT 與 ST 職業" title="交換 MT 與 ST 職業">⇄</button>${select('stJob','ST',tankNames)}${select('roundMenu','無敵輪次',[])}</div><div id="pairSource" aria-live="polite"></div><div class="rayHeading"><span>時機</span><span>處理</span><span>技能或換坦順序</span></div><div id="rayLinks"></div><small>點選組別跳至判定圖。下載長圖採用騎士與絕槍戰士的預設示例。</small></section>`
+ const planData=JSON.stringify({choicesByJobs,plans,templates,rows:rows.map(o=>o.id+'-'+o.ix)})
 
 
  const src=k===1?'https://www.bilibili.com/opus/800287973844189204':k===0?'https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/':'https://ffxiv.tuufless.com/elemental/top/'
@@ -615,39 +590,40 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
 <main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>歐米茄絕境驗證戰</h1>${posterLinks}<p>基本順位　H1 → MT → ST → D1 → D2 → D3 → D4 → H2</p><p>灰底為共通步驟。點攻略名稱可直接對照同一列，點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${src}" target="_blank" rel="noreferrer">攻略原文 ↗</a></header>${flow}<p class="credit">P3、P4 地板取自 Tuufless。外緣與其他場地取自莫古力攻略組一圖流。雙股連線依實戰以向量繪製。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自 XIVAPI，隊員標記取自 FFXIV Online Wiki。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
 <script>
 function updateTanks(data){
- const {k,legal,plans,templates,rows,guns}=data
+ const {choicesByJobs,plans,templates,rows}=data
  const pref='omega-party-v2',params=new URLSearchParams(location.search)
  let saved={}
  try{saved=JSON.parse(localStorage.getItem(pref))||{}}catch{}
  const raw=params.get('axis')||'',old=/^[0-2][0-3]{2}$/.test(raw)
  const legacy=old?raw.slice(1):params.get('jp')==='1'?'23':null
- const valid=s=>typeof s==='string'&&Object.hasOwn(legal,s)
+ const valid=s=>typeof s==='string'&&Object.hasOwn(choicesByJobs,s)
  const linked=[params.get('jobs'),legacy].find(valid)
  let jobs=linked||[saved.jobs,'13'].find(valid)
- let axis=old?+raw[0]:/^[0-2]$/.test(raw)?+raw:linked?0:Number(saved.axis)
+ let rays=params.get('rays')||(!linked&&saved.rays)
  const el=id=>document.getElementById(id)
- const menu=el('axisMenu'),selectors=[el('mtJob'),el('stJob')],tabs=el('rayLinks')
+ const menu=el('roundMenu'),selectors=[el('mtJob'),el('stJob')],tabs=el('rayLinks')
  function syncParty(q){
-  q.delete('jp')
-  q.set('jobs',jobs);q.set('axis',axis)
+  q.delete('jp');q.delete('axis')
+  q.set('jobs',jobs);q.set('rays',rays)
  }
  function redraw(){
-  if(!legal[jobs].includes(axis))axis=0
-  const plan=plans[(k===1?String(axis):'')+jobs]
+  const choices=choicesByJobs[jobs]
+  if(!choices.includes(rays))rays=choices[0]
+  const plan=plans[jobs+rays]
   selectors.forEach((sel,i)=>{
    sel.value=jobs[i]
    for(const opt of sel.options)opt.disabled=opt.value===jobs[1-i]
   })
-  if(menu){
-   menu.value=String(axis)
-   for(const opt of menu.options)opt.disabled=!legal[jobs].includes(+opt.value)
-  }
-  el('pairSource').textContent=plan.source||''
-  try{localStorage.setItem(pref,JSON.stringify({jobs,axis}))}catch{}
+  menu.replaceChildren(...choices.map(c=>new Option('第 '+c[0]+'、'+c[1]+' 組',c)))
+  menu.value=rays
+  menu.closest('label').hidden=choices.length===1
+  el('pairSource').textContent=plan.source
+  document.querySelector('.tankTools').dataset.omegaTank=plan.omegaTank
+  try{localStorage.setItem(pref,JSON.stringify({jobs,rays}))}catch{}
   const page=new URL(location.href)
   syncParty(page.searchParams)
   try{history.replaceState(null,'',page)}catch{}
-  for(const a of document.querySelectorAll('.switcher a,.otherGuides a')){
+  for(const a of document.querySelectorAll('.switcher a,.otherGuides a,.positionShot nav a')){
    const u=new URL(a.href)
    syncParty(u.searchParams)
    a.href=u.href
@@ -683,17 +659,11 @@ function updateTanks(data){
     svg.innerHTML=templates[num]
    })
   })
-  guns.forEach(id=>el(id).querySelector('li:last-child').textContent=plan.guns)
-  for(const [id,text,num,other] of plan.lb){
-   const card=el(id)
-   card.querySelector('li').textContent=text
-   card.querySelectorAll('.frames a svg').forEach((image,n)=>image.innerHTML=templates[n?other:num])
-  }
  }
- if(menu)menu.onchange=()=>{axis=+menu.value;redraw()}
+ menu.onchange=()=>{rays=menu.value;redraw()}
  for(const sel of selectors)sel.onchange=()=>{
   const next=selectors.map(a=>a.value).join('')
-  if(valid(next))jobs=next
+  if(valid(next)){jobs=next;rays=choicesByJobs[jobs][0]}
   redraw()
  }
  el('reverseJobs').onclick=()=>{jobs=jobs[1]+jobs[0];redraw()}
@@ -706,6 +676,7 @@ function setupOmega(kit,{times,imgs,ix,world}){
  let code=kit.normal(new URLSearchParams(location.search).get('omega'))
  const bar=document.getElementById('omegaOptions')
  const current=document.getElementById('omega-'+ix)
+ const tankTools=document.querySelector('.tankTools')
  function render(){
   const {rounds,shift,tv,bug}=kit.evaluate(code)
   bar.innerHTML=kit.controls(code,'omega')+kit.controls(code,'oworld')+kit.controls(code,'olast')
@@ -725,12 +696,14 @@ function setupOmega(kit,{times,imgs,ix,world}){
      a.setAttribute('aria-label','開啟動畫　'+label)
      a.querySelector('svg').setAttribute('aria-label',label)
     }
-    a.querySelector('svg').innerHTML=pictures[n]
+    const tank=tankTools.dataset.omegaTank
+    const output=card===current?pictures[n].replace(/data-auto-hit="(\d+)" data-owner="[01]"/g,'data-auto-hit="$1" data-owner="'+(tank==='MT'?0:1)+'"').replace(/普攻 → [MS]T/g,'普攻 → '+tank):pictures[n]
+    a.querySelector('svg').innerHTML=output
    })
   }
-  apply(current,rounds.map(r=>imgs['r'+[r.n,r.m,r.w,+r.blockNS].join('')]),rounds.map(r=>r.tag+'・'+r.aim))
+  apply(current,rounds.map(r=>imgs['r'+[r.n,r.m,r.w,+r.blockNS].join('')]),rounds.map(r=>r.tag+'・'+r.aim+(r.n?'・普攻 → '+tankTools.dataset.omegaTank:'')))
   world.forEach(([i,id],j)=>apply(document.getElementById(id+'-'+i),imgs[i+'-'+tv+bug],j?null:[tv?'王電視照西':'王電視照東','電視命中 D1、D2'],times[i+'-'+tv+bug]))
-  for(const a of document.querySelectorAll('.switcher a,.otherGuides a')){
+  for(const a of document.querySelectorAll('.switcher a,.otherGuides a,.positionShot nav a')){
    const url=new URL(a.href)
    if(code===kit.base)url.searchParams.delete('omega')
    else url.searchParams.set('omega',code)
@@ -752,7 +725,8 @@ function setupOmega(kit,{times,imgs,ix,world}){
   try{history.replaceState(null,'',url)}catch{}
   render()
  }
- document.querySelector('.tankTools')?.addEventListener('change',()=>queueMicrotask(render))
+ tankTools.addEventListener('change',()=>queueMicrotask(render))
+ document.getElementById('reverseJobs').addEventListener('click',()=>queueMicrotask(render))
  render()
 }
 

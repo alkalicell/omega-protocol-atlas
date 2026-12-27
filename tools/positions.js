@@ -20,8 +20,9 @@
      const art=drawPartyMembers(pic,pic.P,true,mini)
      assert(!/NaN|Infinity|undefined/.test(art),it.id+' '+t)
      for(const mark of art.matchAll(/data-(head|status-row)="[^"]+" transform="translate\(([^ ]+) ([^)]+)\)/g)){
-      assert.equal(+mark[2],0)
-      assert(mark[1]==='head'?+mark[3]<0:+mark[3]>0,it.id)
+      const x=+mark[2],y=+mark[3]
+      if(mark[1]==='head')assert(x===0&&y<0,it.id)
+      else assert(x>=13&&x<=29&&y>=-19&&y<=-16,it.id)
      }
      diagrams++
     }
@@ -130,7 +131,7 @@
   assert(bridgeTargets('arms','hw',.25,k,0,shifted).includes('data-facing="73"'))
   for(const t of [36.3,39,41.29])assert(Math.abs(finalFacing(t,k,shifted))<1e-5)
   for(const t of [55.4,76.4,97.5,118.8]){
-   assert(Math.abs(finalFacing(t+9.99,k,shifted)-angleOf(at('hw',t,k)[0]))<1e-5)
+   assert(Math.abs(finalFacing(t+8.99,k,shifted)-angleOf(at('hw',t,k)[0]))<1e-5)
   }
   // Scan through the last tower. The only uncoloured players allowed
   // near a carrier are that round's assigned recipients after the tower.

@@ -45,31 +45,29 @@ if(/^[01]$/.test(init.get('first')))firstMagic=+init.get('first')
 const partyKey='omega-party-v2'
 const isCrew=code=>typeof code==='string'&&/^[0-3]{2}$/.test(code)&&code[0]!==code[1]
 function saveParty(){
- try{localStorage.setItem(partyKey,JSON.stringify({jobs:jobPair.join(''),axis:mogPlan}))}catch{}
+ try{localStorage.setItem(partyKey,JSON.stringify({jobs:jobPair.join(''),rays:rayChoice()}))}catch{}
 }
-function setParty(code,axis){
+function setParty(code,choice){
  if(!isCrew(code))return
  jobPair=code.split('').map(Number)
- mogPlan=[0,1,2].includes(+axis)&&mogAllowed(+axis,jobPair)?+axis:0
+ chosenRounds=rayChoice(jobPair,choice||'')
 }
-const oldAxis=init.get('axis')||''
-const oldJobs=/^[012][0-3]{2}$/.test(oldAxis)?oldAxis.slice(-2):''
-const legacyJP=init.get('jp')==='1'?'23':''
-const sharedJobs=init.get('jobs')
+// Read jobs from legacy links without carrying over a strategy-specific setting.
+const legacyJobs=/^[012][0-3]{2}$/.test(init.get('axis'))?init.get('axis').slice(-2):init.get('jp')==='1'?'23':''
 let savedCrew=null
 try{savedCrew=JSON.parse(localStorage.getItem(partyKey))}catch{}
-const linkCrew=(method===1&&isCrew(oldJobs)?oldJobs:method===0&&legacyJP)||[sharedJobs,oldJobs,legacyJP].find(isCrew)
-setParty(linkCrew||savedCrew?.jobs,oldAxis[0]??(linkCrew?0:savedCrew?.axis))
+const linkCrew=[init.get('jobs'),legacyJobs].find(isCrew)
+setParty(linkCrew||savedCrew?.jobs,init.get('rays')||(!linkCrew&&savedCrew?.rays))
 function tankQuery(){
- return (method===1?(openingChoice<0?'':'&tlb='+openingChoice)+(firstMagic<0?'':'&first='+firstMagic):'')
+ return method?(openingChoice<0?'':'&tlb='+openingChoice)+(firstMagic<0?'':'&first='+firstMagic):''
 }
-function axisQuery(){return '&jobs='+jobPair.join('')+'&axis='+mogPlan}
+function partyQuery(){return '&jobs='+jobPair.join('')+'&rays='+rayChoice()}
 function tankPanel(late){
  const src=link(['https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','https://www.bilibili.com/video/BV1vz4y1B7xP/?p=4&t='+(late?1017:28),'https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/'][method],['Lily Doll 巨集','莫古力 P6 解說','Tuufless P6'][method]+' ↗')
  const first=tankCast(method,true)
  const desc=late?item.rows[1][method+1]:item.rows[0][method+1]
  let opts=''
- if(method===1)opts='<div class="caseBtns casters" aria-label="'+(late?'第一次魔數':'宇宙記憶')+'施放者" role="group">'+['雙坦議定','MT 先開','ST 先開'].map((label,i)=>'<button data-caster="'+(i-1)+'" aria-pressed="'+(tankCast(1,late)===i-1)+'">'+label+'</button>').join('')+'</div>'
+ if(method)opts='<div class="caseBtns casters" aria-label="'+(late?'第一次魔數':'宇宙記憶')+'施放者" role="group">'+[method===1?'雙坦議定':'依職業順位','MT 先開','ST 先開'].map((label,i)=>'<button data-caster="'+(i-1)+'" aria-pressed="'+(tankCast(method,late)===i-1)+'">'+label+'</button>').join('')+'</div>'
  const order=first<0?['首坦','H1','次坦','H2']:[roles[first],'H1',roles[1-first],'H2']
  const path=order.map(name=>'<b>'+name+'</b>').join('<i aria-hidden="true">→</i>')
  return opts+'<section class="lbSchedule"><div class="tankTitle"><strong>三級極限技</strong>'+src+'</div>'+
@@ -78,47 +76,36 @@ function tankPanel(late){
   '<p>'+desc+'</p><p class="tankMuted">開場在潛能量轉換前施放，不影響魔數分工。</p></section>'
 }
 // The P5 selection travels with the player and links straight to each cast.
-const raySource=[
- ['https://note.com/jiojio1020/n/n315a268bdf1e','じおじお・日服配軸例'],
- ['https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=54','莫古力・三種無敵軸'],
- ['https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_delta/','Tuufless・職業表']
-]
-const rayExplain=[
- 'Lily Doll 巨集未指定四組無敵順序。此處採日服騎士、絕槍戰士的配軸例。',
- '雙坦議定。方案一適用所有組合，方案二須有戰士，方案三適用槍暗、暗戰、槍戰。職業及起手一仇為示例。',
- '無敵由職業決定。換坦時依 MT、ST 分配減傷。'
-]
-const rayRef=k=>!k&&!['13','23'].includes(jpPair())?link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll 巨集 ↗'):!k&&jpPair()==='23'?link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','日服野團・忍者視角 ↗'):link(raySource[k][0],raySource[k][1]+' ↗')
-const pairName=k=>rayJobs(k).map((j,i)=>roles[i]+' '+tankNames[j]).join('、')
-const rayQuick=k=>solarRounds(k).map(x=>x.swap?'換坦':jobShort[x.job]+'無敵').join(' → ')
+const raySources={
+ '0113':['https://note.com/lucky_godwit669/n/n535c2e52ae7e','戰騎・冷卻安排'],
+ '0223':['https://jp.finalfantasyxiv.com/lodestone/character/38362597/blog/5312163/','戰暗・戰士筆記'],
+ '0323':['https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=537','戰槍・戰士視角'],
+ '1212':['https://note.com/holy_arnica7721/n/n601e31067391','騎暗・騎士筆記'],
+ '1213':['https://www.bilibili.com/video/BV18z42187cz/?t=393','騎暗・白魔法師視角'],
+ '1312':['https://note.com/jiojio1020/n/n315a268bdf1e','騎槍・減傷筆記'],
+ '2323':['https://jp.finalfantasyxiv.com/lodestone/character/29354207/blog/5174745/','暗槍・絕槍筆記'],
+ table:['https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_delta/','職業與冷卻對照表'],
+ timing:['https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=54','無敵與換坦輪次']
+}
 function rayConfig(){
- if(method!==1)return ''
- const labels=['方案一','方案二','方案三']
- const buttons=labels.map((s,n)=>'<button data-scheme="'+n+'" aria-pressed="'+(n===mogPlan)+'"'+(mogAllowed(n,jobPair)?'':' disabled title="'+(n===1?'隊伍需有戰士':'適用槍暗、暗戰或槍戰')+'"')+'>'+s+'</button>').join('')
- return '<div class="rayAxes" role="group" aria-label="莫古力無敵軸">'+buttons+'</div>'
+ const choices=rayChoices()
+ if(choices.length===1)return ''
+ const buttons=choices.map(code=>'<button data-rounds="'+code+'" aria-pressed="'+(code===rayChoice())+'">'+rayTimingLabel(code)+'</button>').join('')
+ return '<div class="rayAxes" role="group" aria-label="太陽射線無敵輪次">'+buttons+'</div>'
 }
 function rayPanel(id){
- const k=method,q=solarRound(id,k)
- const buttons=solarRounds(k).map((r,i)=>`<button data-ray-round="${i}" aria-pressed="${q.n===i}"><small><em>${i+1}</em><span class="rayWhen">${rayWhen[i]}</span></small><b>${r.summary}</b><span>${r.swap?roles[r.first]+' → '+roles[r.second]:r.skill}</span></button>`).join('')
- const explain=!k&&!['13','23'].includes(jpPair())?'Lily Doll 巨集未指定順序。這組職業以兩坦先各開一次無敵、再換坦兩組示範。請另核對隊伍冷卻。':!k&&jpPair()==='23'?'日服野團實戰例。第 2 組兩擊結束後才把一仇交回暗黑騎士。Lily Doll 巨集未指定無敵順序。':k===1?['所有組合可用。','必須有戰士，示例由戰士負責第 3 組。','適用絕槍＋暗黑、暗黑＋戰士、絕槍＋戰士。'][mogPlan]+'雙坦自訂一仇，圖中為一種排法。':rayExplain[k]
- const note=k===2&&rayJobs(2).every(j=>j<2)?'<p class="earlyRay">若騎士首組神聖領域尚未轉好，作者建議戰士改第 2 組開死鬥。此為例外，請另議第 1 組減傷與後續冷卻，圖示為常規軸。</p>':''
- const mit=solarMit(id,k)
- const jobs=rayJobs(k).map((j,i)=>'<span><b>'+roles[i]+'</b> '+tankNames[j]+'</span>').join('')
- const sample=k===0
+ const q=solarRound(id)
+ const buttons=solarRounds().map((r,i)=>`<button data-ray-round="${i}" aria-pressed="${q.n===i}"><small><em>${i+1}</em><span class="rayWhen">${rayWhen[i]}</span></small><b>${r.summary}</b><span>${r.swap?roles[r.first]+' → '+roles[r.second]:r.skill}</span></button>`).join('')
+ const [url,name]=raySources[pairCode(jobPair)+rayChoice()]||raySources[jobPair.includes(0)&&rayChoice()==='12'?'timing':'table']
+ const note=jobPair.includes(1)?'<p class="earlyRay">若前段擊殺較快，先確認第 1 組能否使用神聖領域。</p>':''
+ const targets='第一擊 '+roles[q.first]+'　→　第二擊 '+roles[q.second]
+ const jobs=jobPair.map((j,i)=>'<span><b>'+roles[i]+'</b> '+tankNames[j]+'</span>').join('')
  return '<section class="rayPanel">'+rayConfig()+
   '<div class="tankTitle"><strong>太陽射線</strong><span>點選各組播放</span></div>'+
-  '<div class="tankCrew">'+(sample?'<small>示例</small>':'')+jobs+'</div>'+
+  '<div class="tankCrew">'+jobs+'</div>'+
   '<div class="rayRounds" role="group" aria-label="播放各組太陽射線">'+buttons+'</div>'+
-  '<div class="tankDetails"><b>'+rayWhen[q.n]+'　'+q.label+'</b><p>'+solarAdvice(id,k)+'</p>'+
-  (mit?'<p class="tankMit">'+mit+'</p>':'')+'</div>'+note+
-  '<div class="tankCarry">'+gunAdvice(k)+'</div>'+
-  '<div class="raySource">'+explain+' '+rayRef(k)+'</div></section>'
-}
-function gunAdvice(k){
- if(k===1)return mogPlan===2?'P6 方案三　第一次宇宙龍炎、擋槍一用減傷。擋槍二、第二次宇宙龍炎各排一次無敵。':'P6　兩次宇宙龍炎用減傷，兩次擋槍各排一坦無敵。'
- if(!k)return 'P6 的無敵分配請先核對冷卻，雙坦另行議定。'
- const reverse=rayJobs(k).join('')==='13'
- return 'P6 擋槍　'+(reverse?'騎士 MT 先開無敵，絕槍 ST 第二次開。':'通常 ST 先開無敵，MT 第二次開。')+'另一坦配合減傷。'
+  '<div class="tankDetails"><b>'+rayWhen[q.n]+'　'+q.label+'</b><p>'+targets+'</p></div>'+note+
+  '<div class="raySource">'+rayNote()+' '+link(url,name+' ↗')+'</div></section>'
 }
 function playRound(n){
  setPlaying(false);preserveBranch()
@@ -126,14 +113,14 @@ function playRound(n){
  t=frame*timeMap(item.id,solarHits[item.id][0]-5,true)
  rebuild();setPlaying(true);revealField()
 }
-function setAxis(n){
- if(!mogAllowed(n,jobPair))return
- mogPlan=n
+function setRounds(code){
+ if(!rayChoices().includes(code))return
+ chosenRounds=code
  saveParty()
  playRound(rayIds.indexOf(item.id))
 }
 function sync(){
- const hash=`#m=${item.id}&g=${method}${tankQuery()}${axisQuery()}${omegaCode!==omegaKit.base?'&omega='+omegaCode:''}${marathon?'&play=all':autoNext?'&play=next':''}${t<0?'&pre='+(-t).toFixed(4):''}&v=${variant}&mode=${mode}&step=${step+1}${item.id==='panto'&&pantoStage(timeMap('panto',t/frame))===2?'&spin='+rotation:''}${t-step*frame>.001&&t-step*frame<frame?'&at='+Number((t/frame-step).toFixed(7)):''}${['party','knock'].includes(item.id)?'&weapon='+weapon+'&stack='+stackCase:''}${item.id==='limit'?'&from='+(lbFrom?'far':'mid')+'&stack='+stackCase:''}${item.id==='limit'&&shieldTank?'&shield=ST':''}${item.id==='sworld'&&sigmaCross?'&legs=cross':''}${item.id==='sworld'&&sigmaOrigin?'&origin=far':''}${follow>=0?'&role='+roles[follow]:''}${item.id==='tv'&&method===1&&tvMirror?'&tv=mirror':''}${item.id==='tv'&&tvOwners.join('')!=='024'?'&marked='+tvOwners.join(''):''}${isDelta(item.id)&&tvBlue!==3?'&blueTV='+tvBlue:''}${tvEnd(item.id)>0&&tvLeft!==tvDefault?'&shoulders='+tvLeft:''}${tvFocus>=0&&tvShows(item.id,step)?'&screen='+tvFocus:''}`
+ const hash=`#m=${item.id}&g=${method}${tankQuery()}${partyQuery()}${omegaCode!==omegaKit.base?'&omega='+omegaCode:''}${marathon?'&play=all':autoNext?'&play=next':''}${t<0?'&pre='+(-t).toFixed(4):''}&v=${variant}&mode=${mode}&step=${step+1}${item.id==='panto'&&pantoStage(timeMap('panto',t/frame))===2?'&spin='+rotation:''}${t-step*frame>.001&&t-step*frame<frame?'&at='+Number((t/frame-step).toFixed(7)):''}${['party','knock'].includes(item.id)?'&weapon='+weapon+'&stack='+stackCase:''}${item.id==='limit'?'&from='+(lbFrom?'far':'mid')+'&stack='+stackCase:''}${item.id==='limit'&&shieldTank?'&shield=ST':''}${item.id==='sworld'&&sigmaCross?'&legs=cross':''}${item.id==='sworld'&&sigmaOrigin?'&origin=far':''}${follow>=0?'&role='+roles[follow]:''}${item.id==='tv'&&method===1&&tvMirror?'&tv=mirror':''}${item.id==='tv'&&tvOwners.join('')!=='024'?'&marked='+tvOwners.join(''):''}${isDelta(item.id)&&tvBlue!==3?'&blueTV='+tvBlue:''}${tvEnd(item.id)>0&&tvLeft!==tvDefault?'&shoulders='+tvLeft:''}${tvFocus>=0&&tvShows(item.id,step)?'&screen='+tvFocus:''}`
  if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
 
 }
@@ -182,12 +169,10 @@ const psDistance=()=>item.id==='party'?!variant:!!variant
 function stepNote(i){
  const text=pick(item.steps[i][1])
  if(rayAtStep(item.id,i)&&!(item.id==='ray'&&i===2)){
-  const r=solarRound(item.id,method)
+  const r=solarRound(item.id)
   if(item.id==='ray'&&i===1)return roles[r.second]+' 接第二擊，'+(r.swap?'原一仇保持距離。':'同一坦的無敵仍須有效。')+'第二擊沒有讀條。'
-  return (item.id==='ray'?'':text)+solarAdvice(item.id,method)
+  return (item.id==='ray'?'':text)+solarAdvice(item.id)
  }
- if((item.id==='exa'||item.id==='agun')&&i===3&&method)return (item.id==='exa'?(method===1?'往南 C。':'往東 B。'):'')+(method===2?'王圈內雙坦在前，六人疊在後方。':'雙坦在前，六人疊在後方。')+gunAdvice(method)
- if((item.id==='arrow'&&i===2||item.id==='dive'&&i===1)&&method===1)return text+gunAdvice(method)
  if(item.id==='limit'&&i===3)return text.replace('圖例為 MT','圖例為 '+roles[shieldTank])
  if(item.id==='tv'&&!i)return text.replace('MT、D1、H1',tvProfile(method,variant).marked.map(n=>roles[n]).join('、'))
  if(item.id==='tv'&&method===1&&tvMirror){
@@ -356,7 +341,7 @@ function arrangeCases(){
   if(el.querySelector('[data-instant]'))continue
   const label=el.querySelector('[data-spin]')?'旋轉方向':el.querySelector('[data-stack]')?'分攤標記':
      el.querySelector('[data-tv-layout]')?'站法':el.querySelector('[data-shield]')?'盾擊對象':
-     el.querySelector('[data-legs]')?'女體招式':el.querySelector('[data-scheme]')?'無敵軸':
+     el.querySelector('[data-legs]')?'女體招式':el.querySelector('[data-rounds]')?'無敵輪次':
      el.querySelector('[data-caster]')?'坦克極限技':'雙坦職業'
   field(label,el)
  }
@@ -434,7 +419,7 @@ function renderExample(){
   const pass=hwPass(step),part=hwPart(step),pairs=hwPairs(pass)
   const roundButtons=hwTimes.map((time,n)=>'<button data-instant="'+(time-7.35).toFixed(2)+'" aria-pressed="'+(step>0&&step<11&&pass===n)+'">第 '+(n+1)+' 輪</button>').join('')
   const pair=(ids,j)=>'<div><b>'+hwJobs[j]+'</b> '+ids.map(i=>'<span class="'+(follow===i?'tracked':'')+'">'+roles[i]+'</span>').join(' ')+'</div>'
-  const detail=part===0?hwOpening[method]+'出狀態後，'+hwTraffic[method]:part===4?'兩位大圈單吃，其餘六人去分攤側。先合紅綠線，塔結算後補血，再拉藍線。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?hwHandover[method]:part===3?'原塔主留在交接點等舊毒炸完，線組先走開。':hwTraffic[method]
+  const detail=part===0?hwOpening[method]+'出狀態後，'+hwTraffic[method]:part===4?'大圈各自單吃。紅綠線在分攤側先靠攏，線生效就斷。六人分攤後補血，等易傷消失再拉藍線。':part===5?'四輪結束。集中補血，確認八人都有上溢免疫。':part===2?'分攤易傷消失再拉開藍線。'+hwHandover[method]:part===3?'破滅之印和易傷都消失，再靠近合斷紅綠線。遠離原塔主，避開舊毒爆炸。':hwTraffic[method]
   const intent=follow<0?'選擇職位可追蹤隊員與下一輪分工。':roles[follow]+' 本輪'+hwJobs[pairs.findIndex(group=>group.includes(follow))]+(pass<3?'，下輪'+hwJobs[hwPairs(pass+1).findIndex(group=>group.includes(follow))]+'。':'。')
   const source=method===1?link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','分路解說 07:38 ↗'):method===2?link(doc(3,'hw'),'Tuufless 步驟 2–11 ↗'):link('https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/','Lily Doll 巨集 ↗')
   el.innerHTML='<div class="caseBtns">'+roundButtons+'</div><p><b>'+(part===4?'末輪':part===5?'嚴重錯誤':part===2?'接毒':part===3?'避開舊毒':'走位')+'</b>　'+detail+'</p>'+(part===5?'':'<div class="hwPairs">'+pairs.map(pair).join('')+'</div><p class="hwHint">'+intent+'</p>')+'<div class="hwRef">站位示例　'+source+'</div>'
@@ -536,7 +521,7 @@ function renderExample(){
 }
 
 function briefPanel(){
- if(item.id==='ray')return '<dl class="briefList"><div><dt>四組順序</dt><dd>'+rayQuick(method)+'</dd></div><div><dt>無敵</dt><dd>一仇連吃。無敵覆蓋兩擊。</dd></div><div><dt>換坦</dt><dd>讀條中挑釁，兩坦各接一擊。</dd></div></dl>'
+ if(item.id==='ray')return '<dl class="briefList"><div><dt>四組順序</dt><dd>'+raySummary()+'</dd></div><div><dt>無敵</dt><dd>一仇連吃。無敵覆蓋兩擊。</dd></div><div><dt>換坦</dt><dd>讀條中挑釁，兩坦各接一擊。</dd></div></dl>'
  const selected={loop:[0,1,2,3],panto:[0,variant?2:1,3,4],party:[0,1,variant===0?6:5,...(variant===0?[7]:[])],knock:[0,variant===1?5:4],limit:variant?[0,1,4]:[0,2,3,4],tv:[0,1,2,3],sigma:[0,1,2],stower:[0,variant===1?2:1,3],sworld:[5,1,2,3],agun:[1,2],exa:[1,2],meteor:[0,1,3],hw:[0,2,3,4],omega:[0,1,2,3],dworld:[0,1,2,3,4,5],oworld:[0,1,2,3,4],olast:[0,1,2,3,4]}
  const indexes=selected[item.id]||seq(Math.min(3,item.rows.length))
  return '<dl class="briefList">'+indexes.map(i=>{
@@ -548,7 +533,7 @@ function briefPanel(){
 // Keep the source preference for the next mechanic and for recording links.
 function methodGroups(){
  const id=item.id
- if(item.rows.every(r=>r.length===2)||id==='panto'&&!variant)return [[0,1,2]]
+ if(rayAtStep(id,step)||item.rows.every(r=>r.length===2)||id==='panto'&&!variant)return [[0,1,2]]
  if(id==='panto')return [[0],[1,2]]
  if(['arms','meteor'].includes(id)||['party','knock'].includes(id)&&!psDistance()||id==='limit'&&variant)return [[0,2],[1]]
  return [[0],[1],[2]]
@@ -615,15 +600,6 @@ function comparisonShots(){
   const values=isMagic?['MT → H1 → ST → H2','雙坦議定・H1 → H2','暗黑騎士優先，其次 MT・H1 → H2']:
    ['ST','雙坦議定','戰士 ＞ 騎士 ＞ 暗黑騎士 ＞ 絕槍戰士']
   list.push([isMagic?'魔數・施放順序':'宇宙記憶・坦克三級極限技',null,0,values])
- }
- if(rayIds.includes(id)){
-  for(const which of id==='ray'?rayIds:[id]){
-   const captions=guides.map((_,k)=>{
-    const r=solarRound(which,k)
-    return r.swap?'MT 西、ST 東・'+roles[r.first]+' → '+roles[r.second]:roles[r.first]+' 北・'+roles[1-r.first]+' 王背'
-   })
-   if(new Set(captions).size>1)list.push(['太陽射線・'+rayWhen[rayIds.indexOf(which)],solarHits[which][0]-1,0,captions,which])
-  }
  }
  return list
 }
@@ -694,7 +670,7 @@ function beatButtons(id){
   olast:[[271.8,'太陽射線讀條'],[276.8,'第一擊'],[279.9,'第二擊']]
  }[id]||[]
  if(id==='fire'||id==='tv')events.push(...normalSwings[id].map((sec,i)=>[sec,'普攻 '+(i+1)]))
- if(rayIds.includes(id)&&solarRound(id,method).swap)events.push([solarHits[id][0]-3.5,'讀條中挑釁'])
+ if(rayIds.includes(id)&&solarRound(id).swap)events.push([solarHits[id][0]-3.5,'讀條中挑釁'])
  if(arrow)events.push(...seq(variant?7:8).map(i=>[(id==='arrow'?84.2:160.7)+i*2,'天箭 '+(i+1)]))
  return events.sort((a,b)=>a[0]-b[0]).map(([time,desc])=>[timeMap(id,time+(solarHits[id]?0:.014),true)-step,desc]).filter(([f])=>f>=0&&f<1)
 }
@@ -730,13 +706,13 @@ function moments(){
  if(id==='olast'&&!step)return [[.06,'原持線者'],[.26,'截線'],[.66,'拉開'],[.82,'線爆炸']]
  if(id==='hw'){
   const part=hwPart(step)
-  const {tower:T,near,far,expiry,contact,active}=hwEvents(hwPass(step))
+  const {tower:T,expiry,contact,active,leave,local,remote,clear}=hwEvents(hwPass(step),method)
   const clicks=[
    [[41.35,'起手八方'],[42.38,'辨色'],[45.4,'分路'],[48,'等塔']],
-   [[T-7.35,'分路繞行'],[T-3.35,'線組出圈'],[active,'線實體化'],[T,'塔判定']],
-   [[T+.28,'等塔的易傷消失'],[T+1.07,'靠近塔主'],[contact,'接毒・斷藍線'],[T+2.25,'離開塔主']],
-   [[T+3.35,'易傷消失後靠近'],[near,'合紅綠線'],[expiry,'舊毒爆炸'],[expiry+1.32,'換路']],
-   [[T-6,'六人同側'],[near,'合紅綠線'],[T,'塔與分攤'],[T+2.55,'易傷消失後拉開'],[far,'斷藍線'],[expiry,'舊毒爆炸']],
+   [[T-7.35,'分路繞行'],[T-3.35,'線組出圈'],[active,'線實體化'],[T+.07,'大圈與分攤']],
+   [[T+.28,'等分攤易傷消失'],[leave,'藍線起步'],[remote.hit+.02,'藍線斷開'],[contact+.10,'接毒']],
+   [[remote.clear+.02,'印與易傷消失'],[local.hit+.08,'紅綠線斷開'],[expiry,'舊毒爆炸'],[expiry+1.32,'換路']],
+   [[T-6,'六人同側'],[local.hit+.08,'紅綠線斷開'],[T+.08,'三人分攤'],[clear+.02,'分攤易傷消失'],[remote.hit+.08,'藍線斷開'],[expiry,'舊毒爆炸']],
    [[150.1,'嚴重錯誤']]
   ][part]
   return clicks.map(([time,name])=>[poseAt(id,step,time),name])
@@ -771,6 +747,7 @@ function highlightMoment(f,ptick){
  }
 }
 function writeSteps(){
+ if(rayIds.includes(item.id))renderMethods()
  writeMoments()
  writeExample()
  $('#currentStep').innerHTML=`<b>${step+1+subSegment().offset} / ${section().track.count}</b><div><strong>${item.steps[step][0]}</strong>${mode?'':'<p>'+stepNote(step)+'</p>'}</div>`
@@ -926,6 +903,7 @@ function bridgePicture(){
  return {mechanic:'bridge',now:progress,step:0,k:method,v:variant,P,groups,badges:[],colors:[],bonds:[]}
 }
 function drawBridge(){
+ $('#autoTarget').textContent=''
  const pic=bridgePicture(),now=timing[item.id][0][1]+t
  const f=pic.now/prepTime[item.id]
  renderLayer($('#art'),bridgeTargets(precedingItem().id,item.id,f,method,variant,pic.P)+overheadCasts(item.id,now,method,variant))
@@ -992,9 +970,9 @@ function openModal(type,id,phase=item.p){
  }else if(type==='posters'){
  title='一圖流攻略'
  body=`<p>依 P1～P6 排列。點選小圖可以回到對應的動畫，或將整份長圖下載到手機。</p><div class="posterList">
- <a class="posterLink" href="lily.html?${axisQuery().slice(1)}"><b>Lily Doll</b><small>日本　／　繁中整理</small><i>→</i></a>
- <a class="posterLink" href="moogle.html?${axisQuery().slice(1)}"><b>莫古力</b><small>中國大陸　／　繁中整理</small><i>→</i></a>
- <a class="posterLink" href="tuufless.html?${axisQuery().slice(1)}"><b>Tuufless</b><small>Elemental　／　繁中整理</small><i>→</i></a>
+ <a class="posterLink" href="lily.html?${partyQuery().slice(1)}"><b>Lily Doll</b><small>日本　／　繁中整理</small><i>→</i></a>
+ <a class="posterLink" href="moogle.html?${partyQuery().slice(1)}"><b>莫古力</b><small>中國大陸　／　繁中整理</small><i>→</i></a>
+ <a class="posterLink" href="tuufless.html?${partyQuery().slice(1)}"><b>Tuufless</b><small>Elemental　／　繁中整理</small><i>→</i></a>
  </div>`
  }else if(type==='sources'){
  title='攻略來源'
@@ -1026,11 +1004,13 @@ function openModal(type,id,phase=item.p){
  ${link(gmtUrl,'作者附錄 B　GMT')}${gmtClips.map(([nm,u])=>link(u,'Twitch　'+nm)).join('')}
  <p>作者另收錄八個職責的通關片。未能讀取這八支原片，亦無法確認來自同一場。</p>
  ${povCodes.map((c,i)=>link('https://www.youtube.com/live/'+c,roles[i]+' ↗')).join('')}
- <h3>P5 太陽射線與無敵分配</h3><p>${rayExplain[0]}${rayExplain[1]}Tuufless ${rayExplain[2]}</p>${raySource.map(([href,s])=>link(href,s)).join('')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','日服野團・暗槍實例')}${link('https://ffxiv.tuufless.com/elemental/top/06_alpha_omega/','Tuufless・P6 擋槍例外')}
+ <h3>P5 太陽射線與無敵分配</h3><p>六種職業搭配共用同一套排軸資料。切換攻略會保留雙坦職業與無敵輪次。實戰有不同排法，請先核對前段擊殺時間與後續冷卻。</p>${Object.values(raySources).map(([href,s])=>link(href,s)).join('')}${link('https://www.bilibili.com/video/BV1bm4y117cr/?p=1','暗槍・忍者視角')}${link('https://www.bilibili.com/video/BV1Yr421g74J/?t=558','暗槍・賢者視角')}${link('https://www.bilibili.com/video/BV15N411z7bf/?t=570','騎暗・騎士視角')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=10','騎暗・第二組換坦')}${link('https://github.com/alkalicell/omega-protocol-atlas/blob/main/POSITIONS.md#p5-四組太陽射線','各組合的實戰核對表')}
  <h3>P2 擊破雙體</h3><p>${p2GuardHint}</p>${link(doc(2,'limit'),'Tuufless・協作程序LB')}${link(nicoUrl+'?from=255','實戰示例・宇宙記憶後轉火')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=242','另一場次・提早轉火')}
  <h3>Δ 一傳・Lily Doll</h3><p>以巨集的「ハロワ散開」為準。圖中依點名安排無世界的藍線兩人接近傳，職位隨點名改變。</p>${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta7.jpg','ふうc・一傳站位圖')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=605','日服實戰・近世界兩跳')}
  <h3>你好，世界・起手八方</h3><p>以下是各圖解的八方示例。先在王圈內散開，再按本輪狀態分路。</p>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg','日服圖解・八方')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458','莫古力・起手與分路')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg','Tuufless・八方')}
+ <h3>你好，世界・斷線</h3><p>前三輪先遠後近，第四輪先近後遠。圖中以莫古力的實戰節奏示範。斷線時看兩人距離，起步時間以易傷和破滅之印消失為準。</p>
+ ${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=552','莫古力・斷線順序')}${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=727','第四輪・先合近線')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=339','戰士視角・兩層狀態')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=338','日服實戰・第一輪')}
  <h3>判定站位對照</h3>
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg','日服圖解・電視 TDH')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/monitors_02b.jpg','Tuufless・電視照東')}
  ${link('https://fuucdayo.com/wp-content/uploads/2024/06/p5delta8.jpg','日服圖解・一傳後等易傷')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=1&t=997','莫古力・一傳後等易傷')}
@@ -1042,7 +1022,7 @@ function openModal(type,id,phase=item.p){
  <h3>Ω 男女連擊</h3><p>男女的武器分開判讀。中央兩次擴散波動炮互換軸線。男劍配女杖使用三套攻略的男側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
- <h3>普攻</h3><p>普攻標示受擊職位。M、F 同時出手時，分兩行標出各自的目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
+ <h3>普攻</h3><p>招式名稱下方會顯示普攻命中的職位。M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
  <h3>開場普攻與轉向</h3><p>以莫古力把王拉到場中、面朝 A 的開場示範。Tuufless 也提到朝南或斜向的起手。此例循環程序前後分別畫出三次與兩次普攻。依開怪距離、第一仇恨的位置，初次受擊和轉向的時點可能不同。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=390','莫古力・開場拉正')}${link(doc(1,'loop'),'Tuufless・開場')}
  <h3>首領目標圈</h3><p>有缺口的一側為背面，正前方有三角記號。半徑依遊戲資料的模型半徑與縮放比計算。圖中朝向依示例站位，實戰以王的轉向為準。只標示當下可攻擊的本體。</p>${link('https://v2.xivapi.com/api/sheet/BNpcBase?rows=15708,15712,15713,15717,15720,15725&fields=IsOmnidirectional,Scale,ModelChara.Radius','本體模型與半徑')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','本體出現與消失時間')}
  <h3>招式名稱語言</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。一圖流和下載的長圖也會使用所選的招式名稱。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語')}
@@ -1052,7 +1032,7 @@ function openModal(type,id,phase=item.p){
  <h3>分標實例</h3>
  ${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=672','莫古力・三傳電視順位 11:12')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=693','莫古力・傳遞順位 11:33')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=764','莫古力・鎖鏈補位 12:44')}
  ${liveReference()}
- <h3>標記來源</h3><p>攻擊、鎖鏈、禁止採用遊戲標記圖示。麻將 Ⅰ～Ⅳ 沿用遊戲第一至第四目標的狀態圖示。職位下方的麻將號碼方便追蹤初始分工，消除時間以遊戲狀態欄為準。角色分配只示範這一輪抽到的組合。</p>
+ <h3>標記來源</h3><p>攻擊、鎖鏈、禁止採用遊戲標記圖示。麻將 Ⅰ～Ⅳ 沿用遊戲第一至第四目標的狀態圖示。職位右上角的麻將號碼方便追蹤初始分工，消除時間以遊戲狀態欄為準。角色分配只示範這一輪抽到的組合。</p>
  ${link('https://www.bilibili.com/opus/800287973844189204','莫古力原圖')}${link('https://ffxiv.gamerescape.com/wiki/Dictionary_of_Icons','Gamer Escape 圖示索引')}
  ${link('https://ffxiv.consolegameswiki.com/wiki/Signs','攻擊、鎖鏈、禁止原圖')}
  <h3>場地與圖示</h3><p>P3、P4 使用 Tuufless 相同場地的三張攻略圖，對齊未被隊員擋住的地板。</p>${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_01.jpg','Tuufless・轉場 1')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/transition_03.jpg','Tuufless・轉場 3')}${link('https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_0a.jpg','Tuufless・你好世界')}<p>場標取自遊戲圖示 061241～061248，隊員使用 062571～062574 方框。站位仍以隊內代號為準。</p>${link('https://v2.xivapi.com/api/asset?path=ui/icon/061000/061241_hr1.tex&format=png','場標 A')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/062000/062571_hr1.tex&format=png','職能圖示')}<p>點戰術圖右上角「地標」可查空場圖、座標與實戰截圖。場底參照莫古力一圖流。紅綠線與藍線按實戰和攻略圖重繪。遮擋區以其他紋路拼接，角色移動與技能範圍為教學示例。狀態表按 XIVAPI 的狀態編號顯示圖示。實戰截圖與參照圖出自 Tuufless。</p><p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 莫古力攻略組、Nanjolno灰。</p>`
@@ -1065,7 +1045,7 @@ function openModal(type,id,phase=item.p){
  <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
  <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間與逐格操作都依遊戲秒數計算。逐格按鈕每次移動 1/30 秒。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
  <div class="strandLegend"><span>${strandPreview('local',68)}紅綠線・靠近斷線</span><span>${strandPreview('remote',68)}藍線・拉開斷線</span></div><p>先確認線已實體化，再按機制指定的順序與時機斷線。</p>
- <h3>標點與麻將</h3><p>職位正上方顯示頭標，正下方顯示麻將等狀態。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
+ <h3>標點與麻將</h3><p>頭標在職位正上方，麻將和其他狀態貼在職位右上角。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
  <h3>隊伍用語</h3><p>散開就是各自離開，分攤則要一起承傷。踩塔是在圈裡等它結算。引導是站到指定位置讓攻擊朝你打。死刑是坦克重擊。</p><p>HTDH 的優先順序為 ${priority}。同組內才需要比較先後，順位靠前的人先取位置。</p>`
  }
  $('#modaltitle').textContent=title;$('#modalbody').innerHTML=body
@@ -1120,7 +1100,7 @@ document.addEventListener('click',e=>{
   return
  }
  if(x.rayRound!=null){playRound(+x.rayRound);return}
- if(x.scheme!=null){setAxis(+x.scheme);return}
+ if(x.rounds!=null){setRounds(x.rounds);return}
  if(x.caster!=null){
   if(item.id==='magic')firstMagic=+x.caster
   else openingChoice=+x.caster
@@ -1264,7 +1244,7 @@ function openRoster(){
  const choices=(names,selected,zero=0)=>names.map((name,i)=>'<option value="'+(i+zero)+'"'+(selected===i+zero?' selected':'')+'>'+name+'</option>').join('')
  $('#modaltitle').textContent='隊伍組成'
  $('#modalbody').innerHTML='<form id="rosterForm">'+
-  '<p>三套攻略與一圖流共用同一支隊伍。</p>'+
+  '<p>雙坦職業只影響 P5 太陽射線的無敵與仇恨順序。</p>'+
   '<fieldset><legend>雙坦職業</legend><div class="rosterGrid">'+jobPair.map((job,i)=>'<label>'+roles[i]+'<select data-roster-pair="shared" data-slot="'+i+'">'+choices(tankNames,job)+'</select></label>').join('')+'</div><div role="status" class="rosterStatus" id="crewNote"></div></fieldset>'+
   '<details><summary>其他隊員職業 <small>選填</small></summary><p>在這台裝置的追蹤選單顯示，站位與分工維持原設定。</p><div class="rosterGrid">'+rosterOther.map((name,i)=>'<label>'+roles[i+2]+'<select data-other-slot="'+i+'">'+choices(['未指定',...rosterList(i)],rosterList(i).indexOf(name),-1)+'</select></label>').join('')+'</div></details>'+
   '<div class="rosterActions"><button type="button" data-act="close">取消</button><button type="submit">套用設定</button></div></form>'
@@ -1272,10 +1252,9 @@ function openRoster(){
  const slots=Array.from(form.querySelectorAll('[data-roster-pair]'))
  const readPair=()=>slots.map(el=>+el.value)
  let previous=jobPair.slice()
+ const selection=()=>pairCode(readPair())===pairCode(jobPair)?rayChoice():''
  function notes(){
-  const pair=readPair(),plan=mogAllowed(mogPlan,pair)?mogPlan:0
-  const list=[0,1,2].filter(i=>mogAllowed(i,pair)).map(i=>'一二三'[i]).join('、')
-  $('#crewNote').textContent=plan!==mogPlan?'套用後，莫古力無敵軸將調整為方案一。':'莫古力可用方案'+list+'。'
+  $('#crewNote').textContent='太陽射線　'+raySummary(readPair(),selection())
  }
  form.onchange=e=>{
   if(!e.target.hasAttribute('data-roster-pair'))return
@@ -1286,7 +1265,7 @@ function openRoster(){
  }
  form.onsubmit=e=>{
   e.preventDefault()
-  setParty(readPair().join(''),mogPlan)
+  setParty(readPair().join(''),selection())
   saveParty()
   rosterOther=Array.from(form.querySelectorAll('[data-other-slot]'),(el,i)=>rosterList(i)[+el.value]||'')
   try{localStorage.setItem(rosterKey,JSON.stringify(rosterOther))}catch{}

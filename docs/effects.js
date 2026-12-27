@@ -1,6 +1,8 @@
-const statusNames={"2534":["破滅之印：貳","","破滅之印：貳",2,219861],"3004":["第一目標","","第一目標",2,215401],"3005":["第二目標","","第二目標",2,215402],"3006":["第三目標","","第三目標",2,215403],"3451":["第四目標","","第四目標",2,215118],"3456":["循環程序","","循環程序",2,215892],"3424":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3425":["狙擊式波動炮","","狙擊式波動炮",2,215127],"3426":["狙擊式大功率波動炮","","狙擊式大功率波動炮",2,215128],"3427":["故障：中","","故障：中",2,215129],"3428":["故障：遠","","故障：遠",2,215130],"3429":["嚴重錯誤：性能","","嚴重錯誤：性能",2,215131],"3430":["修復錯誤：同步","","修復錯誤：同步",2,215918],"3431":["修復錯誤：上溢","","修復錯誤：上溢",2,215919],"3432":["修復錯誤：下溢","","修復錯誤：下溢",2,215920],"3433":["修復錯誤：性能","","修復錯誤：性能",2,215132],"3434":["潛在錯誤：同步","","潛在錯誤：同步",2,215133],"3435":["潛在錯誤：性能","","潛在錯誤：性能",2,215134],"3436":["代碼異味：同步","","代碼異味：同步",2,215135],"3437":["代碼異味：上溢","","代碼異味：上溢",2,215136],"3438":["代碼異味：下溢","","代碼異味：下溢",2,215137],"3439":["代碼異味：性能","","代碼異味：性能",2,215138],"3440":["代碼異味：近","","代碼異味：近",2,215139],"3441":["代碼異味：遠","","代碼異味：遠",2,215140],"3442":["你好，近處世界","","你好，近處世界",2,215141],"3443":["你好，遠處世界","","你好，遠處世界",2,215142],"3444":["潛能量高漲","","潛能量高漲",1,219657],"3446":["潛能量的光芒","","潛能量的光芒",1,215143],"3448":["潛能量的光輝","","潛能量的光輝",1,215145],"3452":["探測式波動炮","","探測式波動炮",2,215146],"3453":["探測式波動炮","","探測式波動炮",2,215146],"3495":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3496":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3497":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3499":["防護程序M","","防護程序M",2,215911],"3500":["防護程序F","","防護程序F",2,215912],"3503":["代碼異味：近","","代碼異味：近",2,215139],"3504":["代碼異味：遠","","代碼異味：遠",2,215140],"3507":["大功率波動炮P","","大功率波動炮P",2,215026],"3508":["大功率波動炮P","","大功率波動炮P",2,215026],"3509":["大功率波動炮P","","大功率波動炮P",2,215026],"3510":["大功率波動炮P","","大功率波動炮P",2,215026],"3516":["魔法受傷加重","","魔法受傷加重",2,218021],"3524":["嚴重錯誤：同步","","嚴重錯誤：同步",2,215915],"3525":["嚴重錯誤：上溢","","嚴重錯誤：上溢",2,215916],"3526":["嚴重錯誤：下溢","","嚴重錯誤：下溢",2,215917],"3527":["潛在錯誤","","潛在錯誤",2,215921],"3528":["潛在錯誤：下溢","","潛在錯誤：下溢",2,215922],"3529":["迴歸方程：近","","迴歸方程：近",2,215923],"3530":["迴歸方程：遠","","迴歸方程：遠",2,215924],"3532":["魔數","","魔數",2,215171]}
+const statusNames={"2530":["破滅之印：叁","","破滅之印：叁",2,219861],"2941":["魔法受傷加重","","魔法受傷加重",2,215057],"2534":["破滅之印：貳","","破滅之印：貳",2,219861],"3004":["第一目標","","第一目標",2,215401],"3005":["第二目標","","第二目標",2,215402],"3006":["第三目標","","第三目標",2,215403],"3451":["第四目標","","第四目標",2,215118],"3456":["循環程序","","循環程序",2,215892],"3424":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3425":["狙擊式波動炮","","狙擊式波動炮",2,215127],"3426":["狙擊式大功率波動炮","","狙擊式大功率波動炮",2,215128],"3427":["故障：中","","故障：中",2,215129],"3428":["故障：遠","","故障：遠",2,215130],"3429":["嚴重錯誤：性能","","嚴重錯誤：性能",2,215131],"3430":["修復錯誤：同步","","修復錯誤：同步",2,215918],"3431":["修復錯誤：上溢","","修復錯誤：上溢",2,215919],"3432":["修復錯誤：下溢","","修復錯誤：下溢",2,215920],"3433":["修復錯誤：性能","","修復錯誤：性能",2,215132],"3434":["潛在錯誤：同步","","潛在錯誤：同步",2,215133],"3435":["潛在錯誤：性能","","潛在錯誤：性能",2,215134],"3436":["代碼異味：同步","","代碼異味：同步",2,215135],"3437":["代碼異味：上溢","","代碼異味：上溢",2,215136],"3438":["代碼異味：下溢","","代碼異味：下溢",2,215137],"3439":["代碼異味：性能","","代碼異味：性能",2,215138],"3440":["代碼異味：近","","代碼異味：近",2,215139],"3441":["代碼異味：遠","","代碼異味：遠",2,215140],"3442":["你好，近處世界","","你好，近處世界",2,215141],"3443":["你好，遠處世界","","你好，遠處世界",2,215142],"3444":["潛能量高漲","","潛能量高漲",1,219657],"3446":["潛能量的光芒","","潛能量的光芒",1,215143],"3448":["潛能量的光輝","","潛能量的光輝",1,215145],"3452":["探測式波動炮","","探測式波動炮",2,215146],"3453":["探測式波動炮","","探測式波動炮",2,215146],"3495":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3496":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3497":["跟蹤導彈P","","跟蹤導彈P",2,215126],"3499":["防護程序M","","防護程序M",2,215911],"3500":["防護程序F","","防護程序F",2,215912],"3503":["代碼異味：近","","代碼異味：近",2,215139],"3504":["代碼異味：遠","","代碼異味：遠",2,215140],"3507":["大功率波動炮P","","大功率波動炮P",2,215026],"3508":["大功率波動炮P","","大功率波動炮P",2,215026],"3509":["大功率波動炮P","","大功率波動炮P",2,215026],"3510":["大功率波動炮P","","大功率波動炮P",2,215026],"3516":["魔法受傷加重","","魔法受傷加重",2,218021],"3524":["嚴重錯誤：同步","","嚴重錯誤：同步",2,215915],"3525":["嚴重錯誤：上溢","","嚴重錯誤：上溢",2,215916],"3526":["嚴重錯誤：下溢","","嚴重錯誤：下溢",2,215917],"3527":["潛在錯誤","","潛在錯誤",2,215921],"3528":["潛在錯誤：下溢","","潛在錯誤：下溢",2,215922],"3529":["迴歸方程：近","","迴歸方程：近",2,215923],"3530":["迴歸方程：遠","","迴歸方程：遠",2,215924],"3532":["魔數","","魔數",2,215171]}
 // The identifiers here are decimal Status sheet row numbers. Labels are teaching shorthand.
 const effectInfo={
+ 2530:['印','破滅之印：叁','斷線時兩端各造成一次補丁，全隊各疊兩層。再疊到第三層會被附加死亡宣告。等印和魔法受傷加重一起消失再斷下一條。'],
+ 2941:['傷','魔法受傷加重','大圈或分攤命中後短暫出現。藍線組等圖示消失再往外拉。'],
  2534:['印','破滅之印：貳','累積兩層會附加死亡宣告。Δ 的第一對紅綠線等這個狀態消失後再合斷。'],
  3004:['Ⅰ','第一目標','P1 第 1 輪處理踩塔或導彈。P5 Ω 的第一組世界在電視時結算。'],
  3005:['Ⅱ','第二目標','P1 第 2 輪處理踩塔或導彈。P5 Ω 的第二組世界在蟲放線時結算。'],
@@ -50,11 +52,11 @@ const effectInfo={
 const variantsOf={3424:[3424,3495,3496,3497],3507:[3507,3508,3509,3510]}
 const numbers=[3004,3005,3006,3451],filters=[3499,3500],world=[3442,3443,3444],monitors=[3452,3453],shine=[3446,3448]
 const hwCycle=[['大圈','遠線','分攤','近線'],['分攤','近線','大圈','遠線'],['近線','大圈','遠線','分攤'],['遠線','分攤','近線','大圈']]
-const hwGroups=[[3437,3436,3438,3439,3434,3527],[3525,3524,3503,3441],[3526,3429,3528,3435,3530],[3529,3516,3432,3433],[3529,3530,3431,3430]]
+const hwGroups=[[3437,3436,3438,3439,3434,3527],[3525,3524,3503,3441],[3526,3429,3528,3435,3530],[3529,2941,2530,3516,3432,3433],[3529,3530,3431,3430]]
 const phaseStates=[numbers.concat([3456,3424,3507]),[...filters,3427,3428],[3425,3426,...hwGroups.flat(),...monitors],[],[2534,3440,3504,3529,3530,3516,...monitors,3427,3428,3456,3004,3005,...world],[3444,...shine,3532]]
-const statusSrc=(id,count=1)=>'reference/'+(statusNames[id][4]+(id===3444?count-1:0))+'.png'
+const statusSrc=(id,count=1)=>'reference/'+(statusNames[id][4]+([3444,2530,3516].includes(id)?count-1:0))+'.png'
 function statusIcon(id,count=1){
- const title=effectInfo[id][1]+(id===3444?' '+count+' 層':'')
+ const title=effectInfo[id][1]+(id===3444||count>1?' '+count+' 層':'')
  return `<img class="effectIcon" src="${fileAt(statusSrc(id,count))}" width="24" height="32" alt="${title}" title="${title} · #${id}">`
 }
 const allStacks=()=>[1,2,3].map(n=>statusIcon(3444,n)).join('')
@@ -66,7 +68,7 @@ const stackStage=['dworld','sworld','oworld','olast']
 function statusEntry(id){
  const [,,cn,cat,ico]=statusNames[id], [code,title,description]=effectInfo[id]
  const ids=variantsOf[id]||[id]
- return `<article class="statusEntry"><header>${id===3444?allStacks():statusIcon(id)}<strong>${title}</strong><span class="${cat===1?'buff':''}">${cat===1?'增益':'減益'}</span></header>${title!==cn?'<small>狀態名　'+cn+'</small>':''}<p>${description}</p><div class="statuslinks">${ids.map(n=>link('https://v2.xivapi.com/api/sheet/Status/'+n+'?fields=Name,Description,Icon,StatusCategory','#'+n+' · '+n.toString(16).toUpperCase())).join('')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/'+Math.floor(ico/1000)+'000/'+ico+'_hr1.tex&format=png','查閱圖示 ↗')}</div></article>`
+ return `<article class="statusEntry"><header>${id===3444?allStacks():statusIcon(id,id===2530?2:1)}<strong>${title}</strong><span class="${cat===1?'buff':''}">${cat===1?'增益':'減益'}</span></header>${title!==cn?'<small>狀態名　'+cn+'</small>':''}<p>${description}</p><div class="statuslinks">${ids.map(n=>link('https://v2.xivapi.com/api/sheet/Status/'+n+'?fields=Name,Description,Icon,StatusCategory','#'+n+' · '+n.toString(16).toUpperCase())).join('')}${link('https://v2.xivapi.com/api/asset?path=ui/icon/'+Math.floor(ico/1000)+'000/'+ico+'_hr1.tex&format=png','查閱圖示 ↗')}</div></article>`
 }
 function statusTabs(phase){
  return '<div class="statusIndex" role="group" aria-label="各階段玩家狀態表">'+[1,2,3,4,5,6].map(i=>'<button data-library="'+i+'" aria-pressed="'+(i===phase)+'">P'+i+'</button>').join('')+'</div>'
@@ -94,22 +96,24 @@ function weaponViews(){
  return `<button data-weapon="${i}" aria-pressed="${weapon===i}"><svg viewBox="-245 -245 490 490" aria-label="${label}，綠圈標示可站位置"><use href="#floor"/><g clip-path="url(#clip)">${w.fx}</g>${w.core}</svg><strong>${label.replace('男','').replace('女','')}</strong></button>`
  }).join('')}</div>`
 }
-const patchDuration=.96
 function tetherPrompt(id,k,now){
  const wait=(text,icon=0)=>[text,icon,'holdLine']
  const move=text=>[text,0,'moveLine']
  if(id==='hw'){
-  const n=hwTimes.reduce((n,t,j)=>now>=t-10?j:n,0)
-  const {tower:T,near,far,last}=hwEvents(n)
+  const e=hwEvents(hwRound(now),k)
+  const {tower:T,remote,clear,near,far,last}=e
+  const debuff=hwWindow(e,now)
+  if(debuff==='tower')return wait('等大圈與分攤的易傷消失',2941)
+  if(debuff==='remote'&&!last)return wait('紅綠線等破滅之印與易傷消失')
   if(last){
-   if(now>=T-3.7&&now<near)return move('第四輪先合紅綠線')
-   if(now>=near&&now<T+1)return wait('分攤後等魔法受傷加重消失再拉藍線')
-   if(now>=T+1&&now<far)return move('補血後拉開藍線')
+   if(now>=T-3.7&&now<near)return move('紅綠線先靠攏，實體化就斷')
+   if(now>=near&&now<T)return wait('紅綠線已斷，準備三人分攤')
+   if(now>=clear&&now<far)return move('補血後拉開藍線')
   }else{
-   if(now>=T-2.2&&now<T+1)return wait('藍線等塔的易傷消失再穿過分攤')
-   if(now>=T+1&&now<far)return move('藍線穿過分攤接毒')
-   if(now>=far&&now<far+patchDuration)return wait('紅綠線等魔法受傷加重消失',3516)
-   if(now>=far+patchDuration&&now<near)return move('易傷已消失，靠近合斷紅綠線')
+   if(now>=T-2.2&&now<T)return wait('藍線靠近，紅綠線保持距離')
+   if(now>=clear&&now<far)return move('藍線穿過分攤接毒')
+   if(now>=far&&now<remote.hit)return wait('藍線已斷')
+   if(now>=remote.clear&&now<near)return move('印與易傷已消失，紅綠線靠近')
   }
  }
  if(id==='delta'){
@@ -201,18 +205,20 @@ function drawStatus(id,s,k,v,f,pic){
   if(hw){
    if(s===5)show(now<150.1?'上溢免疫':'嚴重錯誤',now<150.1?3431:0,'yellow')
    else{
-    const {last,appear,tower,near,far,expiry,contact}=hwEvents(pass)
+    const round=hwEvents(pass,k),{last,appear,tower,near,far,expiry,contact}=round
     const reached=x=>now>=x-1e-6
-    show('第 '+(pass+1)+' 輪',0,'silver')
+    const patch=hwWindow(round,now)
+    if(!patch)show('第 '+(pass+1)+' 輪',0,'silver')
     if(reached(expiry))show(now<expiry+.85?'舊毒爆炸':last?'保留上溢免疫':'依新分工換路',last&&now>=expiry+.85?3431:0,'yellow')
     else if(reached(far)&&last)show('藍線已斷',0,'remote')
     else if(reached(tower)&&last)show('三人分攤 × 2',0,'yellow')
-    else if(reached(near))show('紅綠線已斷',0,'local')
-    else if(reached(contact))show('接毒完成・藍線已斷',0,'sky')
-    else if(reached(tower))show('塔結算・尚未接毒',0,'yellow')
-    else if(now>appear-1&&now<tower-3.35)show('線組在圈內等',0,'yellow')
-    else show(v?'紅大藍分':'藍大紅分',s===0&&now<44.3?3437:3525,'violet')
-    if([near,far].some(x=>reached(x)&&now<x+patchDuration))show('破滅之印：叁',0,'patchMark')
+    else if(reached(near)&&!last)show('紅綠線已斷',0,'local')
+    else if(reached(contact)&&!patch)show('接毒完成',0,'sky')
+    else if(!reached(tower)&&!(last&&reached(near))){
+     if(now>appear-1&&now<tower-3.35)show('線組在圈內等',0,'yellow')
+     else show(v?'紅大藍分':'藍大紅分',s===0&&now<44.3?3437:3525,'violet')
+    }
+    if(patch&&patch!=='tower')show('破滅之印：叁',2530,'patchMark')
    }
   }
  }else if(id==='tv'){
@@ -324,27 +330,28 @@ function drawStatus(id,s,k,v,f,pic){
   else if(ray.provoke)show('讀條中　'+roles[1-ray.first]+' 挑釁，'+targets+' 退避',0,'yellow')
   else show('一仇 '+targets+' 鎖定第一擊',0,'red')
  }
- const swings=hitTargets(pic)
- if(swings.length){
-  const shot=swings[0]
-  if(id==='pull'||id==='fire'||id==='limit'&&now<77.4||id==='tv'||p6Swings.includes(id)||id==='hw'&&now>151)pills.length=0
-  const from=id!=='fire'&&id!=='limit'&&['M','F'].includes(shot.source)?shot.source+' ':''
-  const suffix=id==='pull'?' ・ '+shot.number+' / '+pullHits.length:shot.radius?' 各 5 公尺':''
-  pills.unshift([from+swingLabel(id,swings)+suffix,0,'red'])
+ if(rayIds.includes(id)&&now>=solarHits[id][1]+.66&&now<normalSwings[id].at(-1)+.63){
+  const {second,handoff}=solarRound(id)
+  if(handoff>=0){
+   const next=roles[handoff]+' 接下一組'
+   show(id==='dworld'&&pairCode(jobPair)==='03'?roles[second]+' 再接兩次普攻，'+next:'兩擊結束，'+next,0,'sky')
+  }
  }
+ const target=$('#autoTarget'),label=swingLabel(id,hitTargets(pic))
+ if(target.textContent!==label)target.textContent=label
  const prompt=tetherPrompt(id,k,now)
  if(prompt){
   // Keep the world/monitor events visible, remove any contradictory generic cues.
   for(let i=pills.length-1;i>=0;i--){
    const [name,code,style]=pills[i]
-   if(['local','remote'].includes(style)||code===prompt[1]&&code||['塔結算・尚未接毒','塔後等待'].includes(name))pills.splice(i,1)
+   if(['local','remote'].includes(style)||code===prompt[1]&&code||id==='hw'&&['三人分攤 × 2','紅大藍分','藍大紅分'].includes(name))pills.splice(i,1)
   }
   pills.unshift(prompt)
  }
  const h=pills.map(([name,code,style])=>{
- if(style==='patchMark')return `<span class="patchMark"><img class="effectIcon" src="${fileAt('reference/219862.png')}" alt="">${name}<img class="effectIcon" src="${fileAt('reference/218022.png')}" alt="魔法受傷加重"></span>`
+ if(style==='patchMark')return `<button class="patchMark" data-effect="2530">${statusIcon(2530,2)}${name}${statusIcon(3516,2)}魔法受傷加重</button>`
  const label=code?statusNames[code][2]:name
- return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
+ return code?`<button class="${style}" data-effect="${code}" title="${label}">${style==='local'||style==='remote'?strandPreview(style,46):id==='hw'&&code===3516?'':[2534,3516,3425,3426,3427,3428,3442,3443,3004,3005,3452,3453,2941].includes(code)?statusIcon(code):code===3444&&/層|×/.test(name)?statusIcon(code,id==='memory'?3:[1,2,3,3][dynamis]):''}${name}</button>`:`<span class="${style}">${name}</span>`
  }).join('')
  if(h!==previousHUD){previousHUD=h;$('#hud').innerHTML=h}
 }

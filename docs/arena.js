@@ -1523,9 +1523,8 @@ function hwPaths(k){
   // Angles are deliberately unwrapped so paired runners keep their order across north.
   path.push({t,a,r,lane})
  }
- // One example for every guide: stacks hug the outer lip of the target
- // ring. Larger AoEs pass nearer the wall. No right-of-way is implied.
- const bigRing=15.6,shareRing=13
+ // Shared lanes: defamation outside, stack on the hitbox, tethers inside.
+ const bigRing=15.6,shareRing=12.502
  for(let n=0;n<4;n++){
   const [big,share,local,far]=hwPairs(n)
   const {tower:T,appear:S,expiry:X,active,leave,contact,last}=hwPlan(n)

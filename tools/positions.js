@@ -145,6 +145,11 @@
   for(const t of [55.4,76.4,97.5,118.8]){
    assert(Math.abs(finalFacing(t+8.99,k,shifted)-angleOf(at('hw',t,k)[0]))<1e-5)
   }
+  // All three guides use the same lanes after the opening spread.
+  const lanes=hwState(k,46.4)
+  for(const i of lanes.pairs[0])assert(Math.hypot(...lanes.P[i])>12.502*unit)
+  for(const i of lanes.pairs[1])assert(Math.abs(Math.hypot(...lanes.P[i])/unit-12.502)<.001)
+  for(const i of lanes.pairs.slice(2).flat())assert(Math.hypot(...lanes.P[i])<12.502*unit)
   // Scan through the last tower. The only uncoloured players allowed
   // near a carrier are that round's assigned recipients after the tower.
   const meetings=new Set()

@@ -278,12 +278,12 @@ function build(k){
   '兩組白圈先分攤，四個紫圈約 1.1 秒後各自承傷。',
   '最外圈後還有第二批拳頭，等拳頭結算再集合。'],'轉場　狙擊與拳頭',true)
  const hwShot=(caption,sec)=>still34('hw',caption,sec)
- row('hw',[hwShot('讀條結束・起手八方',41.35),hwShot(k===1?'帶毒走外，線組走內':'ST 靠外，H2 貼王圈',46.4)],[
+ row('hw',[hwShot('讀條結束・起手八方',41.35),hwShot('大圈走外側，分攤沿王圈',46.4)],[
   '北起順時針　'+all.slice().sort((a,b)=>turnTV(hwStartAngles(k)[a])-turnTV(hwStartAngles(k)[b])).map(i=>roles[i]).join(' → '),
-  '王朝 MT。拿到狀態後再分路。'+(k===1?'大圈走外，分攤沿王圈，線組走圈內。':'本例 ST 帶大圈、H2 帶分攤，交會前先錯開。')
+  '王朝 MT。拿到狀態後再分路，交會時保持間距。'
  ],'你好，世界　起手八方')
  row('hw',[hwShot('塔組繞行，線組在內',57.1),hwShot('塔組就位，線組出圈',62.1)],[
-  '交會示例　'+hwCrossing,
+  hwTraffic+'塔組就位後，線組再出圈。',
   '本例藍毒配大圈，紅毒配分攤。找同色塔，避開其他帶毒的人。'],
   '你好，世界　分路與入塔',true)
  const firstHW=hwEvents(0,k),lastHW=hwEvents(3,k)

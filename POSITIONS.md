@@ -30,7 +30,7 @@
 | 協作程序LB | 原 M 坦拉回中央。引弓 日野主流 與 Tuufless 在南、莫古力在北。兩個盾方向都以面向盾為準，MT 左、ST 右。未中盾的坦和其餘六人在中央。[F 開始讀激光驟雨](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/)時，場中的 M 施放歐米茄武裝戍衛，F 進入無敵。優先擊殺 M，F 的無敵隨即解除，轉火擊殺 F。|
 | P3 機械臂 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=116) 原地上標。另兩套先排同類順位。27.3 秒兩組白圈在北側各配一人，28.4 秒四紫各自單吃。白圈配對內不指定誰必須站左邊。|
 | 你好，世界起手 | 王可選取時朝 MT，讀條時八方散開。從北順時針，[日服圖解](https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg)和 [Tuufless](https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg) 的示例為 MT、D4、H2、D2、ST、D1、H1、D3。[莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458) 示範 ST 東、H2 南。拿到狀態後再分路。|
-| 你好，世界 | [前 3 輪](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=531) 四塔各一人，大圈與分攤各涉及兩人，先遠後近。第四輪先近後遠，大圈各一人、分攤各三人。交會示例共用大圈靠場邊、分攤貼王圈外緣、線組走圈內的分路。|
+| 你好，世界 | [前 3 輪](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=531) 四塔各一人，大圈與分攤各涉及兩人，先遠後近。第四輪先近後遠，大圈各一人、分攤各三人。本站共通走位為大圈走外側，分攤沿王圈走，線組走圈內。塔組就位後，線組再出圈。|
 | 探測式波動炮 | 日野主流[電視站位圖](https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg) 預設按 TDH 排序，可切換 HTDH，無標 2 在王照側內圈，4 和 5 偏安全側，5 貼近南緣。[莫古力固定式](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1053) 小電視 2、3 在西，無標 2、3 在東。[Tuufless](https://ffxiv.tuufless.com/elemental/top/03_omega_reconfigured/) 無標 2 略離場心，3 靠 B 或 D。四面各照兩人。|
 | P4 速射式波動炮與藍屏 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1360) 和 日野主流 的遠程對正 D、B，近戰對 3、2。[Tuufless](https://ffxiv.tuufless.com/elemental/top/04_blue_screen/) 順序相同。三輪分攤在 C 左右各四人，雙標同側由南側點名與對面近戰換。|
 

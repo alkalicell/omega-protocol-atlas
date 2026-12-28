@@ -110,7 +110,8 @@
     title:phaseOf(s).id.toUpperCase()+'　'+s.querySelector('h3').textContent,
     frames:[...s.querySelectorAll('a.toFrame')].map(a=>({
      name:a.querySelector('b').textContent,
-     text:a.querySelector('strong').textContent,
+     text:a.querySelector('strong')?.textContent||'',
+     signs:a.querySelector('[data-sign-print]')?.content.firstElementChild.cloneNode(true),
      svg:a.querySelector('svg').cloneNode(true)
     }))
    }))
@@ -148,10 +149,15 @@
   for(const row of rows){
    row.top=height
    for(const frame of row.frames){
+    if(frame.signs){
+     frame.signHeight=Math.ceil(368*frame.signs.viewBox.baseVal.height/440)
+     frame.lines=[]
+     continue
+    }
     const note=frame.text,mid=Math.ceil(note.length/2)
     frame.lines=note.includes('\n')?note.split('\n'):note.length>19?[note.slice(0,mid),note.slice(mid)]:[note]
    }
-   height+=496+24*(Math.max(2,...row.frames.map(f=>f.lines.length))-2)
+   height+=448+Math.max(48,...row.frames.map(f=>f.signHeight||24*f.lines.length))
   }
   canvas.height=height
   const g=canvas.getContext('2d')
@@ -165,22 +171,26 @@
   }
   const defs=document.querySelector('body>svg>defs').cloneNode(true)
   await inline(defs)
+  async function draw(svg,x,y,w,h){
+   await inline(svg)
+   svg.setAttribute('width',w)
+   svg.setAttribute('height',h)
+   const img=new Image()
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serializer.serializeToString(svg))
+   await img.decode()
+   g.drawImage(img,x,y,w,h)
+  }
   for(const row of rows){
    const top=row.top
    g.fillStyle='#192b43'
    g.fillRect(0,top,768,44)
    text(row.title,384,top+30,730,22,'#eef4ff')
-   for(const [n,{name,svg,lines}] of row.frames.entries()){
+   for(const [n,{name,svg,lines,signs,signHeight}] of row.frames.entries()){
     const x=192+n*384,color=n?'#ffcb94':'#8aebff'
     text(name,x,top+73,350,20,color)
-    await inline(svg)
     svg.prepend(defs)
-    svg.setAttribute('width',350)
-    svg.setAttribute('height',350)
-    const img=new Image()
-    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serializer.serializeToString(svg))
-    await img.decode()
-    g.drawImage(img,x-175,top+79,350,350)
+    await draw(svg,x-175,top+79,350,350)
+    if(signs)await draw(signs,x-184,top+435,368,signHeight)
     lines.forEach((line,j)=>text(line,x,top+459+24*j,368,19,color))
    }
   }

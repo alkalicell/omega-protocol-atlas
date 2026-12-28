@@ -12,7 +12,7 @@ function posterEffects(id,frames){
   hw:s===2||s===3||s===10?[[2530,'破滅之印：叁',2],[3516,'魔法受傷加重',2],[2941,'大圈與分攤易傷']]:[[3525,'大圈'],[3524,'分攤'],[3503,'近線預兆'],[3441,'遠線預兆']],
   tv:s===3?[]:[[3452,'小電視 · 左右圖示相同，看角色身側的面板']],
   delta:[[3440,'近線預兆'],[3504,'遠線預兆'],[3529,'近線'],[3530,'遠線'],...worlds],
-  dworld:s===4?[stack(1)]:s===1?[[3452,'小電視'],[3529,'近線'],...worlds]:s===2?[[2534,'破滅之印：貳'],[3529,'近線'],...worlds]:[[3529,'近線'],[2941,'魔法受傷加重'],...worlds,stack(1)],
+  dworld:s===4?[stack(1)]:s===1?[[3452,'小電視'],[3529,'近線'],...worlds]:s===2?[[2941,'魔法受傷加重'],[2534,'破滅之印：貳'],[3529,'近線'],...worlds]:[[3529,'近線'],[2941,'魔法受傷加重'],...worlds,stack(1)],
   sigma:[mid,remote],stower:[mid,remote,[3456,'循環程序']],
   sworld:s===4?[stack(1),stack(2)]:[...worlds,stack(1),stack(2)],
   omega:[[3004,'第一'],[3005,'第二'],...worlds,stack(1),stack(2)],
@@ -34,6 +34,58 @@ const prefix=(s,p)=>s.replace(/id="([\w-]+)"/g,'id="'+p+'$1"').replaceAll('url(#
 const fade='#a7bbd3',white='#f1f6ff'
 function posterLB(late){
  return late?'暗黑騎士優先，其次 MT、ST。補師依 H1 → H2 施放。':'開場坦克三級極限技順位為戰士 ＞ 騎士 ＞ 暗黑騎士 ＞ 絕槍戰士。'
+}
+// Render the same rules as the web cards into the full, single-guide and
+// paired downloads. Keep sign images vector-positioned until JPEG export.
+function printSigns(id,k,compact){
+ const book=p5Assignments[id][k],W=compact?440:898
+ const ink=['#89ecf8','#ffbf91','#c8c2ff'][k],size=compact?21:26
+ const pad=compact?12:19,step=compact?28:36,placeH=compact?34:43
+ const parts=[]
+ let y=compact?7:14
+ const label=str=>{
+  parts.push(fmt(pad,y+size,str,size,ink))
+  y+=step
+ }
+ label('頭標順位'+(k===2?'・常用示例':''))
+ const add=value=>{
+  parts.push(fmt(pad,y+size,value,fit(value,W-pad*2,size),white))
+  y+=step
+ }
+ for(const rule of book.rules){
+  if(compact&&fit(rule,W-pad*2,size)<19){
+   const units=rule.split(/(?<=[，。　])/)
+   let line=''
+   for(const u of units){
+    if(line&&fit(line+u,W-pad*2,size)<19){add(line);line=''}
+    line+=u
+   }
+   if(line)add(line)
+  }else add(rule)
+ }
+ y+=compact?7:12
+ parts.push(box(pad,y,W-pad*2,1,'#304358'))
+ y+=compact?6:10
+ label('站點・'+book.axis)
+ const cols=compact?1:2
+ const col=(W-pad*2)/cols
+ book.places.forEach(([keys,text],i)=>{
+  const x=pad+(i%cols)*col,top=y+Math.floor(i/cols)*placeH
+  let dx=0
+  for(const key of keys.split(' ')){
+   if(!key||key==='△'||key==='＋'){
+    parts.push(fmt(x,top+placeH*.72,key||'無標',size,ink))
+    dx+=key?size*1.4:size*2.3
+   }else{
+    parts.push(sprite(signFile(key),x+dx,top+3,placeH-6,placeH-6).replace('none','xMidYMid meet'))
+    dx+=placeH-3
+   }
+  }
+  const span=i===book.places.length-1&&i%cols===0?cols:1
+  parts.push(fmt(x+dx+6,top+placeH*.72,text,fit(text,span*col-dx-10,size),white))
+ })
+ const height=y+Math.ceil(book.places.length/cols)*placeH+pad
+ return {height,svg:box(0,0,W,height,'#091625',12)+parts.join('')}
 }
 function build(k){
  jobPair=[1,3];chosenRounds=''
@@ -112,13 +164,19 @@ function build(k){
   if(['exa','agun'].includes(id)&&frames[1][1]===3)lines.push('分攤後 ST 回到 2 號標點稍外側，與 MT 接兩次普攻。')
   ix++
   const effects=posterEffects(id,frames), gap=effects.length?55:0
-  const h=628+gap+lines.length*43,name=(heading||item.title)+(common?' ・ 共通':'')
+  const signs=frames[0][1]===0&&p5Assignments[id]?printSigns(id,k,false):null
+  const inset=signs?signs.height+30:0
+  const h=628+gap+lines.length*43+inset,name=(heading||item.title)+(common?' ・ 共通':'')
   chunks.push(box(0,y,W,h,'#0b1220'),box(25,y+18,950,h-28,common?'#303339':'#121e30',19))
   chunks.push(label(52,70,String(ix).padStart(2,'0'),27,accent),label(109,70,name,fit(name,477,35),white),fmt(947,y+68,item.en,fit(item.en,390,22),fade,'end'))
+  if(signs){
+   chunks.push(g([51,y+90],signs.svg))
+   y+=inset
+  }
   frames.forEach(([cap,s,v=0,f=.67,w=0],j)=>{
    const x=j?736:264
    chunks.push(fmt(x,y+114,cap,fit(cap,441,28),accent,'middle'),diagram(id,s,v,f,w,x))
-   map.push({y,h,l:j,name:name+'　'+cap,url:path(id,s,v,w,f)})
+   map.push({y:y-inset,h,l:j,name:name+'　'+cap,url:path(id,s,v,w,f)})
   })
   if(effects.length){
    const widths=effects.map(([,name])=>75+25*[...name].length)
@@ -131,12 +189,12 @@ function build(k){
    })
   }
   lines.forEach((str,j)=>chunks.push(label(51,610+gap+j*43,str,fit(str,886,28),j===0?white:fade)))
-  blocks.push({p:item.p,id,name,ix,lines,effects,frames:frames.map(([cap,s,v=0,f=.67,w=0])=>{
+  blocks.push({p:item.p,id,name,ix,lines,effects,hasSigns:!!signs,frames:frames.map(([cap,s,v=0,f=.67,w=0])=>{
    const pic=capture(id,s,v,f,w)
    const svg=prefix('<use href="#floor"/>'+stillLayers(pic,f),'p'+part)
    return {cap,url:path(id,s,v,w,f),svg}
   })})
-  y+=h
+  y+=h-inset
  }
  const order='H1 → MT → ST → D1 → D2 → D3 → D4 → H2'
  chunks.push(box(0,0,W,302,'#0b1220'),box(39,41,9,142,accent,4),label(75,75,'最終幻想 XIV　/　絕境戰',25,accent),label(72,145,'歐米茄絕境驗證戰',59,white),label(74,191,title+'　P1 – P6   一圖流',32,accent),label(42,244,'基本順位　'+order,28,white),label(42,280,'時間從機制動畫起算。站位依攻略圖文示範，未取得八人同場軌跡。',24,fade))
@@ -310,9 +368,9 @@ function build(k){
   '王電視照 D1、D3。H2 左側有小電視，面西照南，照到 D2、D4。',
   '中盾的 H1 往光頭側單站，另三名藍線分攤。中盾和小電視可能同人。'
  ],'Δ　電視與分攤',true)
- row('dworld',[[k===2?'內綠等破滅之印消失':'外綠等破滅之印消失',2,0,poseAt('dworld',2,79.24)],
+ row('dworld',[[k===2?'內綠等易傷與印消失':'外綠等易傷與印消失',2,0,poseAt('dworld',2,77.9)],
   [['外綠不接世界','外綠穿過搭檔到場邊','內綠斷後安全側貼邊'][k],2,0,poseAt('dworld',2,86.41)]],[
-  '安全側先不動。危險側等全隊破滅之印：貳消失，再靠近搭檔斷線。',
+  '安全側先不動。危險側等魔法受傷加重和全隊破滅之印：貳都消失，再靠近搭檔斷線。',
   ['外綠合斷後不接世界。內綠順時針繞，北側去東南場邊，南側去蟲腳下。',
    '外綠安全側守 3 號標，危險側穿過搭檔走到場邊。兩人接近世界。',
    '內綠危險側停在 3 號標，原安全側斷線後才往場邊。兩人接近世界。'][k],
@@ -337,6 +395,7 @@ function build(k){
   ['手臂為南。在北側 M 面前排兩列，從北往南 ○ × △ □。',
    '手臂為南。全員往北排兩橫排，從左往右 ○ × △ □。',
    '手臂為南。在兩臂之間面北排兩列，從北往南 ○ × △ □。'][k],
+  p5Assignments.sworld[k].rules[0]+'。',
   '同圖形互看紅色倒錐。本例雙標 ○、△，單標 ×、□。兩類各自比順位。',
   k===1?'雙標左組上北下南，右組上西下東。單標左組無標西北、右組無標東北。':
    '雙標上對左北右南，下對左西右東。單標上對無標'+(lily?'東北、下對無標西北。':'西北、下對無標東北。')
@@ -358,12 +417,9 @@ function build(k){
  ],'Σ　擊退落點')
  const run=(cap,sec,cross=0,v=1)=>[cap,1,v,poseAt('sworld',1,sec),cross]
  row('sworld',[['順轉・起跑位',0,1,.93],['尾炮開始旋轉',1,1,.06]],[
-  ['一層且無世界者標攻擊。攻擊 1～3 在 F 側，攻擊 4、5 與無標在對面。',
-   '一層且無世界者標攻擊。攻擊 1～3 在 F 側，攻擊 4、禁止和世界在對面。',
-   '從 H1 > MT > ST > D1 > D2 > D3 > D4 > H2 選三名無世界者站 F 側。'][k],
-  ['攻擊 1、2 固定西北、東北引手。遠世界看轉向，近世界在南內。',
-   '攻擊 2 沿轉向走一個場標，3 往反方向引手。攻擊 1、4 跟尾炮。',
-   'F 側至少兩人有一層。本例雙坦引手，攻擊 1 跟轉向，2 去另一角。'][k]
+  ['近世界南內。遠世界看轉向，跟攻擊 4 站同側內圈。',
+   '近世界南內，遠世界跟攻擊 4 站同側內圈。兩人都站第三環。',
+   '攻擊 1、2 和禁止 1 往 F，其他五人去對面。兩名引手者可事先約好方向。'][k]
  ],'Σ　以 F 為北分組')
  row('sworld',[run('刀腳・跟炮進中線',173.71),run('普通腿・斜外等十字',173.71,1)],[
   '刀腳跟在尾炮後進中線。普通腿先在斜外側等十字消失。',
@@ -388,27 +444,18 @@ function build(k){
   '避開中央掃射，第二輪轉 90°，遠點間開疾跑。F 普攻只命中一仇坦克。'
  ],'Ω M／F 連擊',true)
  row('oworld',[['王電視照東',0,0,.85],['電視命中 D1、D2',1,0,.18]],[
-  '排除麻將 Ⅰ 的兩人。先選 Ⅱ 且兩層，再從其他兩層補足兩人。',
-  ...[
-   ['以電視為北。攻擊 1、2 左右引電視，3、4 左右外，無標後外。'],
-   ['一層標攻擊，兩層帶 Ⅱ 標禁止，其他兩層標鎖鏈。麻將 Ⅰ 不標。',
-    '禁止 1 > 禁止 2 > 鎖鏈 1 > 2 > 3。前兩名面向電視，依序站左、右。'],
-   ['攻擊 1、2 站電視側，禁止 1 北外、2 南外，兩條鎖鏈在電視對側。',
-    '照西時只換東西，南北不變。']
-  ][k]
+  ['攻擊 1、2 吃電視，不接世界。遠世界右內，近世界後內。',
+   '本例禁止 1、2 吃電視。鎖鏈 1 補右外，鎖鏈 2 補後右。',
+   '王電視換邊時只換東西，南北不變。'][k]
  ],'Ω　王電視分標')
  row('oworld',[['三傳・第一跳',1,0,.5],['三傳・第二跳',1,0,.79]],[
   ['面向電視，遠世界右內、近世界後內。攻擊 3、4 接遠世界。',
    '面向電視，遠世界左內、近世界後內偏右。攻擊 1～4 從左繞後到右。',
    '近世界在電視對側內圈，鎖鏈接近世界。遠世界固定南內，禁止接遠世界。'][k],
-  ...(k===1?['攻擊有空位，依鎖鏈 2、1 補位。本例鎖鏈 2 後右，鎖鏈 1 右外。']:[]),
   relay('oworld',1),'三傳後兩人三層、六人兩層。三層者下一輪各接一條線。'
  ],'Ω　三傳')
  row('olast',[['三層者各截一條線',0,0,omegaBlasterMoments(k).at(-3)[0]],['接到後分到蟲的左右',0,0,omegaBlasterMoments(k).at(-2)[0]]],[
-  ['清標後重排。攻擊 1、2 接線，3、4 左右外，無標後外。',
-   '三層標禁止 1、2，分左右接線。兩層攻擊 1～4 從左繞後到右。',
-   '攻擊 1、2 接線，禁止 1、2 左右外，鎖鏈 1、2 後左、後右。'][k],
-  '麻將 Ⅱ 不標。接線者走進蟲和原持線者之間，線轉到自己才拉開。'
+  '接線者走進蟲和原持線者之間，確認線頭轉到自己後再拉開。'
  ],'Ω　重新分標與接蟲線')
  row('olast',[['四傳・第一跳',1,0,.5],['四傳・第二跳',1,0,.79]],[
   k===2?'面向蟲，近世界後內偏左。線炸後接線者往內退，遠世界移到正右內圈。':k===1?'面向蟲，遠世界左內，近世界後內偏右，先傳攻擊 3，再傳攻擊 2。':'面向蟲，近世界後內，遠世界右內。線炸完才微調位置。',
@@ -429,7 +476,7 @@ function build(k){
  ],'宇宙記憶　開場站位',true)
  row('memory',[at6('memory','坦克三級極限技',65.12),at6('memory','一仇與最遠',72.85)],[],'宇宙記憶　開場坦克分工')
  row('arrow',[at6('arrow','天箭內先亮',81.88),at6('arrow','第一次宇宙龍炎',99.38)],[
-  '六人西南，雙坦分角。圖中 MT 西北，ST 東南。',
+  '六人西南。天箭炸過後，MT 從西北提前切北，ST 從東南切東。',
   '宇宙龍炎時 MT 北內、ST 東內吃最近，六人留西南最遠。普攻前 ST 退到 2 號稍外。'
  ],'宇宙天箭與宇宙龍炎',true)
  row('arrow',[at6('arrow','內先亮・第二拍',86.28),at6('arrow','外先亮・第二拍',86.28,1)],['兩組直線先後出現，先躲第一組，再往剛才炸過的位置移動。'],'天箭　兩種起手',true)
@@ -475,9 +522,11 @@ function build(k){
 }
 // A second, position-only view uses the comparison frames. It deliberately
 // excludes the lesson text, common beats, status strips and timing captions.
-function comparisonFrame(g,href,svg,note,label){
+function comparisonFrame(g,href,svg,note,label,round){
  const name=guides[g]
- return '<a class="toFrame" data-guide="'+g+'" href="'+escape(href)+'" aria-label="開啟動畫　'+name+'　'+label+'"><b>'+name+'</b><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg><strong>'+escape(note)+'</strong></a>'
+ const printed=round&&printSigns(round,g,true)
+ const desc=round?signGuideHTML(round,g)+'<template data-sign-print><svg viewBox="0 0 440 '+printed.height+'" xmlns="http://www.w3.org/2000/svg">'+printed.svg+'</svg></template>':'<strong>'+escape(note)+'</strong>'
+ return '<a class="toFrame" data-guide="'+g+'" href="'+escape(href)+'" aria-label="開啟動畫　'+name+'　'+label+'"><b>'+name+'</b><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg>'+desc+'</a>'
 }
 function positionsEdition(k,key,title,accent,defs){
  const groups={},parts=[]
@@ -490,26 +539,27 @@ function positionsEdition(k,key,title,accent,defs){
    const svg=prefix('<use href="#floor"/>'+positionDiagram(id,time,k,v),'p'+p)
    // Compare the actual slot assignments. Identical captions share one
    // layout, even when the example players happened to roll different jobs.
+   const round=!n&&p5Assignments[id]?id:null
    const peers=captions.map((other,g)=>{
     if(other===captions[k])return ''
     const peerHref=href.replace('&g='+k+'&','&g='+g+'&')
     const peerSvg=prefix('<use href="#floor"/>'+positionDiagram(id,time,g,v),'p'+p)
-    return '<template data-peer="'+g+'">'+comparisonFrame(g,peerHref,peerSvg,other,label)+'</template>'
+    return '<template data-peer="'+g+'">'+comparisonFrame(g,peerHref,peerSvg,other,label,round)+'</template>'
    }).join('')
-   return {label,n,id,href,svg,note:captions[k],peers,diff:positionDifference(captions,k)}
+   return {label,n,id,href,svg,round,printed:round&&printSigns(round,k,true),note:captions[k],peers,diff:positionDifference(captions,k)}
   }))
   if(!shots.length){groups[p]='';continue}
   parts.push(box(0,y,1000,84,'#1a2b42'),fmt(34,y+56,'P'+p+'　'+phases[p-1],37,accent))
   y+=84
-  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label,diff,peers},i)=>{
+  groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,round,printed,note,label,diff,peers},i)=>{
    const x=i%2?745:255,at=y,notes=note.split('\n')
-   const extra=22*(Math.max(...shots.slice(i-i%2,i-i%2+2).map(r=>r.note.split('\n').length))-1)
+   const extra=Math.max(...shots.slice(i-i%2,i-i%2+2).map(r=>r.printed?r.printed.height:22*(r.note.split('\n').length-1)))
    parts.push(box(x-235,at+14,470,600+extra,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
-     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),...notes.map((line,j)=>fmt(x,at+551+j*22,line,fit(line,440,notes.length>1?21:30),accent,'middle')),
+     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),...(printed?[g([x-220,at+524],printed.svg)]:notes.map((line,j)=>fmt(x,at+551+j*22,line,fit(line,440,notes.length>1?21:30),accent,'middle'))),
      fmt(x,at+589+extra,diff,fit(diff,440,25),'#b6cce0','middle',500))
    if(i%2||i===shots.length-1)y+=626+extra
    const slug='pos-'+id+'-'+n
-   return '<section id="'+slug+'" class="positionShot" hidden><h3>'+label+'</h3>'+comparisonFrame(k,href,svg,note,label)+peers+'</section>'
+   return '<section id="'+slug+'" class="positionShot" hidden><h3>'+label+'</h3>'+comparisonFrame(k,href,svg,note,label,round)+peers+'</section>'
   }).join('')+'</div>'
  }
  fs.writeFileSync('.build/'+key+'-diff.svg','<svg width="1000" height="'+(y+15)+'" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+box(0,0,1000,y+15,'#0a1321')+parts.join('')+'</svg>')
@@ -593,10 +643,10 @@ function web({key,title,k,defs,blocks,accent,rayRow,capture}){
 
 
  const quick=positionsEdition(k,key,title,accent,defs)
- const flow=blocks.map(({p,id,name,frames,lines,effects,ix},i)=>{
+ const flow=blocks.map(({p,id,name,frames,lines,effects,ix,hasSigns},i)=>{
   const cross=name.endsWith(' ・ 共通')?'':'<nav class="otherGuides" aria-label="同一站位的攻略比較">'+['lily','moogle','tuufless'].map((key,n)=>n===k?'':'<a href="'+key+'.html#'+id+'-'+ix+'">'+guides[n]+'</a>').join('')+'</nav>'
   const header=blocks[i-1]?.p===p?'':`<h2 id="p${p}"><span>P${p}</span> ${phases[p-1]}</h2>${quick[p]}`
-  return header+(id==="omega"?omegaSettings:"")+(ix===rows[0].ix?tankControls:"")+`<article id="${id}-${ix}"${name.endsWith(" ・ 共通")?' class="common"':""}><div class="sheetHeading"><h3><span>${String(ix).padStart(2,'0')}</span>${name}</h3>${cross}</div><p class="castNames">${data.find(d=>d.id===id).en}</p><div class="frames">${frames.map(({svg,url,cap})=>`<a href="${url.replaceAll('&','&amp;')}" aria-label="開啟動畫　${name} ${cap}"><strong>${cap}</strong><svg viewBox="-245 -245 490 490" role="img" aria-label="${cap}">${svg}</svg></a>`).join('')}</div>${effects.length?`<div class="effectStrip" aria-label="相關狀態對照">${effects.map(([n,label,stacks])=>`<span title="${statusNames[n][0]}　#${n}">${statusIcon(n,stacks)}${label}</span>`).join('')}</div>`:''}<ul>${lines.map(x=>'<li>'+escape(x)+'</li>').join('')}</ul></article>`
+  return header+(id==="omega"?omegaSettings:"")+(ix===rows[0].ix?tankControls:"")+`<article id="${id}-${ix}"${name.endsWith(" ・ 共通")?' class="common"':""}><div class="sheetHeading"><h3><span>${String(ix).padStart(2,'0')}</span>${name}</h3>${cross}</div><p class="castNames">${data.find(d=>d.id===id).en}</p>${hasSigns?signGuideHTML(id,k):''}<div class="frames">${frames.map(({svg,url,cap})=>`<a href="${url.replaceAll('&','&amp;')}" aria-label="開啟動畫　${name} ${cap}"><strong>${cap}</strong><svg viewBox="-245 -245 490 490" role="img" aria-label="${cap}">${svg}</svg></a>`).join('')}</div>${effects.length?`<div class="effectStrip" aria-label="相關狀態對照">${effects.map(([n,label,stacks])=>`<span title="${statusNames[n][0]}　#${n}">${statusIcon(n,stacks)}${label}</span>`).join('')}</div>`:''}<ul>${lines.map(x=>'<li>'+escape(x)+'</li>').join('')}</ul></article>`
  }).join('')
  const html=`<!doctype html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

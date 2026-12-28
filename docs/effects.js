@@ -124,7 +124,8 @@ function tetherPrompt(id,k,now){
  }
  if(id==='dworld'){
   const first=k===2?'內組':'外組'
-  if(now>=74.9&&now<deltaClear)return wait(first+'等全隊破滅之印：貳消失',2534)
+  if(now>=deltaMonitor&&now<deltaMagicClear)return wait(first+'等魔法受傷加重消失',2941)
+  if(now>=deltaMagicClear&&now<deltaClear)return wait(first+'再等全隊破滅之印：貳消失',2534)
   if(now>=deltaClear&&now<deltaFirst(k))return move(k===2?'印已消失，內組靠近合斷（線剩約 15 秒）':'印已消失，危險側靠近合斷')
   if(now>=deltaWorldStart&&now<deltaWorldClear)return wait('最後一對保持距離，等全隊魔法受傷加重消失',2941)
   if(now>=deltaWorldClear&&now<deltaSecond(k))return move(k===2?'易傷已消失，線剩約 2 秒時合斷':'易傷已消失，靠近合斷紅綠線')

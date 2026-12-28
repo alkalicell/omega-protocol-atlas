@@ -203,17 +203,20 @@ for(const [id,times] of Object.entries(normalSwings)){
   assert(!cue.includes('坦克'))
   assert(!feedback.includes('data-hit-label'))
   const drawn=drawPartyMembers(pic,pic.P,true)
-  assert.equal((drawn.match(/data-player="/g)||[]).length,8,id+' '+t)
+  if(['pull','omega','ray','dworld','sworld','olast'].includes(id)){
+   for(const h of hits)assert(drawn.includes('data-player="'+h.owner+'"'))
+   if(['pull','omega','ray'].includes(id))assert(drawn.includes('7人'))
+  }else assert.equal((drawn.match(/data-player="/g)||[]).length,8,id+' '+t)
   assert(!/8 ?人/.test(drawn),id+' '+t)
   assert(hits.every(h=>drawn.includes('data-hit-flash="'+roles[h.owner]+'"')))
   if(id==='pull'){
    const drawing=drawPartyMembers(pic,pic.P,true)
-   assert.equal((drawing.match(/data-player="/g)||[]).length,8)
+   assert.equal((drawing.match(/data-player="/g)||[]).length,1)
    assert(drawing.includes('data-hit-flash="MT"'))
    assert(!drawing.includes('8 人'))
    if(hits[0].number>=4){
     assert(pic.P.every(p=>spanOf(pic.P[0],p)<1e-5))
-    assert.equal(new Set(pullIcons(pic,pic.P).map(p=>p.join(','))).size,8)
+    assert.equal(new Set(pullIcons(pic,pic.P).map(p=>p.join(','))).size,2)
    }
   }
   assert.equal((feedback.match(/data-auto-hit=/g)||[]).length,hits.length)
@@ -383,7 +386,7 @@ for(let k=0;k<3;k++)for(let v=0;v<2;v++){
  for(const t of [211.49,214.45,221,229.61,232.58]){
   const pic=fightScripts.omega.at(t,k,v)
   assert(pic.P.every(p=>spanOf(p,pic.P[0])<1e-6))
-  assert.equal(new Set(autoIcons(pic,pic.P).map(p=>p.join())).size,8)
+  assert.equal(new Set(autoIcons(pic,pic.P).map(p=>p.join())).size,2)
  }
  const m=hitAt('meteor',meteorClock.hit+.01,k,v)
  assert.deepEqual(m.map(x=>x.target.split('、').length),[3,5])
@@ -462,3 +465,41 @@ assert.equal(positionDifference(eastWest,1),'與 日野主流 不同')
 assert.equal(positionDifference(eastWest,2),'與 日野主流 不同')
 assert.equal(positionDifference(positionShots('kyrios')[0][3],0),'三家站位各異')
 assert.equal(positionDifference(['同','同','同'],0),'')
+
+// Presentation must not change assignments or collapse a partially formed team.
+for(const k of [0,1,2]){
+ const render=(id,time,v=0)=>{
+  const pic=fightScripts[id].at(time,k,v)
+  return drawPartyMembers(pic,pic.P,true)
+ }
+ for(const id of ['sworld','oworld','olast']){
+  const text=signGuideHTML(id,k,true)
+  assert(text.indexOf('頭標順位')<text.indexOf('站點・'))
+  for(const {key} of orderMarks(id,k,0))if(key)assert(text.includes(signFile(key)))
+ }
+ for(const [id,t] of [['sigma',123.8],['sigma',135.8],['stower',150],['sworld',177]]){
+  const view=render(id,t)
+  for(const code of [3442,3443])assert(view.includes('data-effect-id="'+code+'"'))
+  assert.equal((view.match(/data-sign="/g)||[]).length,k===0?4:6)
+  assert.equal((view.match(/data-effect-id="3444"/g)||[]).length,6)
+ }
+ for(const [id,at] of [['sworld',200.45],['olast',282.95]]){
+  const label=solarRound(id).swap?'6人':'7人'
+  for(const offset of [-1,0,.2,1])assert(render(id,at+offset).includes(label))
+ }
+ assert.equal(tetherPrompt('dworld',k,77)[1],2941)
+ assert.equal(tetherPrompt('dworld',k,79)[1],2534)
+ for(let t=22;t<51;t+=.05){
+  const {groups}=fightScripts[t<29?'blue':'rings'].at(t,k)
+  assert(groups.every(([ids])=>ids.length===4))
+ }
+ for(const p of fightScripts.exa.at(136,k).P)assert(Math.abs(Math.hypot(...p)/unit-12)<1e-5)
+ for(const v of [0,1]){
+  const pair=render('agun',162,v)
+  assert(!pair.includes('data-arrow-pair'))
+  assert.equal((pair.match(/data-player="/g)||[]).length,8)
+  const tanks=fightScripts.arrow.at(94,k,v).P
+  assert(Math.abs(tanks[0][0])<.001&&Math.abs(tanks[1][1])<.001)
+ }
+}
+console.log('OK P4 group transitions, P5 priority, signs and status windows, P6 pair tiles and cardinal exits')

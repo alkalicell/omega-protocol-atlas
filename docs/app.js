@@ -191,7 +191,7 @@ function stepNote(i){
   return (item.id==='ray'?'':text)+solarAdvice(item.id)
  }
  if(item.id==='limit'&&i===3)return text.replace('圖例為 MT','圖例為 '+roles[shieldTank])
- if(item.id==='sigma')return (i===0?'以 M 為相對北方，畫面上方固定是 A。':'')+text
+ if(item.id==='sigma')return (i===0?'以 M 為相對北方，畫面上方固定是 A。'+p5Assignments.sworld[method].rules[0]+'。':'')+text
  if(item.id==='panto'&&!i)return text+' 斜向時，兩組各站在安區中央。'
  if(item.id==='tv'&&!i&&method===0){
   const {order,marked}=tvProfile(method,variant)
@@ -298,8 +298,7 @@ function markPanel(){
  const {id}=item,k=method,first=id==='loop'||id==='panto'
  const activePanto=id==='panto',cue=activePanto?pantoStage(timeMap(id,t/frame)):2
  const pick=(i,content,note,style='')=>`<button type="button" class="markPick ${style}" data-trace="${i}" aria-pressed="${i===follow}" title="追蹤 ${roles[i]}"><span>${content}<b>${roles[i]}</b></span><small>${note}</small></button>`
- let body='',note='',label='',extra='',strip=''
- const symbols=(lead,keys)=>'<div class="rankOrder"><b>'+lead+'</b>'+keys.map(key=>rankIcon(signFile(key),signName(key))).join('<i>›</i>')+'</div>'
+ let body='',note='',label='',extra=''
  if(first){
   label=activePanto?'新麻將號碼':'麻將與接線輪次'
   const seats=activePanto?pantoTeams[0].map((_,j)=>pantoTeams.map(team=>team[j])):loopPairs
@@ -325,24 +324,11 @@ function markPanel(){
   if(arms){
    note=k===1?'紫圈標攻擊 1～4，從西經南往東。白圈標鎖鏈，沒點名標禁止，同號配一組。':'從左往右數，紫圈、白圈、無點名分開排。第 1 個白圈配第 1 個無點名，第 2 個也一樣。'
    extra=k===1?'鎖鏈 1 與禁止 1 在西北分攤，鎖鏈 2 與禁止 2 在東北分攤。':'橫排順序　'+priority
-  }else if(sigma){
-   note=['一層且沒有世界才標攻擊。攻擊 1～3 去 F，1、2 引手。攻擊 4、5 和無標往對面。','一層且沒有世界先拿攻擊。攻擊 1～3 去 F，其他人往對面。攻擊 2 順向、3 反向引手。','面向 F，攻擊 1、2 引手。禁止 1 北、2 南，鎖鏈 1 在'+(variant?'西':'東')+'側，2 往南偏四格。'][k]
-   extra=['逆轉時攻擊 3 左外、4 右外、遠世界右內。順轉時三人鏡像。攻擊 5 和無標站後外，缺 5 就由無標補。','攻擊 1、4 追光束兩個場標後靠邊。沒拿到攻擊 1～4 且沒有世界者標禁止，與攻擊 5 在後外補位。','F 側先選三名無世界者，其中至少兩名有一層，優先讓一層坦引手。圖示採作者列出的分標範例，兩名引手者可先約定左右。'][k]
-  }else if(last){
-   note=['面向蟲，排除麻將 Ⅱ。三層拿攻擊 1、2 分左右接線。兩層的攻擊 3、4 在左右外，另兩人後外。','面向蟲，麻將 Ⅱ 不標。三層標禁止 1、2 分左右接線。其餘兩層標攻擊 1～4。','面向蟲，三層拿攻擊 1、2 分左右接線。禁止 1、2 在左右外，鎖鏈 1、2 在後左、後右。'][k]
-   extra=k===1?'攻擊 1 左、2 後左、3 後右、4 右。近世界後內偏右，先傳 3 再傳 2。':'上一輪的標記要清掉。等兩條線都轉到三層者、爆炸結束後再調整世界站位。'
-  }else{
-   note=['排除麻將 Ⅰ。先排麻將 Ⅱ 加兩層，再排其他兩層，最後一層。攻擊 1、2 面向電視分左右。','麻將 Ⅰ 不標。其餘一層標攻擊，兩層加麻將 Ⅱ 標禁止，其他兩層標鎖鏈。','攻擊 1、2 吃電視。禁止 1 北、2 南，鎖鏈 1、2 在對面貼邊。遠世界固定南內，近世界在電視對側內圈。'][k]
-   extra=['攻擊 3 左外、4 右外，沒標的兩人後外。巨集另有只標鎖鏈 1、2 引電視的版本，該版的攻擊 1、2 分左右，3、4 在後。','面向電視，禁止 1 → 2 → 鎖鏈 1 → 2 → 3，前兩人左、右引電視。其他人依攻擊 1～4、鎖鏈 2、鎖鏈 1 填左、後左、後右、右。本例鎖鏈 2 補 3，鎖鏈 1 補 4。近世界後內偏右，先傳 3 再傳 2。','先排除麻將 Ⅰ，再選麻將 Ⅱ 且有兩層者、其他兩層者補足兩人。Tuufless 例圖以 △ 表示近世界、＋ 表示遠世界，這裡直接顯示世界狀態。'][k]
+  }else if(id==='oworld'&&k===1){
+   note='本例禁止 1、2 吃電視。鎖鏈 1 補右外，鎖鏈 2 補後右。'
   }
  }
- if(id==='oworld'&&k===1){
-  strip=symbols('引電視',['s1','s2','b1','b2','b3'])+symbols('補位順序',['a1','a2','a3','a4','b2','b1'])
-  extra='面向電視，第一列的前兩人分站左、右。其餘人照第二列填左、後左、後右、右。本例鎖鏈 2 補 3，鎖鏈 1 補 4。近世界後內偏右，先傳 3 再傳 2。'
- }else if(id==='sworld'&&k!==2&&!mode){
-  strip=symbols('F 側',['a1','a2','a3'])+'<div class="rankOrder"><b>後外補位</b>'+rankIcon(signFile('a5'),'攻擊 5')+(k===0?' 或無標':' 或 '+rankIcon(signFile('s1'),'禁止 1')+rankIcon(signFile('s2'),'禁止 2'))+'</div>'
- }
- return `<section class="markPlan"><div class="markTitle"><b>${label}</b><button type="button" class="holdSigns" data-hold-signs>${first?"看號碼":id==="arms"&&k!==1?"看排位":"看分標"}</button></div><small class="markHint">本例分配・點職位追蹤</small><div class="markGrid" aria-label="本例分配，點職位追蹤">${body}</div>${strip}<p>${note}</p>${extra&&(!mode||k===1&&id==='oworld')?'<p class="markExtra">'+extra+'</p>':''}</section>`
+ return `<section class="markPlan"><div class="markTitle"><b>${label}</b><button type="button" class="holdSigns" data-hold-signs>${first?"看號碼":id==="arms"&&k!==1?"看排位":"看分標"}</button></div><small class="markHint">本例分配・點職位追蹤</small><div class="markGrid" aria-label="本例分配，點職位追蹤">${body}</div>${note?'<p>'+note+'</p>':''}${extra&&!mode?'<p class="markExtra">'+extra+'</p>':''}</section>`
 }
 // Follow the selected navigation tab. Its controls stay mounted as the
 // playhead crosses substeps, including the joined PT, Sigma and Omega runs.
@@ -591,8 +577,9 @@ function renderExample(){
 }
 
 function briefPanel(){
+ if(p5Assignments[item.id])return signGuideHTML(item.id,method)
  if(item.id==='ray')return '<dl class="briefList"><div><dt>四組順序</dt><dd>'+raySummary()+'</dd></div><div><dt>無敵</dt><dd>一仇連吃。無敵覆蓋兩擊。</dd></div><div><dt>換坦</dt><dd>讀條中挑釁，兩坦各接一擊。</dd></div></dl>'
- const selected={loop:[0,1,2,3],panto:[0,variant===1?2:1,3,4],party:[0,1,variant===0?6:5,...(variant===0?[7]:[])],knock:[0,variant===1?5:4],limit:variant?[0,1,4]:[0,2,3,4],tv:[0,1,2,3],sigma:[0,1,2],stower:[0,variant===1?2:1,3],sworld:[5,1,2,3],agun:[1,2],exa:[1,2],meteor:[0,1,3],hw:[0,2,3,4],omega:[0,1,2,3],dworld:[0,1,2,3,4,5],oworld:[0,1,2,3,4],olast:[0,1,2,3,4]}
+ const selected={loop:[0,1,2,3],panto:[0,variant===1?2:1,3,4],party:[0,1,variant===0?6:5,...(variant===0?[7]:[])],knock:[0,variant===1?5:4],limit:variant?[0,1,4]:[0,2,3,4],tv:[0,1,2,3],sigma:[0,1,2],stower:[0,variant===1?2:1,3],agun:[1,2],exa:[1,2],meteor:[0,1,3],hw:[0,2,3,4],omega:[0,1,2,3],dworld:[0,1,2,3,4,5],}
  const indexes=selected[item.id]||seq(Math.min(3,item.rows.length))
  return '<dl class="briefList">'+indexes.map(i=>{
   const [label,...values]=exampleRows()[i]
@@ -656,7 +643,7 @@ function refresh(){
  renderMethods()
  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode))
  $('#copy').className=mode?'brief':''
- $('#copy').innerHTML=`<h3>${icon(mode?'zap':'target')}${mode?'攻略重點':'機制說明'}</h3>${mode?briefPanel():'<p>'+item.intro+'</p>'}<h3 class="how">${icon('route')}${mode?'流程速覽':'處理步驟'}</h3><div id="steps"></div>`
+ $('#copy').innerHTML=`<h3>${icon(mode?'zap':'target')}${mode?'攻略重點':'機制說明'}</h3>${mode?briefPanel():'<p>'+item.intro+'</p>'+signGuideHTML(item.id,method,true)}<h3 class="how">${icon('route')}${mode?'流程速覽':'處理步驟'}</h3><div id="steps"></div>`
  // Comparison pictures are keyed to the choice being made, not to each
  // playback step. A changing playhead must not replace the selected view.
  if(scrubbing)comparisonPending=true
@@ -791,7 +778,7 @@ function moments(id,step,variant){
   return clicks.map(([time,name])=>[poseAt(id,step,time),name])
  }
  if(id==='delta'&&step===1)return [[.12,'拳頭顏色'],[poseAt('delta',1,58.48),'六手轉向']]
- if(id==='dworld'&&step===2)return [[.01,'分攤後'],[.08,'蟲炮範圍'],[poseAt('dworld',2,79.2),'等破滅之印消失'],[poseAt('dworld',2,deltaClear+.1),'危險側靠近'],[poseAt('dworld',2,deltaFirst(method)+.01),'第一對合斷'],[poseAt('dworld',2,85.86),'一傳站位'],[.92,'蟲炮判定']]
+ if(id==='dworld'&&step===2)return [[.01,'分攤後'],[.08,'蟲炮範圍'],[poseAt('dworld',2,77),'等魔法受傷加重消失'],[poseAt('dworld',2,79.2),'等破滅之印消失'],[poseAt('dworld',2,deltaClear+.1),'危險側靠近'],[poseAt('dworld',2,deltaFirst(method)+.01),'第一對合斷'],[poseAt('dworld',2,85.86),'一傳站位'],[.92,'蟲炮判定']]
  if(({dworld:3,sworld:2,oworld:1,olast:1})[id]===step)return [[.003,'起爆'],...(id==='oworld'?[[.18,'電視']]:[]),[.47,'第一跳'],[.75,'第二跳'],...(id==='dworld'?[[poseAt('dworld',3,92.5),'等魔法受傷加重消失'],[poseAt('dworld',3,deltaWorldClear+.01),'靠近斷線'],[poseAt('dworld',3,deltaSecond(method)+.03),'第二對合斷']]:[])]
  return beatButtons(id,step,variant)
 }
@@ -962,6 +949,12 @@ function writeSteps(){
  if(rayIds.includes(item.id))renderMethods()
  writeTimeline()
  writeExample()
+ const marked=$('#copy .signGuide')
+ if(marked){
+  // The same chapter also includes Solar Ray and Blind Faith.
+  marked.hidden=rayAtStep(item.id,step)||item.id==='olast'&&step===3
+  $('#copy h3').style.display=mode&&marked.hidden?'none':''
+ }
  $('#currentStep').innerHTML=`<b>${step+1+subSegment().offset} / ${section().track.count}</b><div><strong>${item.steps[step][0]}</strong>${mode?'':'<p>'+stepNote(step)+'</p>'}</div>`
  $('#steps').innerHTML=item.steps.map(([a,b],i)=>`<button class="step" data-step="${i}" ${step===i?'aria-current="step"':''}><b>${subSegment().offset+i+1}</b><span>${a}${!mode&&i===step?`<em>${stepNote(i)}</em>`:''}</span></button>`).join('')
  $('#caption').textContent=methodName(activeGroup())+(item.id==='tv'&&method===1?(tvMirror?'・鏡像換邊式':'・固定式'):'')+'　/　'+item.steps[step][0]
@@ -1233,7 +1226,7 @@ function openModal(type,id,phase=item.p){
  <h3>Ω M／F 連擊</h3><p>分別判讀 M 和 F 的武器。中央兩次擴散波動炮互換軸線。M 持劍、F 持杖時，三套攻略都站在 M 側遠點。</p>${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=82','莫古力・四種組合')}${link('https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=879','莫古力・連續刀腳實例')}${link(doc(5,'omega'),'Tuufless・組合判讀')}
  <h3>頭頂點名</h3><p>分攤、擊退、玩家核爆與爆心使用 RaidPlan 圖示。金色與紅色倒錐採用 Tabler。圖示供辨識機制，出現與消失時間參照實戰影片。</p>${link('https://raidplan.io/','RaidPlan')}${link('https://tabler.io/icons/icon/cone-2-filled','Tabler・倒錐')}${link('credits.txt','素材來源及授權')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=117','P1 波動炮P')}${link('https://www.nicovideo.jp/watch/sm42940584?from=183','P2 聚光燈')}${link('https://www.nicovideo.jp/watch/sm42940584?from=237','核爆')}${link('https://www.nicovideo.jp/watch/sm42940584?from=490','P4 分攤')}${link('https://www.nicovideo.jp/watch/sm42940584?from=664','P5 Σ 六人炮標')}
  <h3>協作程序LB 前的拉王</h3><p>擊退分攤後，原 M 坦拉回外圈的 M。F 已在場中。實戰範例採 MT 負責 M。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=2&t=770','莫古力・回中說明')}${link('https://www.bilibili.com/video/BV1PvkdY1E9r/?p=5&t=192','日服實戰・兩王重合')}
- <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象。虛線在判定前一秒出現，命中時亮起一次，再逐漸淡出。依狀態點名時顯示麻將或狀態名。集合中的職位稍微交疊，普攻命中者亮框。開啟「顯示傷害」後，可在播放列下方查閱每人估值、最低需要減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
+ <h3>攻擊與承傷對象</h3><p>招式下方會標出承傷對象。虛線在判定前一秒出現，命中時亮起一次，再逐漸淡出。依狀態點名時顯示麻將或狀態名。普攻命中者亮框。開啟「顯示傷害量」後，可在播放列下方查閱每人估值、最低需要減傷及來源，並調整血量與盾值。</p><p>M、F 同時出手時，會各自標出目標。P6 同時命中一仇和最遠者，各自波及周圍 5 公尺。時點參照減傷表與實戰掉血，實際出手會隨拉王距離和擊倒時間改變。P4 沒有獨立普攻。</p>${link('https://docs.google.com/spreadsheets/d/1G10SCv2lJ-42k0bnTduYnBRnOQ5pj9xLs-qMSqJBYb8/edit','Last Agous・各階段減傷表')}${link('https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=732','Ω 連擊・戰士視角')}
  <h3>開場普攻與轉向</h3><p>以莫古力把王拉到場中、面朝 A 的開場示範。Tuufless 也提到朝南或斜向的起手。此例循環程序前後分別畫出三次與兩次普攻。依開怪距離、第一仇恨的位置，初次受擊和轉向的時點可能不同。</p>${link('https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=1&t=390','莫古力・開場拉正')}${link(doc(1,'loop'),'Tuufless・開場')}
  <h3>首領目標圈</h3><p>有缺口的一側為背面，正前方有三角記號。半徑依遊戲資料的模型半徑與縮放比計算。圖中朝向依示例站位，實戰以王的轉向為準。只標示當下可攻擊的本體。</p>${link('https://v2.xivapi.com/api/sheet/BNpcBase?rows=15708,15712,15713,15717,15720,15725&fields=IsOmnidirectional,Scale,ModelChara.Radius','本體模型與半徑')}${link('https://github.com/OverlayPlugin/cactbot/blob/main/ui/raidboss/data/06-ew/ultimate/the_omega_protocol.txt','本體出現與消失時間')}
  <h3>招式名稱語言</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。一圖流和下載的長圖也會使用所選的招式名稱。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語')}
@@ -1254,9 +1247,9 @@ function openModal(type,id,phase=item.p){
  <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>角色旁的小標籤表示本次分工。比較表與一圖流的循環程序圖示保留起手分組，供已消除號碼的玩家對照。戰術圖右上角列出本步判定與主要相關狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
  <h3>戰術圖例</h3><p>Ω 為王的中心。A 北、B 東、C 南、D 西，數字 1～4 從東北順時針起算。地標使用 Tuufless 座標，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。實戰請依出現位置整體旋轉站位，地標留在原位。</p>
- <p>預設以 1.5× 自動播放。按倍速鍵可切回 1× 實戰速度。時間軸採用遊戲內的秒數。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
+ <p>預設以 1.5× 自動播放。點倍率後拖曳滑桿，1× 為實戰速度。時間軸採用遊戲內的秒數。</p><p>多重金環是塔，紫色連線是需要引開的攻擊。色帶代表作用範圍。電視的金色數字代表小電視順位，白色數字代表無標順位。白箭頭指角色正面，藍箭頭指照射方向。點藍色面板可查看這一面會照到哪兩人。P5 世界結算後的火焰圖示顯示潛能量層數。</p>
  <div class="strandLegend"><span>${strandPreview('local',68)}紅綠線・靠近斷線</span><span>${strandPreview('remote',68)}藍線・拉開斷線</span></div><p>先確認線已實體化，再按機制指定的順序與時機斷線。</p>
- <h3>標點與麻將</h3><p>頭標在職位正上方，麻將和其他狀態貼在職位右上角。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
+ <h3>標點與麻將</h3><p>頭標在職位正上方，麻將和其他狀態貼在職位右上角。攻擊、鎖鏈、禁止由隊伍分配，詳見動畫旁的本例分工。Tuufless 原圖的 △ 是近世界、＋ 是遠世界，動畫以狀態顯示。點分工表或圖中角色可追蹤該玩家，再點一次回到全隊。</p>${[['攻擊','a',6],['鎖鏈','b',3],['禁止','s',2]].map(([name,p,n])=>'<div class="rankOrder"><b>'+name+'</b>'+seq(n).map(i=>rankIcon(signFile(p+(i+1)),signName(p+(i+1)))).join('')+'</div>').join('')}<div class="rankOrder"><b>麻將</b>${numbers.map(statusImage).join('')}</div>
  <h3>隊伍用語</h3><p>散開就是各自離開，分攤則要一起承傷。踩塔是在圈裡等它結算。引導是站到指定位置讓攻擊朝你打。死刑是坦克重擊。</p><p>HTDH 的優先順序為 ${priority}。同組內才需要比較先後，順位靠前的人先取位置。</p>`
  }
  $('#modaltitle').textContent=title;$('#modalbody').innerHTML=body
@@ -1288,7 +1281,6 @@ function action(a){
  case 'play':setPlaying(!playing);break
  case 'prev':seekStep(step-1);break
  case 'next':seekStep(step+1);break
- case 'speed':speed=({1:1.25,1.25:1.5,1.5:2,2:3,3:.5,.5:.75,.75:1})[speed];$('#speed').textContent=speed+'×';break
  case 'repeat':repeat=!repeat;if(repeat&&autoNext){autoNext=false;continuationState();sync()}$('#repeat').setAttribute('aria-pressed',repeat);break
  case 'zoom':full=!full;stageHeading();placeCases();$('#board').classList.toggle('big',full);document.body.classList.toggle('lock',full)
  $('#fullscreen').innerHTML=icon(full?'close':'zoom');$('#fullscreen').title=full?'收合戰術圖':'放大戰術圖';$('#fullscreen').setAttribute('aria-label',$('#fullscreen').title)
@@ -1358,8 +1350,32 @@ document.addEventListener('click',e=>{
 })
 modal.addEventListener('click',e=>{if(e.target!==modal)return;const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()})
 document.addEventListener('change',e=>{if(e.target.matches('[data-replace-tv]'))changeTVs(e.target)})
+const rateMenu=$('#speedMenu'),rateControl=$('#speedRate')
+function placeSpeed(){
+ const rect=$('#speed').getBoundingClientRect()
+ const x=Math.max(8,Math.min(innerWidth-rateMenu.offsetWidth-8,rect.left+(rect.width-rateMenu.offsetWidth)/2))
+ rateMenu.style.left=x+'px'
+ rateMenu.style.top=(rect.top>rateMenu.offsetHeight+12?rect.top-rateMenu.offsetHeight-8:rect.bottom+6)+'px'
+}
+rateMenu.addEventListener('toggle',()=>{
+ if(rateMenu.matches(':popover-open')){
+  placeSpeed()
+  rateControl.focus({preventScroll:true})
+  window.addEventListener('resize',placeSpeed)
+  window.addEventListener('scroll',placeSpeed,true)
+ }else{
+  window.removeEventListener('resize',placeSpeed)
+  window.removeEventListener('scroll',placeSpeed,true)
+ }
+})
+rateControl.addEventListener('input',()=>{
+ speed=rateControl.valueAsNumber
+ $('#speedValue').value=$('#speed').textContent=speed+'×'
+ rateControl.setAttribute('aria-valuetext',speed+' 倍')
+})
 document.addEventListener('keydown',e=>{
  if(modal.open||e.metaKey||e.altKey||e.ctrlKey)return
+ if(rateMenu.matches(':popover-open'))return
  if(e.key==='Escape'&&full)action('zoom')
  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'||e.key===' '&&e.target.tagName==='BUTTON')return
  if(['ArrowLeft','ArrowRight',' '].includes(e.key)){

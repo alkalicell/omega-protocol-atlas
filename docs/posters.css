@@ -221,3 +221,30 @@ article,h2,.positionShot{scroll-margin-top:calc(var(--top-size,112px) + 8px)}
 .download[role=button]{cursor:pointer}
 
 .positionShot strong{white-space:pre-line}
+
+/* Use the same assignments in the complete sheet and the two-guide view. */
+.signGuide{display:grid;gap:4px;width:100%;min-width:0;text-align:left;background:#0a1626;border-radius:10px;font-size:.96rem;line-height:1.5;padding:12px 15px}
+.signLabel{font-weight:700;color:var(--ac)}
+.signRule{color:#e1edfa}
+.signRule+.signLabel{margin-top:5px;padding-top:7px;border-top:1px solid #283b50}
+.signSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px}
+.signSlot{display:flex;align-items:center;gap:6px;color:#dae8f9;min-height:30px}
+.signSlot:last-child:nth-child(odd){grid-column:1/-1}
+.signKeys{display:flex;gap:2px;align-items:center;justify-content:center;flex:none;min-width:26px;font-weight:700;color:#9bdff5}
+.signKeys img{object-fit:contain}
+.toFrame .signGuide{padding:10px;font-size:.89rem}
+.toFrame .signLabel{color:inherit}
+.toFrame:has(.signGuide){container-type:inline-size}
+@container(max-width:330px){
+ .toFrame .signGuide{padding:7px 5px;font-size:.82rem;line-height:1.45}
+ .toFrame .signSlots{grid-template-columns:minmax(0,1fr)}
+ .toFrame .signSlot:has(img:nth-child(3)){flex-wrap:wrap}
+ .toFrame .signRule+.signRule{border-top:1px solid #26394f;padding-top:4px}
+}
+@media(max-width:600px){
+ .signGuide{font-size:.9rem;padding:9px}
+ .signSlots{gap:4px}
+ .signSlot{gap:4px;font-size:.84rem;line-height:1.35}
+ .signKeys{min-width:22px}
+ .signKeys img{width:22px;height:22px}
+}

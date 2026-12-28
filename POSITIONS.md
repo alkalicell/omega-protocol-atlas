@@ -114,3 +114,13 @@
 ## 重跑檢查
 
 執行 `npm test`。判定站位見 [positions.js](tools/positions.js)，時間、線的攔截、分攤、坦克職業與普攻見 [scenarios.js](tools/scenarios.js)。這些檢查可找出腳本違反指定條件的情形。原攻略的版本、實際團隊分工和遊戲內隨機點名仍需分開判讀。
+
+### P5 頭標與顯示時機
+
+[日野主流巨集](https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/)的 [Σ 圖解](https://lds-img.finalfantasyxiv.com/accimg2/7c/5c/7c5c8f6f5f1f58297b7c516f4e1e9428c6544b51.jpg)按取得攻擊標記的順序編號。Ω 先排除當輪遠近世界，再按層數及麻將分配。
+
+莫古力[二傳](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=2&t=795)、[三傳](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=630)與[四傳](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=780)分別自行上標。採保留鎖鏈的版本。[三鎖鏈反例](https://www.bilibili.com/video/BV1vz4y1B7xP/?p=3&t=1050)說明未吃電視的鎖鏈先由小號補右外，再補後右。
+
+Tuufless [Σ](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_sigma/#sigma-automarkers) 的職位順位用來選 F 側三人。[Ω](https://ffxiv.tuufless.com/elemental/top/05_run_dynamis_omega/#omega-automarkers) 的編號左右採原圖示例。△ 和 ＋ 分別對應近世界與遠世界。
+
+[戰士視角](https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=641)可看到 Σ 讀條完成後的狀態。以 P5 121.7 秒為起點顯示遠近世界，沿用 Δ 結算的潛能量。逐人按標時間是示意。Δ 的紅綠線組在 73.6 秒吃電視，約 78.6 秒魔法受傷加重消失，約 81 秒最後的破滅之印消失才靠攏。

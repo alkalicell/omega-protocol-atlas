@@ -1305,3 +1305,25 @@ main.wrap{overflow-anchor:none}
 }
 
 .formationInfo span{white-space:pre-line}
+
+/* The rule belongs to the guide. The trace buttons underneath are just one pull. */
+#strategyCard:has(.signGuide:not([hidden])) #p2panel{order:1}
+#copy .signGuide:not([hidden]){display:grid;gap:5px;line-height:1.55;color:#deebf9;font-size:.96rem}
+#copy .signLabel{font-weight:700;color:var(--cyan);margin-top:10px}
+#copy.brief .signLabel:first-child{margin-top:0}
+#copy .signRule{padding-left:10px;border-left:2px solid #34617c}
+#copy .signHow{font-size:.92rem;color:#b5c9df}
+#copy .signHow a{color:var(--cyan);white-space:nowrap}
+#copy .signSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#copy .signSlot{display:flex;align-items:center;background:#101e30;border-radius:6px;padding:5px 6px;gap:6px;font-size:.89rem}
+#copy .signSlot:last-child:nth-child(odd){grid-column:1/-1}
+#copy .signKeys{flex:none;display:flex;gap:1px;align-items:center;justify-content:center;min-width:26px;color:var(--cyan);font-weight:700}
+#copy .signKeys img{object-fit:contain}
+@container(max-width:350px){#copy .signSlot{font-size:.84rem;gap:4px;padding:5px 4px}#copy .signKeys img{width:22px;height:22px}}
+#speedMenu{position:fixed;inset:auto;margin:0;width:min(258px,calc(100vw - 16px));padding:12px 15px;border:1px solid #36506d;border-radius:12px;background:#112236;color:#e2f2ff;box-shadow:0 8px 26px #0009;font-size:14px;font-variant-numeric:tabular-nums}
+#speedMenu label,#speedMenu div{display:flex;justify-content:space-between;align-items:center}
+#speedValue{color:var(--cyan);font-weight:700}
+#speedMenu div{font-size:11px;color:#b7cde4}
+#speedMenu span{width:22px;text-align:center}
+#speedRate{width:100%;margin:0;height:34px;accent-color:var(--cyan);cursor:pointer;touch-action:pan-y}
+#transport #speed{min-width:3.45em;font-variant-numeric:tabular-nums}

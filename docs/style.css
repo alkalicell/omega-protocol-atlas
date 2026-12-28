@@ -1303,3 +1303,5 @@ main.wrap{overflow-anchor:none}
  #board.big .stagePicker select{padding-inline:3px;font-size:.77rem;flex:1 0 auto;min-height:30px}
  #board.big #stage:has(.stagePicker:not([hidden])) #hud{max-height:calc(100% - 79px)}
 }
+
+.formationInfo span{white-space:pre-line}

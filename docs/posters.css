@@ -219,3 +219,5 @@ article,h2,.positionShot{scroll-margin-top:calc(var(--top-size,112px) + 8px)}
 .tankTools .selection label[hidden]{display:none}
 
 .download[role=button]{cursor:pointer}
+
+.positionShot strong{white-space:pre-line}

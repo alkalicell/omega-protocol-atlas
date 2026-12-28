@@ -63,7 +63,7 @@ function build(k){
  }
  const diagram=(id,s,v,f,w,cx)=>{
   const pic=capture(id,s,v,f,w)
-  const body='<use href="#floor"/>'+pic.art+linkedPlayers(pic,pic.P,f)+drawPartyMembers(pic,pic.P,true,true)
+  const body='<use href="#floor"/>'+stillLayers(pic,f)
   return g([cx,y+343],'<g transform="scale(.94)">'+prefix(body,'p'+part)+'</g>')
  }
  const rayRow=(id,emit=row)=>{
@@ -133,7 +133,7 @@ function build(k){
   lines.forEach((str,j)=>chunks.push(label(51,610+gap+j*43,str,fit(str,886,28),j===0?white:fade)))
   blocks.push({p:item.p,id,name,ix,lines,effects,frames:frames.map(([cap,s,v=0,f=.67,w=0])=>{
    const pic=capture(id,s,v,f,w)
-   const svg=prefix('<use href="#floor"/>'+pic.art+linkedPlayers(pic,pic.P,f)+drawPartyMembers(pic,pic.P,true,true),'p'+part)
+   const svg=prefix('<use href="#floor"/>'+stillLayers(pic,f),'p'+part)
    return {cap,url:path(id,s,v,w,f),svg}
   })})
   y+=h
@@ -220,14 +220,14 @@ function build(k){
   '兩組白圈先分攤，四個紫圈約 1.1 秒後各自承傷。',
   '最外圈後還有第二批拳頭，等拳頭結算再集合。'],'轉場　狙擊與拳頭',true)
  const hwShot=(caption,sec)=>still34('hw',caption,sec)
- row('hw',[hwShot('讀條結束・起手八方',41.35),hwShot('狀態分流・等第一輪塔',49.1)],[
+ row('hw',[hwShot('讀條結束・起手八方',41.35),hwShot(k===1?'帶毒走外，線組走內':'ST 靠外，H2 貼王圈',46.4)],[
   '北起順時針　'+all.slice().sort((a,b)=>turnTV(hwStartAngles(k)[a])-turnTV(hwStartAngles(k)[b])).map(i=>roles[i]).join(' → '),
-  '王朝 MT。拿到狀態後再分路。'+hwTraffic[k]
+  '王朝 MT。拿到狀態後再分路。'+(k===1?'大圈走外，分攤沿王圈，線組走圈內。':'本例 ST 帶大圈、H2 帶分攤，交會前先錯開。')
  ],'你好，世界　起手八方')
  row('hw',[hwShot('塔組繞行，線組在內',57.1),hwShot('塔組就位，線組出圈',62.1)],[
-  hwTraffic[k]+(lily?'先到先選塔。':''),
+  '交會示例　'+hwCrossing,
   '本例藍毒配大圈，紅毒配分攤。找同色塔，避開其他帶毒的人。'],
-  k===1?'你好，世界　分攤沿王圈':'你好，世界　塔組繞王圈外',false)
+  '你好，世界　分路與入塔',true)
  const firstHW=hwEvents(0,k),lastHW=hwEvents(3,k)
  row('hw',[hwShot('大圈與分攤，接下輪任務',firstHW.tower+.04),hwShot('等分攤易傷消失',firstHW.tower+.83)],[
   '紅綠線在塔外吃大圈。藍線夾在兩座分攤塔之間，各跟一人分攤。',
@@ -311,19 +311,19 @@ function build(k){
   '中盾的 H1 往光頭側單站，另三名藍線分攤。中盾和小電視可能同人。'
  ],'Δ　電視與分攤',true)
  row('dworld',[[k===2?'內綠等破滅之印消失':'外綠等破滅之印消失',2,0,poseAt('dworld',2,79.24)],
-  [['外綠疊在 5 點','外綠穿過搭檔到場邊','內綠斷後安全側貼邊'][k],2,0,poseAt('dworld',2,86.41)]],[
+  [['外綠不接世界','外綠穿過搭檔到場邊','內綠斷後安全側貼邊'][k],2,0,poseAt('dworld',2,86.41)]],[
   '安全側先不動。危險側等全隊破滅之印：貳消失，再靠近搭檔斷線。',
-  ['外綠合斷疊 5 點。內綠順時針繞，北側去東南場邊，南側去蟲腳下。',
+  ['外綠合斷後不接世界。內綠順時針繞，北側去東南場邊，南側去蟲腳下。',
    '外綠安全側守 3 號標，危險側穿過搭檔走到場邊。兩人接近世界。',
    '內綠危險側停在 3 號標，原安全側斷線後才往場邊。兩人接近世界。'][k],
   '蟲從西向北掃 210°。眼旁沒有安全區，八人都要在斜邊以南。'
  ],'Δ　第一條紅綠線與蟲炮')
- row('dworld',[['一傳・第一跳',3,0,.5],['一傳・第二跳',3,0,.79]],[
+ row('dworld',[['遠近世界起點',3,0,.02],['遠近世界・兩次傳遞',3,0,poseAt('dworld',3,89.06)]],[
   ['近世界給無世界藍線，遠世界給內綠。外綠兩人零層。',
    '近世界給外綠，遠世界給內綠。無世界藍線在 2 號標外重疊，零層。',
    '近世界給內綠，遠世界給外綠。無世界藍線在 2 號標外重疊，零層。'][k],
   ...(lily?['H1 在 C 偏 3 號側接第一跳，H2 在 C 偏 2 號側貼邊接第二跳。']:[]),
-  relay('dworld',3)
+  '綠箭頭是近世界，金箭頭是遠世界。兩組各傳兩次。'
  ],'Δ　一傳與零層分工')
  row('dworld',[['先靠近，保留間隔',3,0,poseAt('dworld',3,93.65)],['易傷消失後合斷',3,0,poseAt('dworld',3,deltaSecond(k)+.04)]],[
   ['接遠世界的兩人分站王圈外左右，等全隊魔法受傷加重消失才合斷。',
@@ -341,10 +341,10 @@ function build(k){
   k===1?'雙標左組上北下南，右組上西下東。單標左組無標西北、右組無標東北。':
    '雙標上對左北右南，下對左西右東。單標上對無標'+(lily?'東北、下對無標西北。':'西北、下對無標東北。')
  ],'Σ　圖形與點名順位')
- const slots=sigmaSpots(k).map(i=>roles[i])
+ const [sigmaBait,sigmaFirst,sigmaSecond]=sigmaRules[k]
  row('sigma',[['中線・站地標圈',2,0,.98],['遠線・貼場邊',2,1,.98]],[
-  '無標引手，搭檔去對角。本例 '+slots[7]+' 西北、'+slots[1]+' 東北。其餘六人引炮。',
-  '本例從 A 順時針　'+slots.join('、')+'。記住自己的地標找塔。'
+  '以 M 為北，單標與雙標分開比'+(k===1?'左右。':'上下。')+'無標者引手，有標搭檔去對角。',
+  sigmaBait+'　／　'+sigmaFirst+'　／　'+sigmaSecond
  ],'Σ　八方與引手')
  row('stower',[['中線・認領六塔',1,0,.97],['遠線・認領五塔',1,1,.97]],[
   k===2?'以星尖為北。本例星尖在 A，密側在 C，依原地標認領。':
@@ -357,7 +357,7 @@ function build(k){
   '圖中小標是上一輪散開的地標。確認塔內人數和搭檔距離。'
  ],'Σ　擊退落點')
  const run=(cap,sec,cross=0,v=1)=>[cap,1,v,poseAt('sworld',1,sec),cross]
- row('sworld',[['順轉・起跑位',0,1,.93],['逆轉・起跑位',0,0,.93]],[
+ row('sworld',[['順轉・起跑位',0,1,.93],['尾炮開始旋轉',1,1,.06]],[
   ['一層且無世界者標攻擊。攻擊 1～3 在 F 側，攻擊 4、5 與無標在對面。',
    '一層且無世界者標攻擊。攻擊 1～3 在 F 側，攻擊 4、禁止和世界在對面。',
    '從 H1 > MT > ST > D1 > D2 > D3 > D4 > H2 選三名無世界者站 F 側。'][k],
@@ -369,18 +369,12 @@ function build(k){
   '刀腳跟在尾炮後進中線。普通腿先在斜外側等十字消失。',
   '尾炮每 0.6 秒轉 9°。各自沿途離隊，前往引手或接世界的位置。'
  ],'Σ　看腿躲尾炮',true)
- row('sworld',[run('順轉・沿途分流',176.98),run('順轉・引手落位',179.94)],[
-  ['攻擊 1 西北、2 東北。攻擊 3 追到東、4 追到西，各走到外圈。',
-   '攻擊 2 東北、3 西北。攻擊 1 追到東、4 追到西，各走兩個場標。',
-   '攻擊 1 東北、2 西北。鎖鏈 1 正西、2 西偏南。禁止 1 北外、2 南外。'][k],
-  k===2?'近世界西內，遠世界南內。':'遠世界西內，近世界南內。其餘兩人留南外。'
- ],'Σ　順時針分流')
- row('sworld',[run('逆轉・沿途分流',176.98,0,0),run('逆轉・引手落位',179.94,0,0)],[
-  ['攻擊 1 仍在西北、2 在東北。3 西外、4 東外。',
-   '攻擊 2 西北、3 東北。攻擊 1 西外、4 東外。',
-   '攻擊 1 西北、2 東北。鎖鏈 1 正東、2 東偏南。禁止 1 北外、2 南外。'][k],
-  k===2?'近世界東內，遠世界南內。':'遠世界東內，近世界南內。其餘兩人留南外。'
- ],'Σ　逆時針分流')
+ row('sworld',[run('沿途分流',176.98),run('引手落位・以 F 為北',179.94)],[
+  sigmaHandRules[k].replace('\n','，')+'。'+(k===0?'反轉時兩人不換邊。':'從 F 往兩側各走一個場標。'),
+  ['攻擊 3 從北、4 從南順著轉向各走兩個場標。遠世界跟 4 站內側，近世界固定南內。',
+   '攻擊 1 從北、4 從南順著轉向各走兩個場標。遠世界跟 4 站內側，近世界固定南內。',
+   '禁止 1、2 固定北外、南外。鎖鏈組與近世界從南順著轉向換側，遠世界固定南內。'][k]
+ ],'Σ　旋轉炮引手')
  row('sworld',[['二傳・第一跳',2,1,.5],['二傳・第二跳',2,1,.79]],[
   ['引手的攻擊 1、2 不接世界。本例無標接近世界，攻擊 3、4 接遠世界。',
    '引手的攻擊 2、3 不接世界。本例禁止 1、2 接近世界，攻擊 1、4 接遠世界。',
@@ -508,14 +502,15 @@ function positionsEdition(k,key,title,accent,defs){
   parts.push(box(0,y,1000,84,'#1a2b42'),fmt(34,y+56,'P'+p+'　'+phases[p-1],37,accent))
   y+=84
   groups[p]='<div class="positionGrid">'+shots.map(({id,n,href,svg,note,label,diff,peers},i)=>{
-   const x=i%2?745:255,at=y+Math.floor(i/2)*626
-   parts.push(box(x-235,at+14,470,600,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
-     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),fmt(x,at+551,note,fit(note,440,30),accent,'middle'),
-     fmt(x,at+589,diff,fit(diff,440,25),'#b6cce0','middle',500))
+   const x=i%2?745:255,at=y,notes=note.split('\n')
+   const extra=22*(Math.max(...shots.slice(i-i%2,i-i%2+2).map(r=>r.note.split('\n').length))-1)
+   parts.push(box(x-235,at+14,470,600+extra,'#101e30',14),fmt(x,at+58,label,fit(label,440,31),white,'middle'),
+     g([x,at+292],'<g transform="scale(.91)">'+svg+'</g>'),...notes.map((line,j)=>fmt(x,at+551+j*22,line,fit(line,440,notes.length>1?21:30),accent,'middle')),
+     fmt(x,at+589+extra,diff,fit(diff,440,25),'#b6cce0','middle',500))
+   if(i%2||i===shots.length-1)y+=626+extra
    const slug='pos-'+id+'-'+n
    return '<section id="'+slug+'" class="positionShot" hidden><h3>'+label+'</h3>'+comparisonFrame(k,href,svg,note,label)+peers+'</section>'
   }).join('')+'</div>'
-  y+=Math.ceil(shots.length/2)*626
  }
  fs.writeFileSync('.build/'+key+'-diff.svg','<svg width="1000" height="'+(y+15)+'" xmlns="http://www.w3.org/2000/svg"><defs>'+defs+'</defs>'+box(0,0,1000,y+15,'#0a1321')+parts.join('')+'</svg>')
  return groups

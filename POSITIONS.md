@@ -30,11 +30,13 @@
 | 協作程序LB | 原 M 坦拉回中央。引弓 日野主流 與 Tuufless 在南、莫古力在北。兩個盾方向都以面向盾為準，MT 左、ST 右。未中盾的坦和其餘六人在中央。[F 開始讀激光驟雨](https://ffxiv.tuufless.com/elemental/top/02_omega_mf/)時，場中的 M 施放歐米茄武裝戍衛，F 進入無敵。優先擊殺 M，F 的無敵隨即解除，轉火擊殺 F。|
 | P3 機械臂 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=116) 原地上標。另兩套先排同類順位。27.3 秒兩組白圈在北側各配一人，28.4 秒四紫各自單吃。白圈配對內不指定誰必須站左邊。|
 | 你好，世界起手 | 王可選取時朝 MT，讀條時八方散開。從北順時針，[日服圖解](https://fuucdayo.com/wp-content/uploads/2024/06/p3-2-1.jpg)和 [Tuufless](https://ffxiv.tuufless.com/images/ultimates/top/03/hello_world_0_1.jpg) 的示例為 MT、D4、H2、D2、ST、D1、H1、D3。[莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=458) 示範 ST 東、H2 南。拿到狀態後再分路。|
-| 你好，世界 | [前 3 輪](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=531) 四塔各一人，大圈與分攤各涉及兩人，先遠後近。第四輪先近後遠，大圈各一人、分攤各三人。莫古力的分攤走王圈，其他兩套塔組走外側。|
+| 你好，世界 | [前 3 輪](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=531) 四塔各一人，大圈與分攤各涉及兩人，先遠後近。第四輪先近後遠，大圈各一人、分攤各三人。交會示例共用大圈靠場邊、分攤貼王圈外緣、線組走圈內的分路。|
 | 探測式波動炮 | 日野主流[電視站位圖](https://fuucdayo.com/wp-content/uploads/2024/06/p3-7-1.jpg) 預設按 TDH 排序，可切換 HTDH，無標 2 在王照側內圈，4 和 5 偏安全側，5 貼近南緣。[莫古力固定式](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1053) 小電視 2、3 在西，無標 2、3 在東。[Tuufless](https://ffxiv.tuufless.com/elemental/top/03_omega_reconfigured/) 無標 2 略離場心，3 靠 B 或 D。四面各照兩人。|
 | P4 速射式波動炮與藍屏 | [莫古力](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=1360) 和 日野主流 的遠程對正 D、B，近戰對 3、2。[Tuufless](https://ffxiv.tuufless.com/elemental/top/04_blue_screen/) 順序相同。三輪分攤在 C 左右各四人，雙標同側由南側點名與對面近戰換。|
 
 ### P3 你好，世界的斷線與狀態
+
+[Lily Doll 原巨集](https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178791/) 的「塔組外側/線組内側ルートで移動」只區分塔組和線組。「早い者勝ち」指先到先選塔，沒有規定交會時誰先走。[Tuufless 的第 2、3 步](https://ffxiv.tuufless.com/elemental/top/03_omega_reconfigured/#setup) 也僅指定帶毒者走外、線組在內等。圖中採用[じおじお的分道示例](https://note.com/jiojio1020/n/n315a268bdf1e#8cd670c7-a1b8-4f05-b2f7-908b589de362)，與莫古力的[大圈](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=464)和[分攤](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=3&t=490)走法相容。日野與 Tuufless 的 ST 和 H2 在本例約 46.4 秒交會，分別靠場邊和王圈通過。
 
 大圈與分攤命中時，受擊者獲得約 1 秒的魔法受傷加重（狀態 2941）。[莫古力紅綠線視角](https://www.bilibili.com/video/BV1Fk4y1n7MD/?p=5&t=126)也能看見紅色十字。站在塔外的人仍會被大圈打中。[戰士視角](https://www.bilibili.com/video/BV1Jm4y1J7Bq/?t=339)第二輪約在影片 361.73 秒出現十字，362.33 秒才見塔的狀態。前三輪藍線等十字消失後才往外拉。穿過塔主傳毒與線斷開的判定各自獨立。
 

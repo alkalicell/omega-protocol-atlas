@@ -44,6 +44,24 @@ for(const it of data){
 }
 assert.equal(positionShots('kyrios').length,1)
 assert.equal(positionShots('dworld').length,1)
+assert.equal(positionShots('hw').length,1)
+assert.equal(positionShots('sworld').filter(([name])=>name.includes('引手')).length,1)
+for(const k of [0,1,2]){
+ const still=positionDiagram('dworld',89.06,k,0)
+ const P=fightScripts.dworld.at(89.06,k).P
+ for(const start of [0,1]){
+  const [a,b,c]=worldHops(P,start,!!start)
+  const name=start?'far':'near'
+  assert(still.includes('data-world="'+name+'" data-hop="1" data-from="'+a+'" data-to="'+b+'"'))
+  assert(still.includes('data-world="'+name+'" data-hop="2" data-from="'+b+'" data-to="'+c+'"'))
+ }
+ for(const v of [0,1]){
+  const frame=positionDiagram('sworld',179.94,k,v)
+  assert(frame.includes('data-tail-spin="'+(v?'cw':'ccw')+'"'))
+ }
+ const {xy}=hwState(k,46.4)
+ if(k!==1)assert(Math.abs(xy[1].a-xy[3].a)<3&&xy[1].r>xy[3].r+2)
+}
 {
  const [split,far]=positionShots('party')
  const ids=shot=>groupSame(shot[3]).map(group=>group.ids)

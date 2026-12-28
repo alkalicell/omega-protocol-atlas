@@ -302,9 +302,19 @@ function positionDifference(captions,k){
  const others=groups.filter(({ids})=>!ids.includes(k)).flatMap(({ids})=>ids)
  return others.length?'與 '+others.map(i=>guides[i]).join('、')+' 不同':''
 }
+// Same-symbol pairs are ranked separately for single and double marks.
+// Use the original queue, not this pull's randomly assigned job names.
+const sigmaRules=[
+ ['無標　上組↗　下組↖','雙標上組　左北右南','雙標下組　左西右東'],
+ ['無標　左組↖　右組↗','雙標左組　上北下南','雙標右組　上西下東'],
+ ['無標　上組↖　下組↗','雙標上組　左北右南','雙標下組　左西右東']
+]
+const sigmaHandRules=[
+ '攻擊 1 固定西北\n攻擊 2 固定東北',
+ '攻擊 2 順著轉向\n攻擊 3 逆著轉向',
+ '攻擊 1 順著轉向\n攻擊 2 逆著轉向'
+]
 function positionShots(id){
- const sides=guides.map((_,k)=>sigmaSpots(k))
- const baitSide=delta=>(sigmaM+delta+8)%8
  // Compare symbol slots, not the roles dealt to them by the earlier split.
  // A change of starting side by itself is already covered by 圖形分組.
  const plans=guides.map((_,k)=>partyPlan(k,true))
@@ -323,8 +333,7 @@ function positionShots(id){
   limit:[['協作程序LB・東北與西南線',92.1,0,['南引弓・MT 西南順拉','北引弓・MT 東北逆拉','南引弓・MT 東北順拉']]],
   arms:[['機械臂・起手分組',10.54,0,['橫排・同類比順位','原地標攻擊、鎖鏈、禁止','橫排・同類比順位']]],
   hw:[
-   ['你好，世界・起手八方',41.35,0,['東 H2・南 ST','東 ST・南 H2','東 H2・南 ST']],
-   ['你好，世界・分攤組路線',57.1,0,['分攤與大圈走王圈外','分攤走王圈，大圈在外','分攤與大圈走王圈外']]
+   ['你好，世界・起手八方',41.35,0,['東 H2・南 ST','東 ST・南 H2','東 H2・南 ST']]
   ],
   tv:[
    ['探測式波動炮・排隊',162.8,1,[jpMonitorOrder==='htdh'?'北往南・HTDH':'北往南・TDH','4 往 3・H1 排頭、H2 排尾','北往南・雙補、雙坦、輸出']],
@@ -335,18 +344,17 @@ function positionShots(id){
    ['Δ・長藍斷線後',63.38,0,['蟲側・內往外疊拳','光頭側・內往外疊拳','蟲側・外往內疊拳']]
   ],
   dworld:[['Δ・一傳',89.06,0,[
-   '外綠先斷疊 5 點，無世界藍線接近傳、內綠接遠傳',
-   '外綠先斷，站 3 號與場邊接近傳，內綠接遠傳',
-   '內綠先斷，站 3 號與場邊接近傳，外綠接遠傳'
+   '近世界　無世界藍線\n遠世界　內綠',
+   '近世界　外綠\n遠世界　內綠',
+   '近世界　內綠\n遠世界　外綠'
   ]]],
   sigma:[
    ['Σ・圖形排隊',130.55,0,sigmaM?['M 前兩列','M 前兩橫排','兩臂之間兩列']:['北側 M 前兩列','北側兩橫排','兩臂之間兩列']],
-   ['Σ・引手八方',142.82,0,sides.map(s=>[-1,1].map(d=>sigmaDir(baitSide(d))+' '+roles[s[baitSide(d)]]).join('・'))]
+   ['Σ・引手八方（M 為北）',142.82,0,sigmaRules.map(([bait,a,b])=>[bait,'有標搭檔走對角',a,b].join('\n'))]
   ],
   stower:[['Σ・中線六塔',155.78,0,towerLists(false)],['Σ・遠線五塔',155.78,1,towerLists(true)]],
   sworld:[
-   ['Σ・順轉引手',179.94,1,['攻擊 1 西北、2 東北','攻擊 2 東北、3 西北','攻擊 1 東北、2 西北']],
-   ['Σ・逆轉引手',179.94,0,['攻擊 1 西北、2 東北','攻擊 2 西北、3 東北','攻擊 1 西北、2 東北・禁止南北']],
+   ['Σ・旋轉炮引手（F 為北）',179.94,1,sigmaHandRules],
    ['Σ・順轉二傳',182.66,1,['近給無標・遠給攻擊 3、4','近給禁止・遠給攻擊 1、4','近給鎖鏈・遠給禁止']]
   ],
   oworld:[
@@ -366,10 +374,47 @@ function positionShots(id){
  }[id]||[]
  return shots.filter(([,time,,labels])=>new Set(labels).size>1)
 }
+// In a still, show both jumps of each World at once. Curves separate
+// transfer arrows from the remaining tether. They are not player routes.
+function deltaRelayMap(P,k){
+ const chains=[[0,false,'近世界',green],[1,true,'遠世界',gold]]
+ return chains.map(([start,far,name,color],row)=>{
+  const ids=worldHops(P,start,far)
+  const summary=ids.map(i=>roles[i]).join(' → ')
+  const y=-166+34*row
+  let art=rect(-143,y-16,286,32,'#071220',.95,7)+txt([0,y],name+'  '+summary,color,22)
+  for(let i=0;i<2;i++){
+   const a=P[ids[i]],b=P[ids[i+1]]
+   const control=far?(i?[22,-230]:k?[146,-75]:[-122,-92]):
+    k&&i?[-150,80]:between(a,b,.5)
+   const leave=between(a,control,Math.min(.7,18/spanOf(a,control)))
+   const tip=between(b,control,Math.min(.7,20/spanOf(b,control)))
+   const d='M'+leave+' Q'+control+' '+tip
+   const angle=Math.atan2(b[0]-control[0],control[1]-b[1])*180/Math.PI
+   const stroke='<path d="'+d+'" stroke="#0a1422" stroke-width="10" fill="none"/>'+
+    '<path d="'+d+'" stroke="'+color+'" stroke-width="5" fill="none"/>'
+   const arrow=g(tip,'<path d="M0 0 L-9 17 L0 14 L9 17Z" stroke="#091424" stroke-width="1.6" fill="'+color+'"/>',angle)
+   art+='<g data-world="'+(far?'far':'near')+'" data-hop="'+(i+1)+'" data-from="'+ids[i]+'" data-to="'+ids[i+1]+'">'+stroke+arrow+'</g>'
+  }
+  return art
+ }).join('')
+}
+function sigmaTurnLabel(clockwise){
+ const arrow='<path d="M-37,-28 A48,48 0 0 1 45,-14" fill="none" stroke="'+gold+'" stroke-width="7" stroke-linecap="round"/>'+
+  '<path d="M27,-19 L47,-6 L53,-30" fill="'+gold+'"/>'
+ return '<g data-tail-spin="'+(clockwise?'cw':'ccw')+'">'+circle(O,53,'#152640',2,'#091624',.94)+
+  '<g transform="scale('+(clockwise?1:-1)+' 1)">'+arrow+'</g>'+txt([0,10],clockwise?'順時針':'逆時針',gold,24)+'</g>'
+}
+function stillLayers(pic,f){
+ const relay=pic.mechanic==='dworld'&&pic.step===3&&pic.now>=89&&pic.now<90.42
+ const art=relay?picture('dworld',3,pic.k,pic.v,f,true).art:pic.art
+ const spin=pic.mechanic==='sworld'&&pic.now>=179.9&&pic.now<180.6?sigmaTurnLabel(pic.v):''
+ return art+spin+linkedPlayers(pic,pic.P,f)+(relay?deltaRelayMap(pic.P,pic.k):'')+drawPartyMembers(pic,pic.P,true,true)
+}
 function positionDiagram(id,time,k,v){
  const pic=fightScripts[id].at(time,k,v)
  const f=timeMap(id,time,true)-pic.step
- return pic.art+linkedPlayers(pic,pic.P,f)+drawPartyMembers(pic,pic.P,true,true)
+ return stillLayers(pic,f)
 }
 // Teaching overlays. Planes are centred on the actor, never on the illustrated panels.
 function tvLayers(pic,P,mini){
@@ -1460,7 +1505,9 @@ function hwPaths(k){
   // Angles are deliberately unwrapped so paired runners keep their order across north.
   path.push({t,a,r,lane})
  }
- const bigRing=15.6,shareRing=k===1?12.502:14.6
+ // One example for every guide: stacks hug the outer lip of the target
+ // ring. Larger AoEs pass nearer the wall. No right-of-way is implied.
+ const bigRing=15.6,shareRing=13
  for(let n=0;n<4;n++){
   const [big,share,local,far]=hwPairs(n)
   const {tower:T,appear:S,expiry:X,active,leave,contact,last}=hwPlan(n)
@@ -2146,7 +2193,7 @@ function bridgeTargets(prevId,nextId,f,k,v,P){
  return result.rings?result.core+result.rings:''
 }
 
-function picture(id,s,k,v,f){
+function picture(id,s,k,v,f,relayStill=false){
  const now=timeMap(id,s+f),pulse=(time,width=.55)=>now>=time-1e-6&&now<time+width,elapsed=(start,end)=>ramp(now,start,end)
  const scale=1
  let panto=null
@@ -2739,7 +2786,7 @@ function picture(id,s,k,v,f){
  }
  if(s===3){
  const n=k===0?[2,3]:near
- if(f<.84)fx+=worldPaths(P,0,1,f)
+ if(f<.84){if(!relayStill)fx+=worldPaths(P,0,1,f)}
  else {mark([0,1,...n,...far],'1',gold);mark(k===0?near:[2,3],'0')}
  }
  }

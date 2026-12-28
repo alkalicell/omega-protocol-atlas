@@ -144,7 +144,16 @@
   }
   const canvas=document.createElement('canvas')
   canvas.width=768
-  canvas.height=rows.length*496
+  let height=0
+  for(const row of rows){
+   row.top=height
+   for(const frame of row.frames){
+    const note=frame.text,mid=Math.ceil(note.length/2)
+    frame.lines=note.includes('\n')?note.split('\n'):note.length>19?[note.slice(0,mid),note.slice(mid)]:[note]
+   }
+   height+=496+24*(Math.max(2,...row.frames.map(f=>f.lines.length))-2)
+  }
+  canvas.height=height
   const g=canvas.getContext('2d')
   g.fillStyle='#0a111e'
   g.fillRect(0,0,canvas.width,canvas.height)
@@ -156,12 +165,12 @@
   }
   const defs=document.querySelector('body>svg>defs').cloneNode(true)
   await inline(defs)
-  for(const [i,row] of rows.entries()){
-   const top=i*496
+  for(const row of rows){
+   const top=row.top
    g.fillStyle='#192b43'
    g.fillRect(0,top,768,44)
    text(row.title,384,top+30,730,22,'#eef4ff')
-   for(const [n,{name,svg,text:note}] of row.frames.entries()){
+   for(const [n,{name,svg,lines}] of row.frames.entries()){
     const x=192+n*384,color=n?'#ffcb94':'#8aebff'
     text(name,x,top+73,350,20,color)
     await inline(svg)
@@ -172,9 +181,7 @@
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(serializer.serializeToString(svg))
     await img.decode()
     g.drawImage(img,x-175,top+79,350,350)
-    const mid=note.length>19?Math.ceil(note.length/2):note.length
-    text(note.slice(0,mid),x,top+459,368,19,color)
-    if(mid<note.length)text(note.slice(mid),x,top+483,368,19,color)
+    lines.forEach((line,j)=>text(line,x,top+459+24*j,368,19,color))
    }
   }
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92))

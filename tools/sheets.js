@@ -529,10 +529,11 @@ function comparisonFrame(g,href,svg,note,label,round){
  return '<a class="toFrame" data-guide="'+g+'" href="'+escape(href)+'" aria-label="開啟動畫　'+name+'　'+label+'"><b>'+name+'</b><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg>'+desc+'</a>'
 }
 function sheetComparisons(id){
- // The second world relay follows directly from the hand assignments.
+ // Sigma and Omega relays inherit their positions from the preceding assignments.
  // Keep both hops in the complete sheet and the interactive guide.
  const shots=positionShots(id)
- return id==='sworld'?shots.filter(([,time])=>time<timeMap(id,2)):shots
+ const relayStep={sworld:2,oworld:1,olast:1}[id]
+ return relayStep?shots.filter(([,time])=>time<timeMap(id,relayStep)):shots
 }
 function positionsEdition(k,key,title,accent,defs){
  const groups={},parts=[]

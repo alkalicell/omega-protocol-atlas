@@ -528,12 +528,18 @@ function comparisonFrame(g,href,svg,note,label,round){
  const desc=round?signGuideHTML(round,g)+'<template data-sign-print><svg viewBox="0 0 440 '+printed.height+'" xmlns="http://www.w3.org/2000/svg">'+printed.svg+'</svg></template>':'<strong>'+escape(note)+'</strong>'
  return '<a class="toFrame" data-guide="'+g+'" href="'+escape(href)+'" aria-label="開啟動畫　'+name+'　'+label+'"><b>'+name+'</b><svg viewBox="-245 -245 490 490" aria-label="'+label+'" role="img">'+svg+'</svg>'+desc+'</a>'
 }
+function sheetComparisons(id){
+ // The second world relay follows directly from the hand assignments.
+ // Keep both hops in the complete sheet and the interactive guide.
+ const shots=positionShots(id)
+ return id==='sworld'?shots.filter(([,time])=>time<timeMap(id,2)):shots
+}
 function positionsEdition(k,key,title,accent,defs){
  const groups={},parts=[]
  let y=140
  parts.push(box(0,0,1000,140,'#101c30'),fmt(34,57,'歐米茄絕境驗證戰',38,white),fmt(34,108,title+'　／　站位差異',31,accent))
  for(let p=1;p<=6;p++){
-  const shots=data.filter(it=>it.p===p).flatMap(({id})=>positionShots(id).map(([label,time,v,captions],n)=>{
+  const shots=data.filter(it=>it.p===p).flatMap(({id})=>sheetComparisons(id).map(([label,time,v,captions],n)=>{
    const pose=timeMap(id,time,true),step=Math.floor(pose)
    const href='./#m='+id+'&g='+k+'&step='+(step+1)+'&v='+v+'&at='+(pose-step)
    const svg=prefix('<use href="#floor"/>'+positionDiagram(id,time,k,v),'p'+p)
